@@ -26,6 +26,7 @@
         .btn-read { background: white; color: #48bb78; border: 4px solid #48bb78; }
         .btn-write { background: white; color: #4299e1; border: 4px solid #4299e1; }
         .btn-minigame { background: white; color: #d53f8c; border: 4px solid #d53f8c; }
+        .btn-yonkoma { background: white; color: #805ad5; border: 4px solid #805ad5; }
         .btn-kanji-practice { background: white; color: #e53e3e; border: 4px solid #e53e3e; }
 
         .kanji-practice-unit-section { display: flex; flex-direction: column; align-items: flex-start; gap: 15px; margin-left: 40px; }
@@ -134,6 +135,10 @@
           </button>
           <button id="topMinigameBtn" class="top-menu-btn btn-minigame" onclick="goToMinigameMenu()">
               <span>ミニゲーム</span>
+          </button>
+          <button class="top-menu-btn btn-yonkoma" onclick="location.href='yonkoma.html'">
+              <span>四コマコレクション</span>
+              <span id="topYonkomaInfo" style="margin-top: 25px; font-size: 1.2rem; font-weight: bold; writing-mode: horizontal-tb;">0まい</span>
           </button>
       </div>
   </div>
@@ -352,7 +357,7 @@
         const unitOrder = ["小学1年生", "小学2年生", "小学3年生", "小学4年生", "小学5年生", "小学6年生", "中学1年生", "中学2年生", "中学3年生"];
         const DEFAULT_SHEET_URL = "https://docs.google.com/spreadsheets/d/1a2CyIJCM5Nqy6Hah6249_Era1jyw11QmhAIJQGzoesA/edit?gid=649883566#gid=649883566";
 
-        let readScore = 0, writeScore = 0, kanjiPracticeScore = 0, minigamePlayCount = 0, completedUnits = new Set(), mgBestRecords = {};
+        let readScore = 0, writeScore = 0, kanjiPracticeScore = 0, minigamePlayCount = 0, spentPoints = 0, yonkomaOwned = [], completedUnits = new Set(), mgBestRecords = {};
         let completedKanjiReadings = new Set(); 
         let completedKanjis = new Set(); 
         let allProblems = [];
@@ -525,9 +530,11 @@
             return rows;
         };
 
+        window.getPointBalance = function() { return readScore + kanjiPracticeScore - spentPoints; }
+
         window.saveProgressToStorage = function() {
             try {
-                const data = { readScore, writeScore, kanjiPracticeScore, minigamePlayCount, completedUnits: Array.from(completedUnits), mgBestRecords, completedKanjiReadings: Array.from(completedKanjiReadings), completedKanjis: Array.from(completedKanjis) };
+                const data = { readScore, writeScore, kanjiPracticeScore, minigamePlayCount, spentPoints, yonkomaOwned, completedUnits: Array.from(completedUnits), mgBestRecords, completedKanjiReadings: Array.from(completedKanjiReadings), completedKanjis: Array.from(completedKanjis) };
                 localStorage.setItem("kanjiNaviSaveData", JSON.stringify(data));
             } catch(e) {
                 console.error("保存エラー:", e);
@@ -543,6 +550,8 @@
                     writeScore = data.writeScore || 0;
                     kanjiPracticeScore = data.kanjiPracticeScore || 0;
                     minigamePlayCount = data.minigamePlayCount || 0;
+                    spentPoints = (data.spentPoints !== undefined) ? data.spentPoints : minigamePlayCount * 30;
+                    yonkomaOwned = data.yonkomaOwned || [];
                     completedUnits = new Set(data.completedUnits || []);
                     if(data.mgBestRecords) mgBestRecords = data.mgBestRecords;
                     if(data.completedKanjiReadings) completedKanjiReadings = new Set(data.completedKanjiReadings);
@@ -565,23 +574,25 @@
             const readEl = document.getElementById('readScoreDisplay');
             if (readEl) readEl.textContent = `${readScore} pt`;
 
-            const total = readScore + kanjiPracticeScore;
-            const plays = Math.floor(total / 100) * 3 - minigamePlayCount;
+            const balance = window.getPointBalance();
+            const plays = Math.floor(balance / 30);
             const btn = document.getElementById('topMinigameBtn');
             if (btn) {
                 if (plays > 0) {
                     btn.disabled = false;
                     btn.style.opacity = '1';
                     btn.style.cursor = 'pointer';
-                    btn.innerHTML = `<span>ミニゲーム</span><span style="font-size:0.9rem;color:#d53f8c;">あと${plays}回</span>`;
+                    btn.innerHTML = `<span>ミニゲーム</span><span style="font-size:0.9rem;color:#d53f8c;">1回30pt</span><span style="font-size:0.9rem;color:#d53f8c;">のこり${balance}pt</span>`;
                 } else {
-                    const remaining = 100 - (total % 100);
+                    const remaining = 30 - balance;
                     btn.disabled = true;
                     btn.style.opacity = '0.6';
                     btn.style.cursor = 'not-allowed';
                     btn.innerHTML = `<span>ミニゲーム 🔒</span><span style="font-size:0.8rem;">あと${remaining}pt</span>`;
                 }
             }
+            const yonkomaInfoEl = document.getElementById('topYonkomaInfo');
+            if (yonkomaInfoEl) yonkomaInfoEl.textContent = `${yonkomaOwned.length}まい・のこり${balance}pt`;
 
             window.saveProgressToStorage();
         }
@@ -2067,10 +2078,10 @@
         window.goToTopFromPrint = () => window.goToTopMode();
 
         window.goToMinigameMenu = () => {
-            const total = readScore + kanjiPracticeScore;
-            const plays = Math.floor(total / 100) * 3 - minigamePlayCount;
+            const balance = window.getPointBalance();
+            const plays = Math.floor(balance / 30);
             if (plays <= 0) { window.showToast("ポイントが足りません！"); return; }
-            document.getElementById('minigameRemainingPlays').textContent = `あと ${plays} 回あそべるよ！`;
+            document.getElementById('minigameRemainingPlays').textContent = `のこり ${balance} pt（1回30pt・あと ${plays} 回あそべるよ！）`;
             window.goToTopMode();
             document.getElementById('topPage').style.display = 'none';
             document.getElementById('minigameMenuPage').style.display = 'flex';
@@ -2110,16 +2121,14 @@
             mgSessionId++;
             if (mgTimerInterval) clearInterval(mgTimerInterval);
             document.getElementById('mgResultOverlay').style.display = 'none';
-            const total = readScore + kanjiPracticeScore;
-            const plays = Math.floor(total / 100) * 3 - minigamePlayCount;
+            const plays = Math.floor(window.getPointBalance() / 30);
             if (plays > 0) window.goToMinigameMenu();
             else window.goToTopMode();
         };
 
         window.startMinigame = (type, category = '') => {
-            const total = readScore + kanjiPracticeScore;
-            const plays = Math.floor(total / 100) * 3 - minigamePlayCount;
-            if (plays <= 0) { window.showToast("ポイントが足りません！"); return; }
+            if (window.getPointBalance() < 30) { window.showToast("ポイントが足りません！"); return; }
+            spentPoints += 30;
             minigamePlayCount++;
             window.updateScoreDisplay(); 
 
@@ -2253,8 +2262,7 @@
             document.getElementById('mgEndOverlay').style.display = 'flex';
             document.getElementById('mgFinalScore').innerHTML = `${currentMgData.length}問中 ${currentMgScore}問 正解！<br><span style="font-size:2rem;color:#718096;">タイム：${Math.floor(diffInSec/60)>0?Math.floor(diffInSec/60)+'分':''}${diffInSec%60}秒</span>`;
             
-            const total = readScore + kanjiPracticeScore;
-            const plays = Math.floor(total / 100) * 3 - minigamePlayCount;
+            const plays = Math.floor(window.getPointBalance() / 30);
             const btnContainer = document.getElementById('mgEndButtons');
             if (plays > 0) {
                 btnContainer.innerHTML = `<div style="display:flex;gap:20px;"><button class="btn-blue" onclick="goToMinigameMenu()" style="font-size:1.8rem;background:#48bb78;">別のゲーム</button><button class="btn-blue" onclick="startMinigame('${currentMgType}', '${currentMgCategory || ''}')" style="font-size:1.8rem;">もう１回</button></div>`;
