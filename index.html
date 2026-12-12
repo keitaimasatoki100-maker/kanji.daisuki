@@ -326,7 +326,6 @@
 
   <script>
         const unitOrder = ["小学1年生", "小学2年生", "小学3年生", "小学4年生", "小学5年生", "小学6年生", "中学1年生", "中学2年生", "中学3年生"];
-        const DEFAULT_SHEET_URL = "https://docs.google.com/spreadsheets/d/1a2CyIJCM5Nqy6Hah6249_Era1jyw11QmhAIJQGzoesA/edit?gid=649883566#gid=649883566";
 
         let readScore = 0, writeScore = 0, kanjiPracticeScore = 0, minigamePlayCount = 0, spentPoints = 0, yonkomaOwned = [], completedUnits = new Set(), mgBestRecords = {};
         let completedKanjiReadings = new Set(); 
@@ -671,29 +670,13 @@
         };
 
         window.fetchProblems = async function() {
-            try {
-                const url = `https://docs.google.com/spreadsheets/d/1a2CyIJCM5Nqy6Hah6249_Era1jyw11QmhAIJQGzoesA/gviz/tq?tqx=out:csv&gid=649883566`;
-                const res = await fetch(`${url}&t=${Date.now()}`);
-                const data = await res.text();
-                
-                if (data.trim().startsWith('<!DOCTYPE html>') || data.includes('<html')) {
-                    throw new Error("Invalid data format");
-                }
-
-                const rows = window.parseCSV(data);
-                allProblems = rows.slice(1).map(cols => {
-                    return { grade: cols[0], unit: cols[1], sentence: cols[2], raw: cols };
-                }).filter(p => p.sentence);
-                
+            // スプレッドシートとは連携せず、サイト内のデータを使う
+            // （最新化は、しげがお願いしたときにMuseが予備データを更新する）
+            if (await window.loadFallbackData()) {
+                allProblems = window.FALLBACK_PROBLEMS.map(cols => ({ grade: cols[0], unit: cols[1], sentence: cols[2], raw: cols }));
                 window.updateSelectors();
-            } catch(e) {
-                console.error("データ取得エラー。予備データを使います", e);
-                if (await window.loadFallbackData()) {
-                    allProblems = window.FALLBACK_PROBLEMS.map(cols => ({ grade: cols[0], unit: cols[1], sentence: cols[2], raw: cols }));
-                    window.updateSelectors();
-                }
             }
-        }
+        };
 
         window.updateSelectors = function() {
             const grades = [...new Set(allProblems.map(p => p.grade).filter(v => v))].sort((a,b) => unitOrder.indexOf(a) - unitOrder.indexOf(b));
@@ -753,34 +736,18 @@
             if (kanjiPracticeDataLoaded) return;
             const selector = document.getElementById('kanjiPracticeSelector');
             selector.innerHTML = '<option value="">読込中...</option>';
-            try {
-                const url = `https://docs.google.com/spreadsheets/d/1a2CyIJCM5Nqy6Hah6249_Era1jyw11QmhAIJQGzoesA/gviz/tq?tqx=out:csv&gid=589390040`;
-                const res = await fetch(`${url}&t=${Date.now()}`);
-                const csv = await res.text();
-
-                if (csv.trim().startsWith('<!DOCTYPE html>') || csv.includes('<html')) {
-                    throw new Error("Invalid data format");
-                }
-
-                kanjiPracticeRawData = window.parseCSV(csv);
+            if (await window.loadFallbackData()) {
+                kanjiPracticeRawData = window.FALLBACK_KANJI_PRACTICE.map(cols => {
+                    const r = new Array(26).fill('');
+                    r[0] = cols[0]; r[1] = cols[1]; r[19] = cols[2]; r[23] = cols[3]; r[24] = cols[4]; r[25] = cols[5];
+                    return r;
+                });
                 const grades = [...new Set(kanjiPracticeRawData.slice(1).map(r => r[0]?.trim()).filter(v => v))];
                 selector.innerHTML = '<option value="">学年を選択...</option>';
                 grades.forEach(g => selector.innerHTML += `<option value="${g}">${g}</option>`);
                 kanjiPracticeDataLoaded = true;
-            } catch(e) {
-                if (await window.loadFallbackData()) {
-                    kanjiPracticeRawData = window.FALLBACK_KANJI_PRACTICE.map(cols => {
-                        const r = new Array(26).fill('');
-                        r[0] = cols[0]; r[1] = cols[1]; r[19] = cols[2]; r[23] = cols[3]; r[24] = cols[4]; r[25] = cols[5];
-                        return r;
-                    });
-                    const grades = [...new Set(kanjiPracticeRawData.slice(1).map(r => r[0]?.trim()).filter(v => v))];
-                    selector.innerHTML = '<option value="">学年を選択...</option>';
-                    grades.forEach(g => selector.innerHTML += `<option value="${g}">${g}</option>`);
-                    kanjiPracticeDataLoaded = true;
-                } else {
-                    selector.innerHTML = '<option value="">失敗</option>';
-                }
+            } else {
+                selector.innerHTML = '<option value="">失敗</option>';
             }
         };
 
