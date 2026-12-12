@@ -316,6 +316,7 @@
               <div id="kdYColumnText"></div>
           </div>
 
+          <button id="kdYonkomaBtn" style="display: none; margin-top: 15px; margin-right: 10px; background: #805ad5; color: white; border: none; padding: 10px 30px; border-radius: 20px; cursor: pointer; font-weight: bold;">🎁 四コマ漫画を見る</button>
           <button onclick="closeKanjiDetailModal()" style="margin-top: 15px; background: #e2e8f0; color:#4a5568; border: none; padding: 10px 30px; border-radius: 20px; cursor: pointer; font-weight: bold;">とじる</button>
       </div>
   </div>
@@ -976,6 +977,7 @@
             return text.replace(new RegExp(kanji, 'g'), `<span style="border-bottom:3px solid #e53e3e; font-weight:bold; color:#e53e3e;">${kanji}</span>`);
         };
 
+        const YONKOMA_MAP = {"悪": 1, "安": 2, "暗": 3, "医": 4, "委": 5, "意": 6, "育": 7, "員": 8, "院": 9, "飲": 10, "運": 11, "泳": 12, "駅": 13, "央": 14, "横": 15, "屋": 16, "温": 17, "化": 18, "荷": 19, "界": 20, "開": 21, "階": 22, "寒": 23, "感": 24, "漢": 25, "館": 26, "岸": 27, "起": 28, "期": 29, "客": 30, "究": 31, "急": 32, "級": 33, "宮": 34, "球": 35, "去": 36, "橋": 37, "業": 38, "曲": 39, "局": 40, "銀": 41, "区": 42, "苦": 43, "具": 44, "君": 45, "係": 46, "軽": 47, "血": 48, "決": 49, "研": 50, "県": 51, "笛": 133, "転": 135, "波": 147, "畑": 151};
         let kdDetailToken = 0;
         window.showKanjiDetail = async (kanji) => {
             const myToken = ++kdDetailToken;
@@ -993,6 +995,21 @@
             
             const area = document.getElementById('kdAnimationArea');
             window.playKanjiAnimation(kanji, area);
+            const yBtn = document.getElementById('kdYonkomaBtn');
+            if (YONKOMA_MAP[kanji]) {
+                let owned = [];
+                try { owned = JSON.parse(localStorage.getItem("kanjiYonkomaCollection") || "{}").owned || []; } catch(e) {}
+                if (owned.includes(YONKOMA_MAP[kanji])) {
+                    yBtn.textContent = '🎁 四コマ漫画を見る';
+                    yBtn.onclick = () => { location.href = 'yonkoma.html#' + YONKOMA_MAP[kanji]; };
+                } else {
+                    yBtn.textContent = '🎁 四コマ漫画コレクションへ';
+                    yBtn.onclick = () => { location.href = 'yonkoma.html'; };
+                }
+                yBtn.style.display = 'inline-block';
+            } else {
+                yBtn.style.display = 'none';
+            }
             document.getElementById('kdReplayBtn').onclick = () => window.playKanjiAnimation(kanji, area);
             document.getElementById('kdAssembleBtn').onclick = () => window.playAssembleAnimation(kanji, area);
             
@@ -2414,6 +2431,12 @@
         window.addEventListener('DOMContentLoaded', () => {
             window.loadProgressFromStorage();
             window.fetchProblems();
+            const km = location.hash.match(/^#kanji=(.+)$/);
+            if (km) {
+                const kanji = decodeURIComponent(km[1]);
+                window.goToKanjiPracticeMode();
+                window.showKanjiDetail(kanji);
+            }
         });
   </script>
  </body>
