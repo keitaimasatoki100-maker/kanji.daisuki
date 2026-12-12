@@ -329,7 +329,9 @@
 
         let readScore = 0, writeScore = 0, kanjiPracticeScore = 0, minigamePlayCount = 0, spentPoints = 0, yonkomaOwned = [], completedUnits = new Set(), mgBestRecords = {};
         let completedKanjiReadings = new Set();
-        let answeredProblems = new Set(); 
+        let answeredProblems = new Set();
+        let attemptedProblems = new Set(); 
+        let rewardedReadBlanks = new Set();
         let completedKanjis = new Set(); 
         let allProblems = [];
         let activeCanvases = [];
@@ -511,12 +513,16 @@
         window.getPointBalance = function() { return readScore + kanjiPracticeScore - spentPoints - window.getMangaSpent(); }
         window.formatBalance = function(balance) { return balance >= 0 ? `のこり${balance}pt` : `あと${-balance}pt`; }
 
+        window.saveRewardedReadBlanks = function() {
+            try { localStorage.setItem("kanjiReadRewardedBlanks", JSON.stringify(Array.from(rewardedReadBlanks))); } catch(e) {}
+        }
+
         window.saveProgressToStorage = function() {
             try {
                 let stored = {};
                 try { stored = JSON.parse(localStorage.getItem("kanjiNaviSaveData") || "{}"); } catch(e) {}
                 const mergedOwned = Array.from(new Set([...(stored.yonkomaOwned || []), ...yonkomaOwned]));
-                const data = { readScore, writeScore, kanjiPracticeScore, minigamePlayCount, spentPoints: Math.max(spentPoints, stored.spentPoints || 0), yonkomaOwned: mergedOwned, pointsV2: true, completedUnits: Array.from(completedUnits), mgBestRecords, completedKanjiReadings: Array.from(completedKanjiReadings), completedKanjis: Array.from(completedKanjis), answeredProblems: Array.from(new Set([...(stored.answeredProblems || []), ...answeredProblems])) };
+                const data = { readScore, writeScore, kanjiPracticeScore, minigamePlayCount, spentPoints: Math.max(spentPoints, stored.spentPoints || 0), yonkomaOwned: mergedOwned, pointsV2: true, completedUnits: Array.from(completedUnits), mgBestRecords, completedKanjiReadings: Array.from(completedKanjiReadings), completedKanjis: Array.from(completedKanjis), answeredProblems: Array.from(new Set([...(stored.answeredProblems || []), ...answeredProblems])), attemptedProblems: Array.from(new Set([...(stored.attemptedProblems || []), ...attemptedProblems])) };
                 localStorage.setItem("kanjiNaviSaveData", JSON.stringify(data));
             } catch(e) {
                 console.error("保存エラー:", e);
@@ -525,6 +531,7 @@
 
         window.loadProgressFromStorage = function() {
             try {
+                try { rewardedReadBlanks = new Set(JSON.parse(localStorage.getItem("kanjiReadRewardedBlanks") || "[]")); } catch(e) {}
                 const saved = localStorage.getItem("kanjiNaviSaveData");
                 if (saved) {
                     const data = JSON.parse(saved);
@@ -551,7 +558,9 @@
                     if(data.mgBestRecords) mgBestRecords = data.mgBestRecords;
                     if(data.completedKanjiReadings) completedKanjiReadings = new Set(data.completedKanjiReadings);
                     if(data.completedKanjis) completedKanjis = new Set(data.completedKanjis);
-                    if(data.answeredProblems) answeredProblems = new Set(data.answeredProblems);
+                    const normKey = k => { const i1 = k.indexOf('|'); const i2 = i1 >= 0 ? k.indexOf('|', i1 + 1) : -1; return (i2 >= 0 && !k.startsWith('{')) ? k.slice(i2 + 1) : k; };
+                    if(data.answeredProblems) answeredProblems = new Set(data.answeredProblems.map(normKey));
+                    if(data.attemptedProblems) attemptedProblems = new Set(data.attemptedProblems.map(normKey));
                 }
                 window.updateScoreDisplay();
                 window.updateMgBestRecordsDisplay();
@@ -1468,8 +1477,8 @@
             inputsHtml += '</div>';
             sentenceHtml += '</div>';
             
-            const probKey = `${p.grade}|${p.unit}|${p.sentence}`;
-            const solvedBefore = answeredProblems.has(probKey);
+            const probKey = p.sentence;
+            const solvedBefore = answeredProblems.has(probKey) || attemptedProblems.has(probKey);
             const badgeHtml = solvedBefore
                 ? '<div style="writing-mode: vertical-rl; background: #edf2f7; color: #4a5568; border: 2px solid #a0aec0; border-radius: 999px; padding: 3px 14px; font-size: 0.95rem; font-weight: bold; margin-bottom: 10px; white-space: nowrap;">解いたことある問題 +1pt</div>'
                 : '<div style="writing-mode: vertical-rl; background: #fff5eb; color: #c05621; border: 2px solid #ed8936; border-radius: 999px; padding: 3px 14px; font-size: 0.95rem; font-weight: bold; margin-bottom: 10px; white-space: nowrap;">⭐ はじめての問題 +3pt</div>';
@@ -1552,12 +1561,22 @@
                 }
 
                 const curProb = readProbs[currentReadIndex];
-                const probKey = curProb ? `${curProb.grade}|${curProb.unit}|${curProb.sentence}` : '';
-                readScore += (probKey && answeredProblems.has(probKey)) ? 1 : 3;
-                window.updateScoreDisplay();
+                const probKey = curProb ? curProb.sentence : '';
                 const allInputs = Array.from(document.querySelectorAll('.reading-input'));
+                const rewardKey = probKey ? `${probKey}|${allInputs.indexOf(input)}` : '';
+                if (probKey && !attemptedProblems.has(probKey)) { attemptedProblems.add(probKey); window.saveProgressToStorage(); }
+                if (!rewardKey || !rewardedReadBlanks.has(rewardKey)) {
+                    readScore += (probKey && answeredProblems.has(probKey)) ? 1 : 3;
+                    if (rewardKey) { rewardedReadBlanks.add(rewardKey); window.saveRewardedReadBlanks(); }
+                }
+                window.updateScoreDisplay();
                 if(allInputs.every(i => i.classList.contains('correct'))) {
-                    if (probKey) { answeredProblems.add(probKey); window.saveProgressToStorage(); }
+                    if (probKey) {
+                        answeredProblems.add(probKey);
+                        allInputs.forEach((_, i) => rewardedReadBlanks.delete(`${probKey}|${i}`));
+                        window.saveRewardedReadBlanks();
+                        window.saveProgressToStorage();
+                    }
                     const solvedIndex = currentReadIndex;
                     const solvedSession = readSessionId;
                     setTimeout(() => {
