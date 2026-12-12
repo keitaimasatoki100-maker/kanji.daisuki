@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>四コマコレクション｜漢字マスター★キングダム</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+    background: linear-gradient(180deg, #fff7d6 0%, #ffe9a8 45%, #ffd97a 100%);
+    min-height: 100vh; color: #4a3200; padding: 16px 12px 40px;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  header { text-align: center; margin: 10px 0 14px; }
+  h1 { font-size: clamp(28px, 7vw, 46px); letter-spacing: .04em; color: #e65100;
+    text-shadow: 2px 2px 0 #fff, 4px 4px 0 rgba(230,81,0,.25); }
+  .sub { font-size: clamp(14px, 3.6vw, 19px); font-weight: bold; margin-top: 6px; color: #7a5200; }
+  .badges { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+  .badge { background: #fff; border: 3px solid #ffb300; border-radius: 999px;
+    padding: 5px 18px; font-weight: bold; font-size: 17px; }
+  .gacha-area { text-align: center; margin: 18px 0 22px; }
+  #gachaBtn {
+    font: inherit; cursor: pointer; font-size: clamp(20px, 5vw, 27px); font-weight: bold;
+    color: #fff; background: linear-gradient(135deg, #ff8f00, #e65100);
+    border: none; border-radius: 999px; padding: 16px 38px;
+    box-shadow: 0 6px 0 #bf360c, 0 10px 18px rgba(0,0,0,.25);
+    transition: transform .08s;
+  }
+  #gachaBtn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 #bf360c; }
+  #gachaBtn:disabled { background: #bcaaa4; box-shadow: 0 6px 0 #8d6e63; cursor: not-allowed; }
+  .gacha-note { margin-top: 10px; font-weight: bold; color: #7a5200; font-size: 15px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 12px; }
+  .kbtn { font: inherit; cursor: pointer; background: #fff; border: 3px solid #ffb300;
+    border-radius: 18px; padding: 14px 0 10px; box-shadow: 0 4px 0 #e69c00; transition: transform .08s; }
+  .kbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #e69c00; }
+  .kbtn .k { display: block; font-size: 40px; font-weight: bold; line-height: 1.15; color: #333; }
+  .kbtn .no { display: block; font-size: 12px; color: #a67c00; font-weight: bold; margin-top: 2px; }
+  .kbtn.locked { background: #efe6d8; border-color: #d7c9ae; cursor: default; }
+  .kbtn.locked { box-shadow: 0 4px 0 #c9b896; }
+  .kbtn.locked .k { color: #b8a888; }
+  .kbtn.locked .no { color: #c0b096; }
+  .kbtn.new { border-color: #e65100; background: #fff3e0; animation: pop .6s ease; }
+  @keyframes pop { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
+  .viewer { display: none; text-align: center; }
+  .viewer.on { display: block; }
+  .viewer h2 { font-size: clamp(26px, 6vw, 38px); color: #e65100; margin-bottom: 12px; }
+  .viewer img { width: min(100%, 560px); height: auto; border-radius: 16px;
+    border: 4px solid #ffb300; background: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+  .nav { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+  .nav button { font: inherit; cursor: pointer; font-size: 18px; font-weight: bold;
+    background: #fff; border: 3px solid #ffb300; border-radius: 999px; padding: 12px 22px;
+    box-shadow: 0 4px 0 #e69c00; }
+  .nav button:disabled { opacity: .4; cursor: not-allowed; }
+  .nav .back { background: #ffb300; color: #fff; }
+  .top-link { display: inline-block; margin-top: 26px; font-weight: bold; font-size: 17px;
+    color: #fff; background: #718096; border-radius: 999px; padding: 12px 28px; text-decoration: none;
+    box-shadow: 0 4px 0 #4a5568; }
+  footer { text-align: center; margin-top: 30px; font-weight: bold; color: #a67c00; }
+  /* ドラムロール演出 */
+  #overlay { display: none; position: fixed; inset: 0; background: rgba(40,20,0,.72);
+    z-index: 100; align-items: center; justify-content: center; flex-direction: column; padding: 16px; }
+  #overlay.on { display: flex; }
+  #card { background: #fff; border: 6px solid #ffb300; border-radius: 28px;
+    width: min(88vw, 420px); text-align: center; padding: 26px 16px 20px;
+    box-shadow: 0 18px 40px rgba(0,0,0,.4); }
+  #card.rolling { animation: shake .12s infinite; }
+  @keyframes shake {
+    0% { transform: translate(0,0) rotate(-1.2deg); }
+    25% { transform: translate(3px,-3px) rotate(1.2deg); }
+    50% { transform: translate(-3px,2px) rotate(-1deg); }
+    75% { transform: translate(2px,3px) rotate(1deg); }
+    100% { transform: translate(0,0) rotate(-1.2deg); }
+  }
+  #card.reveal { animation: revealPop .55s ease; }
+  @keyframes revealPop { 0% { transform: scale(.6) rotate(-4deg); } 60% { transform: scale(1.08) rotate(2deg); } 100% { transform: scale(1); } }
+  #cardMark { font-size: 110px; font-weight: bold; line-height: 1.1; color: #e65100; }
+  #cardText { font-size: 21px; font-weight: bold; color: #7a5200; margin-top: 8px; min-height: 30px; }
+  #cardImg { display: none; width: 100%; height: auto; border-radius: 14px; margin-top: 12px; }
+  #closeCardBtn { display: none; margin-top: 18px; font: inherit; cursor: pointer;
+    font-size: 20px; font-weight: bold; color: #fff; background: #e65100; border: none;
+    border-radius: 999px; padding: 13px 34px; box-shadow: 0 5px 0 #bf360c; }
+  .confetti { position: fixed; top: -16px; width: 11px; height: 16px; z-index: 101; pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>四コマコレクション</h1>
+    <div class="sub">ポイントをためて、漢字の四コマ漫画を集めよう！</div>
+    <div class="badges">
+      <span class="badge" id="countBadge"></span>
+      <span class="badge" id="pointBadge"></span>
+    </div>
+  </header>
+
+  <main id="listView">
+    <div class="gacha-area">
+      <button id="gachaBtn" type="button"></button>
+      <div class="gacha-note" id="gachaNote"></div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div style="text-align:center;"><a class="top-link" href="index.html">トップへ もどる</a></div>
+  </main>
+
+  <section class="viewer" id="viewer">
+    <h2 id="vTitle"></h2>
+    <img id="vImg" alt="">
+    <div class="nav">
+      <button id="prevBtn" type="button">◀ まえへ</button>
+      <button id="backBtn" class="back" type="button">いちらんへ もどる</button>
+      <button id="nextBtn" type="button">つぎへ ▶</button>
+    </div>
+  </section>
+
+  <footer>漢字マスター★キングダム</footer>
+</div>
+
+<div id="overlay">
+  <div id="card">
+    <div id="cardMark">？</div>
+    <div id="cardText">なにが でるかな…？</div>
+    <img id="cardImg" alt="">
+  </div>
+  <button id="closeCardBtn" type="button">コレクションに 入れる！</button>
+</div>
+
+<script>
+var DATA = [{"n": 1, "k": "悪", "img": "img/001.jpg"}, {"n": 2, "k": "安", "img": "img/002.jpg"}, {"n": 3, "k": "暗", "img": "img/003.jpg"}, {"n": 4, "k": "医", "img": "img/004.jpg"}, {"n": 5, "k": "委", "img": "img/005.jpg"}, {"n": 6, "k": "意", "img": "img/006.jpg"}, {"n": 7, "k": "育", "img": "img/007.jpg"}, {"n": 8, "k": "員", "img": "img/008.jpg"}, {"n": 9, "k": "院", "img": "img/009.jpg"}, {"n": 10, "k": "飲", "img": "img/010.jpg"}, {"n": 11, "k": "運", "img": "img/011.jpg"}, {"n": 12, "k": "泳", "img": "img/012.jpg"}, {"n": 13, "k": "駅", "img": "img/013.jpg"}, {"n": 14, "k": "央", "img": "img/014.jpg"}, {"n": 15, "k": "横", "img": "img/015.jpg"}, {"n": 16, "k": "屋", "img": "img/016.jpg"}, {"n": 17, "k": "温", "img": "img/017.jpg"}, {"n": 18, "k": "化", "img": "img/018.jpg"}, {"n": 19, "k": "荷", "img": "img/019.jpg"}, {"n": 20, "k": "界", "img": "img/020.jpg"}, {"n": 21, "k": "開", "img": "img/021.jpg"}, {"n": 22, "k": "階", "img": "img/022.jpg"}, {"n": 23, "k": "寒", "img": "img/023.jpg"}, {"n": 24, "k": "感", "img": "img/024.jpg"}, {"n": 25, "k": "漢", "img": "img/025.jpg"}, {"n": 26, "k": "館", "img": "img/026.jpg"}, {"n": 27, "k": "岸", "img": "img/027.jpg"}, {"n": 28, "k": "起", "img": "img/028.jpg"}, {"n": 29, "k": "期", "img": "img/029.jpg"}, {"n": 30, "k": "客", "img": "img/030.jpg"}, {"n": 31, "k": "究", "img": "img/031.jpg"}, {"n": 32, "k": "急", "img": "img/032.jpg"}, {"n": 33, "k": "級", "img": "img/033.jpg"}, {"n": 34, "k": "宮", "img": "img/034.jpg"}, {"n": 35, "k": "球", "img": "img/035.jpg"}, {"n": 36, "k": "去", "img": "img/036.jpg"}, {"n": 37, "k": "橋", "img": "img/037.jpg"}, {"n": 38, "k": "業", "img": "img/038.jpg"}, {"n": 39, "k": "曲", "img": "img/039.jpg"}, {"n": 40, "k": "局", "img": "img/040.jpg"}, {"n": 41, "k": "銀", "img": "img/041.jpg"}, {"n": 42, "k": "区", "img": "img/042.jpg"}, {"n": 43, "k": "苦", "img": "img/043.jpg"}, {"n": 44, "k": "具", "img": "img/044.jpg"}, {"n": 45, "k": "君", "img": "img/045.jpg"}, {"n": 46, "k": "係", "img": "img/046.jpg"}, {"n": 47, "k": "軽", "img": "img/047.jpg"}, {"n": 48, "k": "血", "img": "img/048.jpg"}, {"n": 49, "k": "決", "img": "img/049.jpg"}, {"n": 50, "k": "研", "img": "img/050.jpg"}, {"n": 51, "k": "県", "img": "img/051.jpg"}, {"n": 133, "k": "笛", "img": "img/133.jpg"}, {"n": 135, "k": "転", "img": "img/135.jpg"}, {"n": 147, "k": "波", "img": "img/147.jpg"}, {"n": 151, "k": "畑", "img": "img/151.jpg"}];
+var COST = 30;
+var save = {};
+try { save = JSON.parse(localStorage.getItem("kanjiNaviSaveData") || "{}"); } catch (e) { save = {}; }
+if (save.spentPoints === undefined) save.spentPoints = (save.minigamePlayCount || 0) * 30;
+if (!Array.isArray(save.yonkomaOwned)) save.yonkomaOwned = [];
+
+function balance() {
+  return (save.readScore || 0) + (save.kanjiPracticeScore || 0) - (save.spentPoints || 0);
+}
+function persist() {
+  try { localStorage.setItem("kanjiNaviSaveData", JSON.stringify(save)); } catch (e) {}
+}
+function ownedSet() {
+  var s = {};
+  save.yonkomaOwned.forEach(function (n) { s[n] = true; });
+  return s;
+}
+
+var grid = document.getElementById('grid');
+var listView = document.getElementById('listView');
+var viewer = document.getElementById('viewer');
+var vTitle = document.getElementById('vTitle');
+var vImg = document.getElementById('vImg');
+var prevBtn = document.getElementById('prevBtn');
+var nextBtn = document.getElementById('nextBtn');
+var gachaBtn = document.getElementById('gachaBtn');
+var gachaNote = document.getElementById('gachaNote');
+var cur = -1;
+var lastNew = -1;
+
+function ownedList() {
+  var s = ownedSet();
+  return DATA.filter(function (d) { return s[d.n]; });
+}
+
+function render() {
+  var s = ownedSet();
+  var ownedCount = ownedList().length;
+  var bal = balance();
+  document.getElementById('countBadge').textContent =
+    '集めた漫画 ' + ownedCount + ' / ' + DATA.length + ' まい';
+  document.getElementById('pointBadge').textContent = 'のこり ' + bal + ' pt';
+
+  if (ownedCount >= DATA.length) {
+    gachaBtn.disabled = true;
+    gachaBtn.textContent = 'コンプリート！🎉';
+    gachaNote.textContent = 'ぜんぶ集めたよ！すごい！';
+  } else if (bal >= COST) {
+    gachaBtn.disabled = false;
+    gachaBtn.textContent = '🎁 ' + COST + 'ptで 1まい もらう！';
+    gachaNote.textContent = 'どの漢字が出るかは おたのしみ！（まだ持っていないものが出るよ）';
+  } else {
+    gachaBtn.disabled = true;
+    gachaBtn.textContent = 'あと ' + (COST - bal) + ' pt で 1まい もらえるよ';
+    gachaNote.textContent = '「漢字練習」や「正しく読めるかな？」でポイントをためよう！';
+  }
+
+  grid.innerHTML = '';
+  DATA.forEach(function (d, i) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    if (s[d.n]) {
+      b.className = 'kbtn' + (d.n === lastNew ? ' new' : '');
+      b.innerHTML = '<span class="k">' + d.k + '</span><span class="no">' + d.n + '番目</span>';
+      b.addEventListener('click', function () { show(d.n); });
+    } else {
+      b.className = 'kbtn locked';
+      b.innerHTML = '<span class="k">？</span><span class="no">' + d.n + '番目</span>';
+      b.disabled = true;
+    }
+    grid.appendChild(b);
+  });
+}
+
+function show(n) {
+  var list = ownedList();
+  var idx = -1;
+  for (var i = 0; i < list.length; i++) if (list[i].n === n) idx = i;
+  if (idx < 0) return;
+  cur = idx;
+  var d = list[idx];
+  vTitle.textContent = '「' + d.k + '」の四コマ漫画';
+  vImg.src = d.img;
+  vImg.alt = '漢字「' + d.k + '」の四コマ漫画';
+  prevBtn.disabled = (idx <= 0);
+  nextBtn.disabled = (idx >= list.length - 1);
+  listView.style.display = 'none';
+  viewer.classList.add('on');
+  window.scrollTo(0, 0);
+  if (location.hash !== '#' + d.n) history.replaceState(null, '', '#' + d.n);
+}
+function back() {
+  cur = -1;
+  viewer.classList.remove('on');
+  listView.style.display = '';
+  history.replaceState(null, '', location.pathname);
+  window.scrollTo(0, 0);
+}
+prevBtn.addEventListener('click', function () {
+  var list = ownedList(); if (cur > 0) show(list[cur - 1].n);
+});
+nextBtn.addEventListener('click', function () {
+  var list = ownedList(); if (cur < list.length - 1) show(list[cur + 1].n);
+});
+document.getElementById('backBtn').addEventListener('click', back);
+document.addEventListener('keydown', function (e) {
+  if (cur < 0) return;
+  var list = ownedList();
+  if (e.key === 'ArrowLeft' && cur > 0) show(list[cur - 1].n);
+  if (e.key === 'ArrowRight' && cur < list.length - 1) show(list[cur + 1].n);
+  if (e.key === 'Escape') back();
+});
+
+/* ---- ドラムロール ---- */
+var audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function drumHit(time, gainVal) {
+  if (!audioCtx) return;
+  var dur = 0.07;
+  var buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
+  var ch = buffer.getChannelData(0);
+  for (var i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length);
+  var src = audioCtx.createBufferSource(); src.buffer = buffer;
+  var filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 900;
+  var g = audioCtx.createGain(); g.gain.value = gainVal;
+  src.connect(filter); filter.connect(g); g.connect(audioCtx.destination);
+  src.start(time);
+}
+function fanfare() {
+  if (!audioCtx) return;
+  var notes = [523.25, 659.25, 783.99, 1046.5];
+  notes.forEach(function (f, i) {
+    var o = audioCtx.createOscillator(); var g = audioCtx.createGain();
+    o.type = 'triangle'; o.frequency.value = f;
+    var t = audioCtx.currentTime + i * 0.13;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.25, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + 0.5);
+  });
+}
+function confetti() {
+  var colors = ['#e65100', '#ffb300', '#48bb78', '#4299e1', '#d53f8c', '#805ad5'];
+  for (var i = 0; i < 60; i++) {
+    var p = document.createElement('div');
+    p.className = 'confetti';
+    p.style.left = (Math.random() * 100) + 'vw';
+    p.style.background = colors[i % colors.length];
+    p.style.transform = 'rotate(' + (Math.random() * 360) + 'deg)';
+    document.body.appendChild(p);
+    (function (el) {
+      var fall = 1600 + Math.random() * 1400;
+      el.animate([
+        { transform: 'translateY(0) rotate(0deg)', opacity: 1 },
+        { transform: 'translateY(105vh) rotate(' + (360 + Math.random() * 540) + 'deg)', opacity: 0.9 }
+      ], { duration: fall, easing: 'cubic-bezier(.2,.6,.4,1)' }).onfinish = function () { el.remove(); };
+    })(p);
+  }
+}
+
+var overlay = document.getElementById('overlay');
+var card = document.getElementById('card');
+var cardMark = document.getElementById('cardMark');
+var cardText = document.getElementById('cardText');
+var cardImg = document.getElementById('cardImg');
+var closeCardBtn = document.getElementById('closeCardBtn');
+var rolling = false;
+
+gachaBtn.addEventListener('click', function () {
+  if (rolling) return;
+  var s = ownedSet();
+  var pool = DATA.filter(function (d) { return !s[d.n]; });
+  if (pool.length === 0 || balance() < COST) return;
+  var prize = pool[Math.floor(Math.random() * pool.length)];
+
+  save.spentPoints = (save.spentPoints || 0) + COST;
+  save.yonkomaOwned.push(prize.n);
+  persist();
+  lastNew = prize.n;
+  rolling = true;
+
+  ensureAudio();
+  overlay.classList.add('on');
+  card.className = 'rolling';
+  cardMark.textContent = '？';
+  cardText.textContent = 'なにが でるかな…？';
+  cardImg.style.display = 'none';
+  closeCardBtn.style.display = 'none';
+
+  var rollMs = 2400;
+  if (audioCtx) {
+    var t0 = audioCtx.currentTime + 0.05;
+    var t = 0;
+    while (t < rollMs / 1000) {
+      var progress = t / (rollMs / 1000);
+      drumHit(t0 + t, 0.12 + progress * 0.25);
+      t += 0.16 - progress * 0.115;
+    }
+    drumHit(t0 + rollMs / 1000 + 0.05, 0.5);
+  }
+  var marks = ['？', '！', '★', '？', '♪'];
+  var mi = 0;
+  var markTimer = setInterval(function () {
+    cardMark.textContent = marks[mi % marks.length]; mi++;
+  }, 180);
+
+  setTimeout(function () {
+    clearInterval(markTimer);
+    card.className = 'reveal';
+    cardMark.textContent = '「' + prize.k + '」';
+    cardText.textContent = '「' + prize.k + '」の四コマ漫画を ゲット！';
+    cardImg.src = prize.img;
+    cardImg.alt = '漢字「' + prize.k + '」の四コマ漫画';
+    cardImg.style.display = 'block';
+    closeCardBtn.style.display = 'inline-block';
+    fanfare();
+    confetti();
+    rolling = false;
+    render();
+  }, rollMs);
+});
+
+closeCardBtn.addEventListener('click', function () {
+  overlay.classList.remove('on');
+  render();
+});
+
+render();
+var m = location.hash.match(/^#(\d+)$/);
+if (m) show(parseInt(m[1], 10));
+</script>
+</body>
+</html>
