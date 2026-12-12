@@ -42,7 +42,7 @@
         .btn-blue { background: #3182ce; color: white; border: none; padding: 10px 20px; border-radius: 25px; cursor: pointer; font-weight: bold; }
         .loading-spinner { width: 16px; height: 16px; border: 2px solid #ffffff; border-top: 2px solid transparent; border-radius: 50%; animation: spin 1s linear infinite; display: inline-block; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        .reading-input { writing-mode: vertical-rl; text-orientation: upright; width: 1.5em; font-size: 1.1rem; border: 2px dashed #cbd5e0; border-radius: 6px; text-align: center; padding: 2px 0; outline: none; background: white; }
+        .reading-input { writing-mode: vertical-rl; text-orientation: upright; width: 1.9em; font-size: 1.15rem; line-height: 1.5; border: 2px dashed #cbd5e0; border-radius: 6px; text-align: center; padding: 2px 0; outline: none; background: white; }
         .reading-input.correct { border-color: #48bb78; background: #f0fff4; }
         .controls { margin-right: 15px; display: flex; flex-direction: row; align-items: center; gap: 15px; writing-mode: vertical-rl; text-orientation: upright; flex-shrink: 0; padding-top: 0; }
         .progress { margin-right: 10px; font-size: 1.1rem; color: #4a5568; font-weight: bold; writing-mode: vertical-rl; text-orientation: upright; }
@@ -624,7 +624,7 @@
                 summaryEl.innerHTML = `かせいだ${num(readScore + kanjiPracticeScore)}pt<span style="display:inline-block; height:1.2em;"></span>${balText}`;
             }
             const yonkomaInfoEl = document.getElementById('topYonkomaInfo');
-            if (yonkomaInfoEl) yonkomaInfoEl.textContent = `${window.getYonkomaOwnedCount()}まい・${window.formatBalance(balance)}`;
+            if (yonkomaInfoEl) yonkomaInfoEl.textContent = `${window.getYonkomaOwnedCount()}まい`;
 
             window.saveProgressToStorage();
         }
@@ -1453,14 +1453,14 @@
             parts.forEach(part => {
                 if (part.startsWith('{')) {
                     const [kanji, yomi] = part.slice(1, -1).split('|');
-                    const boxHeight = Math.max(3.0, yomi.length * 1.0 + 1.0) + 'em'; 
-                    const inputHeight = (yomi.length * 0.9 + 0.3) + 'em';
+                    const boxHeight = Math.max(3.8, yomi.length * 1.35 + 1.8) + 'em'; 
+                    const inputHeight = (yomi.length * 1.35 + 0.7) + 'em';
                     
                     inputsHtml += `
                         <span class="reading-input-wrapper" style="display: inline-flex; flex-direction: column; align-items: center; justify-content: center; writing-mode: horizontal-tb; vertical-align: middle; margin: 0 3px;">
                             <span style="position: relative; display: inline-flex; align-items: center; justify-content: center; writing-mode: vertical-rl; height: ${boxHeight};">
                                 <span style="font-size: 1rem;">（</span>
-                                <input type="text" class="reading-input" data-answer="${yomi}" style="height: ${inputHeight}; font-size: 0.95rem; padding: 1px 0;" oninput="window.checkReading(this, '${yomi}')" onkeydown="window.handleReadingKeydown(event, this, '${yomi}')">
+                                <input type="text" class="reading-input" data-answer="${yomi}" style="height: ${inputHeight}; font-size: 1.15rem; padding: 4px 0;" oninput="window.checkReading(this, '${yomi}')" onkeydown="window.handleReadingKeydown(event, this, '${yomi}')">
                                 <span style="font-size: 1rem;">）</span>
                             </span>
                             <button onclick="window.showAnswer(this.previousElementSibling.querySelector('input'), '${yomi}')" tabindex="-1" style="font-size: 0.65rem; padding: 2px 5px; border: 1px solid #cbd5e0; border-radius: 4px; background: white; cursor: pointer; color: #4a5568; line-height: 1.2; margin-top: 3px; white-space: nowrap;">答え</button>
