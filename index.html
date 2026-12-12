@@ -895,17 +895,32 @@
                 svg.querySelectorAll('text').forEach(t => t.remove());
                 svg.style.cssText = 'width:100%;height:100%;display:block;overflow:visible;';
                 const strokePathsGroup = svg.querySelector('g[id^="kvg:StrokePaths_"]');
-                const parts = [];
-                const extract = (node) => {
-                    const children = Array.from(node.children);
-                    if (!children.some(c => c.tagName.toLowerCase() === 'g')) {
-                        if (node === strokePathsGroup) children.forEach(c => parts.push(c));
-                        else parts.push(node);
+                // 細分化しすぎないよう、大きなまとまり（最上位のグループ）をパーツにする。
+                // 例:「記」は「言」と「己」の2パーツ。4つ以上ある場合は3つのまとまりに分ける。
+                let parts = [];
+                if (strokePathsGroup) {
+                    const topChildren = Array.from(strokePathsGroup.children);
+                    const topGroups = topChildren.filter(c => c.tagName.toLowerCase() === 'g');
+                    if (topGroups.length >= 2) {
+                        parts = topChildren;
+                    } else if (topGroups.length === 1) {
+                        const inner = Array.from(topGroups[0].children);
+                        const innerGroups = inner.filter(c => c.tagName.toLowerCase() === 'g');
+                        parts = innerGroups.length >= 2 ? inner : Array.from(svg.querySelectorAll('path'));
                     } else {
-                        children.forEach(c => c.tagName.toLowerCase() === 'g' ? extract(c) : parts.push(c));
+                        parts = Array.from(svg.querySelectorAll('path'));
                     }
-                };
-                if (strokePathsGroup) extract(strokePathsGroup);
+                    if (parts.length > 3) {
+                        const chunks = [[], [], []];
+                        parts.forEach((p, i) => chunks[Math.min(2, Math.floor(i * 3 / parts.length))].push(p));
+                        parts = chunks.filter(c => c.length).map(c => {
+                            const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                            c[0].parentNode.insertBefore(g, c[0]);
+                            c.forEach(el => g.appendChild(el));
+                            return g;
+                        });
+                    }
+                }
                 
                 const colors = ['#e53e3e', '#3182ce', '#38a169', '#dd6b20', '#805ad5', '#d53f8c'];
                 parts.forEach((p, i) => {
