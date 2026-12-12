@@ -127,14 +127,14 @@
               <span>漢字練習</span>
               <span id="topKanjiPracticeScore" style="margin-top: 25px; font-size: 1.2rem; font-weight: bold; writing-mode: horizontal-tb;">0 pt</span>
           </button>
-          <button class="top-menu-btn btn-flashcard" onclick="goToFlashcardMode()"><span>フラッシュカード</span></button>
+          <button class="top-menu-btn btn-flashcard" onclick="goToFlashcardMode()"><span>フラッシュカード</span><span style="font-size: 0.95rem; font-weight: normal; margin-top: 20px; line-height: 1.5;">めくって<br>読みの練習</span></button>
           <button class="top-menu-btn btn-read" onclick="goToReadingMode()">
               <span>正しく読めるかな？</span>
               <span id="topReadScore" style="margin-top: 25px; font-size: 1.2rem; font-weight: bold; writing-mode: horizontal-tb;">0 pt</span>
           </button>
           <button class="top-menu-btn btn-write" onclick="goToPracticeMode()">
               <span>正しく書けるかな？</span>
-              <span style="font-size: 0.9rem; font-weight: normal; margin-right: 15px; line-height: 1.4; writing-mode: horizontal-tb;">えんぴつとノートをよういしてね</span>
+              <span style="font-size: 0.95rem; font-weight: normal; margin-top: 20px; line-height: 1.5; white-space: nowrap;">えんぴつとノートをよういしてね</span>
           </button>
           <button id="topMinigameBtn" class="top-menu-btn btn-minigame" onclick="goToMinigameMenu()">
               <span>ミニゲーム</span>
@@ -576,7 +576,7 @@
                     btn.disabled = false;
                     btn.style.opacity = '1';
                     btn.style.cursor = 'pointer';
-                    btn.innerHTML = `<span>ミニゲーム</span><span style="font-size:0.9rem;color:#d53f8c;writing-mode:horizontal-tb;">1回30pt</span><span style="font-size:0.9rem;color:#d53f8c;writing-mode:horizontal-tb;">${window.formatBalance(balance)}</span>`;
+                    btn.innerHTML = `<span>ミニゲーム</span><span style="margin-top: 25px; font-size: 1.2rem; font-weight: bold; writing-mode: horizontal-tb;">あと${plays}回</span>`;
                 } else {
                     const remaining = 30 - balance;
                     btn.disabled = true;
