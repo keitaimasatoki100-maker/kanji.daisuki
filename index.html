@@ -342,6 +342,7 @@
         
         let readProbs = [];
         let currentReadIndex = 0;
+        let currentReadSolvedBefore = false;
 
         let fcProbs = [];
         let fcIdx = 0;
@@ -517,10 +518,23 @@
             try { localStorage.setItem("kanjiReadRewardedBlanks", JSON.stringify(Array.from(rewardedReadBlanks))); } catch(e) {}
         }
 
+        window.saveAnsweredRecord = function() {
+            try {
+                let rec = {};
+                try { rec = JSON.parse(localStorage.getItem("kanjiAnsweredRecord") || "{}"); } catch(e) {}
+                const mergedAnswered = Array.from(new Set([...(rec.answered || []), ...answeredProblems]));
+                const mergedAttempted = Array.from(new Set([...(rec.attempted || []), ...attemptedProblems]));
+                answeredProblems = new Set(mergedAnswered);
+                attemptedProblems = new Set(mergedAttempted);
+                localStorage.setItem("kanjiAnsweredRecord", JSON.stringify({ answered: mergedAnswered, attempted: mergedAttempted }));
+            } catch(e) {}
+        };
+
         window.saveProgressToStorage = function() {
             try {
                 let stored = {};
                 try { stored = JSON.parse(localStorage.getItem("kanjiNaviSaveData") || "{}"); } catch(e) {}
+                window.saveAnsweredRecord();
                 const mergedOwned = Array.from(new Set([...(stored.yonkomaOwned || []), ...yonkomaOwned]));
                 const data = { readScore, writeScore, kanjiPracticeScore, minigamePlayCount, spentPoints: Math.max(spentPoints, stored.spentPoints || 0), yonkomaOwned: mergedOwned, pointsV2: true, completedUnits: Array.from(completedUnits), mgBestRecords, completedKanjiReadings: Array.from(completedKanjiReadings), completedKanjis: Array.from(completedKanjis), answeredProblems: Array.from(new Set([...(stored.answeredProblems || []), ...answeredProblems])), attemptedProblems: Array.from(new Set([...(stored.attemptedProblems || []), ...attemptedProblems])) };
                 localStorage.setItem("kanjiNaviSaveData", JSON.stringify(data));
@@ -562,6 +576,14 @@
                     if(data.answeredProblems) answeredProblems = new Set(data.answeredProblems.map(normKey));
                     if(data.attemptedProblems) attemptedProblems = new Set(data.attemptedProblems.map(normKey));
                 }
+                // 専用の保存場所の記録と合体させる（本体の保存が無くても記録を読み込む）
+                try {
+                    const normKey2 = k => { const i1 = k.indexOf('|'); const i2 = i1 >= 0 ? k.indexOf('|', i1 + 1) : -1; return (i2 >= 0 && !k.startsWith('{')) ? k.slice(i2 + 1) : k; };
+                    const rec = JSON.parse(localStorage.getItem("kanjiAnsweredRecord") || "{}");
+                    (rec.answered || []).forEach(k => answeredProblems.add(normKey2(k)));
+                    (rec.attempted || []).forEach(k => attemptedProblems.add(normKey2(k)));
+                } catch(e) {}
+                window.saveAnsweredRecord();
                 window.updateScoreDisplay();
                 window.updateMgBestRecordsDisplay();
             } catch(e) {
@@ -1315,17 +1337,45 @@
                     await playChar(item, animId);
                 };
             });
+            async function showCharStatic(item) {
+                const svgText = await fetchSvg(item.char);
+                if (svgText) {
+                    item.el.innerHTML = svgText;
+                    const svg = item.el.querySelector('svg');
+                    if (svg) {
+                        svg.querySelectorAll('text').forEach(t=>t.remove());
+                        svg.style.cssText = 'width:90%;height:90%;display:block;';
+                        svg.querySelectorAll('path').forEach(p => {
+                            p.style.cssText = 'fill:none;stroke:#3182ce;stroke-width:4;stroke-linecap:round;';
+                        });
+                    }
+                } else {
+                    item.el.innerHTML = `<span style="font-size: ${size * 0.6}px; color: #3182ce; font-family: 'Klee One', serif;">${item.char}</span>`;
+                }
+                item.el.style.background = '#ebf8ff';
+                item.el.style.borderColor = '#63b3ed';
+            }
             ansBtn.onclick = async () => {
                 const animId = ++currentLocalAnimId;
-                // 一文字ずつ順番に書き順を表示（3回くり返す）
-                for (let loop = 0; loop < 3; loop++) {
-                    for (const item of charDisplays) {
+                // まず問題の字を全て表示する
+                for (const item of charDisplays) {
+                    await showCharStatic(item);
+                    if (currentLocalAnimId !== animId) return;
+                }
+                // 書き順は1文字ずつ順番に、1文字につき3回ずつアニメーション
+                for (const item of charDisplays) {
+                    for (let loop = 0; loop < 3; loop++) {
                         if (currentLocalAnimId !== animId) return;
                         await playChar(item, animId);
                         if (currentLocalAnimId !== animId) return;
                         await new Promise(r => setTimeout(r, 350));
                     }
-                    if (loop < 2 && currentLocalAnimId === animId) await new Promise(r => setTimeout(r, 1000));
+                    if (currentLocalAnimId === animId) await new Promise(r => setTimeout(r, 600));
+                }
+                // 最後に全ての字を表示した状態に戻す
+                for (const item of charDisplays) {
+                    await showCharStatic(item);
+                    if (currentLocalAnimId !== animId) return;
                 }
             };
 
@@ -1479,6 +1529,7 @@
             
             const probKey = p.sentence;
             const solvedBefore = answeredProblems.has(probKey) || attemptedProblems.has(probKey);
+            currentReadSolvedBefore = solvedBefore;
             const badgeHtml = solvedBefore
                 ? '<div style="writing-mode: vertical-rl; background: #edf2f7; color: #4a5568; border: 2px solid #a0aec0; border-radius: 999px; padding: 3px 14px; font-size: 0.95rem; font-weight: bold; margin-bottom: 10px; white-space: nowrap;">解いたことある問題 +1pt</div>'
                 : '<div style="writing-mode: vertical-rl; background: #fff5eb; color: #c05621; border: 2px solid #ed8936; border-radius: 999px; padding: 3px 14px; font-size: 0.95rem; font-weight: bold; margin-bottom: 10px; white-space: nowrap;">⭐ はじめての問題 +3pt</div>';
@@ -1566,7 +1617,7 @@
                 const rewardKey = probKey ? `${probKey}|${allInputs.indexOf(input)}` : '';
                 if (probKey && !attemptedProblems.has(probKey)) { attemptedProblems.add(probKey); window.saveProgressToStorage(); }
                 if (!rewardKey || !rewardedReadBlanks.has(rewardKey)) {
-                    readScore += (probKey && answeredProblems.has(probKey)) ? 1 : 3;
+                    readScore += (probKey && currentReadSolvedBefore) ? 1 : 3;
                     if (rewardKey) { rewardedReadBlanks.add(rewardKey); window.saveRewardedReadBlanks(); }
                 }
                 window.updateScoreDisplay();
