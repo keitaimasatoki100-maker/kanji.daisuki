@@ -117,6 +117,9 @@
       <button id="backBtn" class="back" type="button">いちらんへ もどる</button>
       <button id="nextBtn" type="button">つぎへ ▶</button>
     </div>
+    <div class="nav">
+      <button id="practiceBtn" type="button" style="background:#805ad5; color:#fff; border-color:#805ad5; box-shadow:0 4px 0 #553c9a;">✏️ 漢字練習で見る</button>
+    </div>
   </section>
 
   <footer>漢字マスター★キングダム</footer>
@@ -254,6 +257,9 @@ function show(n) {
   vTitle.textContent = '「' + d.k + '」の四コマ漫画';
   vImg.src = d.img;
   vImg.alt = '漢字「' + d.k + '」の四コマ漫画';
+  document.getElementById('practiceBtn').onclick = function () {
+    location.href = 'index.html#kanji=' + encodeURIComponent(d.k);
+  };
   prevBtn.disabled = (idx <= 0);
   nextBtn.disabled = (idx >= list.length - 1);
   listView.style.display = 'none';
