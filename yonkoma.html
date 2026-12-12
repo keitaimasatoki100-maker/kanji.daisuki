@@ -45,7 +45,7 @@
   .viewer { display: none; text-align: center; }
   .viewer.on { display: block; }
   .viewer h2 { font-size: clamp(26px, 6vw, 38px); color: #e65100; margin-bottom: 12px; }
-  .viewer img { width: min(100%, 560px); height: auto; border-radius: 16px;
+  .viewer img { width: auto; max-width: min(100%, 560px); max-height: 76vh; height: auto; border-radius: 16px;
     border: 4px solid #ffb300; background: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
   .nav { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
   .nav button { font: inherit; cursor: pointer; font-size: 18px; font-weight: bold;
@@ -62,7 +62,7 @@
     z-index: 100; align-items: center; justify-content: center; flex-direction: column; padding: 16px; }
   #overlay.on { display: flex; }
   #card { background: #fff; border: 6px solid #ffb300; border-radius: 28px;
-    width: min(88vw, 420px); text-align: center; padding: 26px 16px 20px;
+    width: min(88vw, 420px); max-height: 88vh; overflow-y: auto; text-align: center; padding: 26px 16px 20px;
     box-shadow: 0 18px 40px rgba(0,0,0,.4); }
   #card.rolling { animation: shake .12s infinite; }
   @keyframes shake {
@@ -76,7 +76,7 @@
   @keyframes revealPop { 0% { transform: scale(.6) rotate(-4deg); } 60% { transform: scale(1.08) rotate(2deg); } 100% { transform: scale(1); } }
   #cardMark { font-size: 110px; font-weight: bold; line-height: 1.1; color: #e65100; }
   #cardText { font-size: 21px; font-weight: bold; color: #7a5200; margin-top: 8px; min-height: 30px; }
-  #cardImg { display: none; width: 100%; height: auto; border-radius: 14px; margin-top: 12px; }
+  #cardImg { display: none; width: auto; max-width: 100%; max-height: 52vh; height: auto; margin: 12px auto 0; border-radius: 14px; }
   #closeCardBtn { display: none; margin-top: 18px; font: inherit; cursor: pointer;
     font-size: 20px; font-weight: bold; color: #fff; background: #e65100; border: none;
     border-radius: 999px; padding: 13px 34px; box-shadow: 0 5px 0 #bf360c; }
@@ -104,6 +104,9 @@
   </main>
 
   <section class="viewer" id="viewer">
+    <div style="text-align:left; margin-bottom:10px;">
+      <button id="backBtnTop" type="button" style="font:inherit; cursor:pointer; font-size:18px; font-weight:bold; background:#fff; border:3px solid #ffb300; border-radius:999px; padding:10px 24px; box-shadow:0 4px 0 #e69c00;">◀ もどる</button>
+    </div>
     <h2 id="vTitle"></h2>
     <img id="vImg" alt="">
     <div class="nav">
@@ -232,6 +235,7 @@ nextBtn.addEventListener('click', function () {
   var list = ownedList(); if (cur < list.length - 1) show(list[cur + 1].n);
 });
 document.getElementById('backBtn').addEventListener('click', back);
+document.getElementById('backBtnTop').addEventListener('click', back);
 document.addEventListener('keydown', function (e) {
   if (cur < 0) return;
   var list = ownedList();
