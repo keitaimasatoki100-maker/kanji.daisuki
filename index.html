@@ -1362,15 +1362,15 @@
                     await showCharStatic(item);
                     if (currentLocalAnimId !== animId) return;
                 }
-                // 書き順は1文字ずつ順番に、1文字につき3回ずつアニメーション
-                for (const item of charDisplays) {
-                    for (let loop = 0; loop < 3; loop++) {
+                // 書き順は1文字ずつ順番に流し、全ての字が終わったら2回目、3回目とくり返す
+                for (let loop = 0; loop < 3; loop++) {
+                    for (const item of charDisplays) {
                         if (currentLocalAnimId !== animId) return;
                         await playChar(item, animId);
                         if (currentLocalAnimId !== animId) return;
                         await new Promise(r => setTimeout(r, 350));
                     }
-                    if (currentLocalAnimId === animId) await new Promise(r => setTimeout(r, 600));
+                    if (loop < 2 && currentLocalAnimId === animId) await new Promise(r => setTimeout(r, 600));
                 }
                 // 最後に全ての字を表示した状態に戻す
                 for (const item of charDisplays) {
