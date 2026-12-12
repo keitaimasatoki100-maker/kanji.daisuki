@@ -137,7 +137,7 @@
               <span>ミニゲーム</span>
           </button>
           <button class="top-menu-btn btn-yonkoma" onclick="location.href='yonkoma.html'">
-              <span>四コマコレクション</span>
+              <span>四コマ漫画コレクション</span>
               <span id="topYonkomaInfo" style="margin-top: 25px; font-size: 1.2rem; font-weight: bold; writing-mode: horizontal-tb;">0まい</span>
           </button>
       </div>
@@ -530,11 +530,21 @@
             return rows;
         };
 
-        window.getPointBalance = function() { return readScore + kanjiPracticeScore - spentPoints; }
+        window.getMangaSpent = function() {
+            try { const c = JSON.parse(localStorage.getItem("kanjiYonkomaCollection") || "{}"); return c.mangaSpent || 0; } catch(e) { return 0; }
+        }
+        window.getYonkomaOwnedCount = function() {
+            try { const c = JSON.parse(localStorage.getItem("kanjiYonkomaCollection") || "{}"); if (Array.isArray(c.owned)) return c.owned.length; } catch(e) {}
+            return yonkomaOwned.length;
+        }
+        window.getPointBalance = function() { return readScore + kanjiPracticeScore - spentPoints - window.getMangaSpent(); }
 
         window.saveProgressToStorage = function() {
             try {
-                const data = { readScore, writeScore, kanjiPracticeScore, minigamePlayCount, spentPoints, yonkomaOwned, completedUnits: Array.from(completedUnits), mgBestRecords, completedKanjiReadings: Array.from(completedKanjiReadings), completedKanjis: Array.from(completedKanjis) };
+                let stored = {};
+                try { stored = JSON.parse(localStorage.getItem("kanjiNaviSaveData") || "{}"); } catch(e) {}
+                const mergedOwned = Array.from(new Set([...(stored.yonkomaOwned || []), ...yonkomaOwned]));
+                const data = { readScore, writeScore, kanjiPracticeScore, minigamePlayCount, spentPoints: Math.max(spentPoints, stored.spentPoints || 0), yonkomaOwned: mergedOwned, pointsV2: true, completedUnits: Array.from(completedUnits), mgBestRecords, completedKanjiReadings: Array.from(completedKanjiReadings), completedKanjis: Array.from(completedKanjis) };
                 localStorage.setItem("kanjiNaviSaveData", JSON.stringify(data));
             } catch(e) {
                 console.error("保存エラー:", e);
@@ -550,8 +560,21 @@
                     writeScore = data.writeScore || 0;
                     kanjiPracticeScore = data.kanjiPracticeScore || 0;
                     minigamePlayCount = data.minigamePlayCount || 0;
-                    spentPoints = (data.spentPoints !== undefined) ? data.spentPoints : minigamePlayCount * 30;
                     yonkomaOwned = data.yonkomaOwned || [];
+                    if (!data.pointsV2) {
+                        const mgSpent = minigamePlayCount * 30;
+                        let coll = {};
+                        try { coll = JSON.parse(localStorage.getItem("kanjiYonkomaCollection") || "{}"); } catch(e) {}
+                        if (!Array.isArray(coll.owned)) coll.owned = [];
+                        yonkomaOwned.forEach(n => { if (!coll.owned.includes(n)) coll.owned.push(n); });
+                        if (typeof data.spentPoints === 'number' && data.spentPoints > mgSpent) {
+                            coll.mangaSpent = Math.max(coll.mangaSpent || 0, data.spentPoints - mgSpent);
+                        }
+                        try { localStorage.setItem("kanjiYonkomaCollection", JSON.stringify(coll)); } catch(e) {}
+                        spentPoints = mgSpent;
+                    } else {
+                        spentPoints = data.spentPoints || 0;
+                    }
                     completedUnits = new Set(data.completedUnits || []);
                     if(data.mgBestRecords) mgBestRecords = data.mgBestRecords;
                     if(data.completedKanjiReadings) completedKanjiReadings = new Set(data.completedKanjiReadings);
@@ -592,7 +615,7 @@
                 }
             }
             const yonkomaInfoEl = document.getElementById('topYonkomaInfo');
-            if (yonkomaInfoEl) yonkomaInfoEl.textContent = `${yonkomaOwned.length}まい・のこり${balance}pt`;
+            if (yonkomaInfoEl) yonkomaInfoEl.textContent = `${window.getYonkomaOwnedCount()}まい・のこり${balance}pt`;
 
             window.saveProgressToStorage();
         }
