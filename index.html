@@ -51,6 +51,8 @@
         .mode-switch-btn:hover { transform: scale(1.05); }
         .fc-card-container { width: 350px; max-width: 90%; height: 85vh; max-height: 1200px; margin: 0 20px; }
         .fc-card-inner { width: 100%; height: 100%; background: white; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; }
+        @media (max-width: 1150px) { .top-menu-btn { width: 72px; height: 320px; font-size: 1.2rem; padding: 20px 6px; } .top-menu { gap: 14px; margin-right: 4%; } .top-title { font-size: 1.8rem !important; } }
+        @media (max-width: 850px) { .top-menu-btn { width: 60px; height: 280px; font-size: 1.05rem; padding: 15px 4px; } .top-menu { gap: 9px; margin-right: 0; } .top-title { font-size: 1.5rem !important; margin-right: 12px !important; } #topPointSummary { font-size: 0.95rem !important; padding: 16px 8px !important; } }
         @media (max-width: 600px) { .container { padding: 20px; margin: 10px; } .sentence { font-size: 1.1rem; } .fc-card-container { width: 280px; height: 85vh; } .fc-card-inner { padding: 20px; } .top-title { position: static; transform: none; font-size: 1.6rem; margin-right: 20px; white-space: nowrap; } .top-menu { margin-right: 0; gap: 10px; flex-direction: column; } .top-menu-btn { width: 60px; height: 280px; font-size: 1.1rem; padding: 15px 5px; } }
 
         #printPage { display: none; background: #e2e8f0; min-height: 100vh; width: 100vw; writing-mode: horizontal-tb; padding: 20px; box-sizing: border-box; overflow-y: auto; flex-direction: column; align-items: center; gap: 20px; }
@@ -321,41 +323,7 @@
       </div>
   </div>
 
-  <div id="editDialog" class="dialog-overlay" onclick="if(event.target === this) closeEditDialog()">
-   <div class="dialog-content" style="max-width:800px;">
-    <h2 style="color: #4a5568; margin-bottom: 20px; text-align: center;">問題編集 - スプレッドシート</h2>
-    <div id="passwordSection">
-        <label style="display: block; margin-bottom: 10px; font-weight: bold;">パスワード:</label>
-        <input type="password" id="passwordInput" style="width: 300px; padding: 10px; border: 2px solid #cbd5e0; border-radius: 8px; margin-bottom: 15px;" onkeypress="if(event.key==='Enter') checkPassword()">
-        <button onclick="checkPassword()" style="background: #48bb78; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; margin-right: 10px;">確認</button>
-        <button onclick="closeEditDialog()" style="background: #e2e8f0; color: #4a5568; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer;">キャンセル</button>
-    </div>
-    <div id="editSection" style="display: none; flex: 1; overflow: hidden; flex-direction: column; width:100%;">
-     <div style="margin-bottom: 20px; padding: 15px; background: #f0f9ff; border: 2px solid #3b82f6; border-radius: 8px;">
-        <label style="display: block; margin-bottom: 8px; font-weight: bold; color: #1e40af;">📊 スプレッドシートURL:</label>
-        <div style="display: flex; gap: 10px; align-items: center;">
-            <input type="text" id="spreadsheetUrl" placeholder="GoogleスプレッドシートのURL" style="flex: 1; padding: 10px; border: 2px solid #93c5fd; border-radius: 6px; font-size: 14px;">
-            <button onclick="loadFromUrl()" class="btn-blue">読み込む</button>
-        </div>
-     </div>
-     <div class="edit-controls">
-      <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-          <button onclick="saveAndReturn()" class="btn-blue" style="margin-right: 20px;">💾 保存して戻る</button>
-          <button onclick="addRow()" class="btn-blue">行を追加</button>
-          <button onclick="deleteSelectedRows()" class="btn-red">選択行を削除</button>
-          <button onclick="clearAll()" class="btn-gray">すべてクリア</button>
-      </div>
-      <button onclick="closeEditDialog()" class="btn-gray">✕ 閉じる</button>
-     </div>
-     <div id="spreadsheetContainer" style="flex: 1; overflow: auto; border: 2px solid #d1d5db; border-radius: 8px; background: white; max-height: 40vh; padding-bottom: 20px;">
-      <table id="spreadsheetTable" style="width: 100%; border-collapse: collapse; font-family: 'Segoe UI', Tahoma, sans-serif;"></table>
-     </div>
-    </div>
-   </div>
-  </div>
-
   <script>
-        const correctPassword = "kanji"; 
         const unitOrder = ["小学1年生", "小学2年生", "小学3年生", "小学4年生", "小学5年生", "小学6年生", "中学1年生", "中学2年生", "中学3年生"];
         const DEFAULT_SHEET_URL = "https://docs.google.com/spreadsheets/d/1a2CyIJCM5Nqy6Hah6249_Era1jyw11QmhAIJQGzoesA/edit?gid=649883566#gid=649883566";
 
@@ -690,6 +658,17 @@
             return text;
         };
 
+        window.loadFallbackData = function() {
+            return new Promise((resolve) => {
+                if (window.FALLBACK_PROBLEMS) { resolve(true); return; }
+                const sc = document.createElement('script');
+                sc.src = 'data-fallback.js';
+                sc.onload = () => resolve(true);
+                sc.onerror = () => resolve(false);
+                document.head.appendChild(sc);
+            });
+        };
+
         window.fetchProblems = async function() {
             try {
                 const url = `https://docs.google.com/spreadsheets/d/1a2CyIJCM5Nqy6Hah6249_Era1jyw11QmhAIJQGzoesA/gviz/tq?tqx=out:csv&gid=649883566`;
@@ -697,8 +676,7 @@
                 const data = await res.text();
                 
                 if (data.trim().startsWith('<!DOCTYPE html>') || data.includes('<html')) {
-                    console.error("データの取得に失敗しました。");
-                    return;
+                    throw new Error("Invalid data format");
                 }
 
                 const rows = window.parseCSV(data);
@@ -707,7 +685,13 @@
                 }).filter(p => p.sentence);
                 
                 window.updateSelectors();
-            } catch(e) { console.error("データ取得エラー", e); }
+            } catch(e) {
+                console.error("データ取得エラー。予備データを使います", e);
+                if (await window.loadFallbackData()) {
+                    allProblems = window.FALLBACK_PROBLEMS.map(cols => ({ grade: cols[0], unit: cols[1], sentence: cols[2], raw: cols }));
+                    window.updateSelectors();
+                }
+            }
         }
 
         window.updateSelectors = function() {
@@ -782,7 +766,21 @@
                 selector.innerHTML = '<option value="">学年を選択...</option>';
                 grades.forEach(g => selector.innerHTML += `<option value="${g}">${g}</option>`);
                 kanjiPracticeDataLoaded = true;
-            } catch(e) { selector.innerHTML = '<option value="">失敗</option>'; }
+            } catch(e) {
+                if (await window.loadFallbackData()) {
+                    kanjiPracticeRawData = window.FALLBACK_KANJI_PRACTICE.map(cols => {
+                        const r = new Array(26).fill('');
+                        r[0] = cols[0]; r[1] = cols[1]; r[19] = cols[2]; r[23] = cols[3]; r[24] = cols[4]; r[25] = cols[5];
+                        return r;
+                    });
+                    const grades = [...new Set(kanjiPracticeRawData.slice(1).map(r => r[0]?.trim()).filter(v => v))];
+                    selector.innerHTML = '<option value="">学年を選択...</option>';
+                    grades.forEach(g => selector.innerHTML += `<option value="${g}">${g}</option>`);
+                    kanjiPracticeDataLoaded = true;
+                } else {
+                    selector.innerHTML = '<option value="">失敗</option>';
+                }
+            }
         };
 
         window.goToKanjiPracticeMode = () => { 
@@ -860,17 +858,25 @@
             });
         };
 
+        window.fetchKanjiSvg = async function(kanji) {
+            try {
+                const cached = localStorage.getItem('kanjiSvgCache_' + kanji);
+                if (cached) return cached;
+            } catch(e) {}
+            const code = kanji.charCodeAt(0).toString(16).padStart(5, '0');
+            const res = await fetch(`https://cdn.jsdelivr.net/gh/KanjiVG/kanjivg@master/kanji/${code}.svg`);
+            if (!res.ok) throw new Error('KanjiVG not found');
+            const text = await res.text();
+            const svgMatch = text.match(/<svg[^>]*>[\s\S]*<\/svg>/i);
+            if (!svgMatch) throw new Error('Invalid SVG');
+            try { localStorage.setItem('kanjiSvgCache_' + kanji, svgMatch[0]); } catch(e) {}
+            return svgMatch[0];
+        };
+
         window.playKanjiAnimation = async function(kanji, container) {
             const animId = ++currentAnimId;
-            const code = kanji.charCodeAt(0).toString(16).padStart(5, '0');
-            const url = `https://cdn.jsdelivr.net/gh/KanjiVG/kanjivg@master/kanji/${code}.svg`;
             try {
-                const res = await fetch(url);
-                if (!res.ok) throw new Error('KanjiVG not found');
-                let svgText = await res.text();
-                const svgMatch = svgText.match(/<svg[^>]*>[\s\S]*<\/svg>/i);
-                if (!svgMatch) throw new Error('Invalid SVG');
-                svgText = svgMatch[0];
+                let svgText = await window.fetchKanjiSvg(kanji);
                 
                 if (currentAnimId !== animId) return;
 
@@ -910,15 +916,8 @@
 
         window.playAssembleAnimation = async function(kanji, container) {
             const animId = ++currentAnimId;
-            const code = kanji.charCodeAt(0).toString(16).padStart(5, '0');
-            const url = `https://cdn.jsdelivr.net/gh/KanjiVG/kanjivg@master/kanji/${code}.svg`;
             try {
-                const res = await fetch(url);
-                if (!res.ok) throw new Error('KanjiVG not found');
-                let svgText = await res.text();
-                const svgMatch = svgText.match(/<svg[^>]*>[\s\S]*<\/svg>/i);
-                if (!svgMatch) throw new Error('Invalid SVG');
-                svgText = svgMatch[0];
+                let svgText = await window.fetchKanjiSvg(kanji);
 
                 if (currentAnimId !== animId) return;
                 
@@ -980,6 +979,12 @@
         const YONKOMA_MAP = {"悪": 1, "安": 2, "暗": 3, "医": 4, "委": 5, "意": 6, "育": 7, "員": 8, "院": 9, "飲": 10, "運": 11, "泳": 12, "駅": 13, "央": 14, "横": 15, "屋": 16, "温": 17, "化": 18, "荷": 19, "界": 20, "開": 21, "階": 22, "寒": 23, "感": 24, "漢": 25, "館": 26, "岸": 27, "起": 28, "期": 29, "客": 30, "究": 31, "急": 32, "級": 33, "宮": 34, "球": 35, "去": 36, "橋": 37, "業": 38, "曲": 39, "局": 40, "銀": 41, "区": 42, "苦": 43, "具": 44, "君": 45, "係": 46, "軽": 47, "血": 48, "決": 49, "研": 50, "県": 51, "笛": 133, "転": 135, "波": 147, "畑": 151};
         let kdDetailToken = 0;
         window.showKanjiDetail = async (kanji) => {
+            if (!completedKanjis.has(kanji)) {
+                completedKanjis.add(kanji);
+                kanjiPracticeScore += 3;
+                window.updateScoreDisplay();
+                window.showToast(`「${kanji}」を練習したよ！ +3pt`);
+            }
             const myToken = ++kdDetailToken;
             const isStale = () => myToken !== kdDetailToken;
             currentAnimId++; 
@@ -1014,8 +1019,13 @@
             document.getElementById('kdAssembleBtn').onclick = () => window.playAssembleAnimation(kanji, area);
             
             try {
-                const res = await fetch(`https://kanjiapi.dev/v1/kanji/${encodeURIComponent(kanji)}`);
-                const data = await res.json();
+                let data = null;
+                try { data = JSON.parse(localStorage.getItem('kanjiApiCache_' + kanji) || 'null'); } catch(e) {}
+                if (!data) {
+                    const res = await fetch(`https://kanjiapi.dev/v1/kanji/${encodeURIComponent(kanji)}`);
+                    data = await res.json();
+                    try { localStorage.setItem('kanjiApiCache_' + kanji, JSON.stringify(data)); } catch(e) {}
+                }
                 if (isStale()) return;
                 document.getElementById('kdOnReading').textContent = data.on_readings?.slice(0, 3).join('、') || 'なし';
                 
@@ -1263,67 +1273,64 @@
             ansBtn.style.cssText = 'width: 100%; min-width: 60px; background:white; border:2px solid #cbd5e0; border-radius:6px; padding:5px 0; font-weight:bold; cursor:pointer; font-size: 0.9rem; color: #4a5568; box-sizing: border-box; text-align: center; writing-mode: horizontal-tb;';
 
             let currentLocalAnimId = 0;
+            const svgCache = {};
+            async function fetchSvg(char) {
+                if (char in svgCache) return svgCache[char];
+                let svgText = null;
+                try { svgText = await window.fetchKanjiSvg(char); } catch(e) { svgText = null; }
+                svgCache[char] = svgText;
+                return svgText;
+            }
+            async function playChar(item, animId) {
+                const svgText = await fetchSvg(item.char);
+                if (currentLocalAnimId !== animId) return;
+                item.el.style.background = '#ebf8ff';
+                item.el.style.borderColor = '#63b3ed';
+                if (svgText) {
+                    item.el.innerHTML = svgText;
+                    const svg = item.el.querySelector('svg');
+                    if (svg) {
+                        svg.querySelectorAll('text').forEach(t=>t.remove());
+                        svg.style.cssText = 'width:90%;height:90%;display:block;';
+                        const paths = Array.from(svg.querySelectorAll('path'));
+                        paths.forEach(p => {
+                            const len = p.getTotalLength();
+                            p.style.cssText = `fill:none;stroke:#3182ce;stroke-width:4;stroke-linecap:round;stroke-dasharray:${len};stroke-dashoffset:${len}`;
+                        });
+                        for (const p of paths) {
+                            if (currentLocalAnimId !== animId) break;
+                            const len = p.getTotalLength();
+                            const anim = p.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 600, fill: 'forwards' });
+                            await new Promise(resolve => {
+                                anim.onfinish = resolve;
+                                anim.oncancel = resolve;
+                            });
+                            p.style.strokeDashoffset = '0';
+                        }
+                    }
+                } else {
+                    item.el.innerHTML = `<span style="font-size: ${size * 0.6}px; color: #3182ce; font-family: 'Klee One', serif;">${item.char}</span>`;
+                }
+            }
+            // 漢字の枠を押したら、その漢字の書き順をすぐ表示
+            charDisplays.forEach(item => {
+                item.el.style.cursor = 'pointer';
+                item.el.title = '押すと書き順が見られるよ';
+                item.el.onclick = async () => {
+                    const animId = ++currentLocalAnimId;
+                    await playChar(item, animId);
+                };
+            });
             ansBtn.onclick = async () => {
                 const animId = ++currentLocalAnimId;
-                const svgDataArray = [];
-                for (const item of charDisplays) {
-                    const code = item.char.charCodeAt(0).toString(16).padStart(5, '0');
-                    const url = `https://cdn.jsdelivr.net/gh/KanjiVG/kanjivg@master/kanji/${code}.svg`;
-                    let svgText = '';
-                    try {
-                        const res = await fetch(url);
-                        if (!res.ok) throw new Error('KanjiVG not found');
-                        svgText = await res.text();
-                        const svgMatch = svgText.match(/<svg[^>]*>[\s\S]*<\/svg>/i);
-                        if (!svgMatch) throw new Error('Invalid SVG');
-                        svgText = svgMatch[0];
-                    } catch(e) {
-                        svgText = null;
-                    }
-                    svgDataArray.push(svgText);
-                }
-                
-                if (currentLocalAnimId !== animId) return;
-
-                charDisplays.forEach(item => {
-                    item.el.style.background = '#ebf8ff';
-                    item.el.style.borderColor = '#63b3ed';
-                });
-                
+                // 一文字ずつ順番に書き順を表示（3回くり返す）
                 for (let loop = 0; loop < 3; loop++) {
-                    if (currentLocalAnimId !== animId) break;
-                    
-                    const animPromises = charDisplays.map(async (item, i) => {
-                        const svgText = svgDataArray[i];
-                        if (svgText) {
-                            item.el.innerHTML = svgText;
-                            const svg = item.el.querySelector('svg');
-                            if (svg) {
-                                svg.querySelectorAll('text').forEach(t=>t.remove());
-                                svg.style.cssText = 'width:90%;height:90%;display:block;';
-                                const paths = Array.from(svg.querySelectorAll('path'));
-                                paths.forEach(p => {
-                                    const len = p.getTotalLength();
-                                    p.style.cssText = `fill:none;stroke:#3182ce;stroke-width:4;stroke-linecap:round;stroke-dasharray:${len};stroke-dashoffset:${len}`;
-                                });
-
-                                for (const p of paths) {
-                                    if (currentLocalAnimId !== animId) break;
-                                    const len = p.getTotalLength();
-                                    const anim = p.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 600, fill: 'forwards' });
-                                    await new Promise(resolve => {
-                                        anim.onfinish = resolve;
-                                        anim.oncancel = resolve;
-                                    });
-                                    p.style.strokeDashoffset = '0'; 
-                                }
-                            }
-                        } else {
-                            item.el.innerHTML = `<span style="font-size: ${size * 0.6}px; color: #3182ce; font-family: 'Klee One', serif;">${item.char}</span>`;
-                        }
-                    });
-                    
-                    await Promise.all(animPromises);
+                    for (const item of charDisplays) {
+                        if (currentLocalAnimId !== animId) return;
+                        await playChar(item, animId);
+                        if (currentLocalAnimId !== animId) return;
+                        await new Promise(r => setTimeout(r, 350));
+                    }
                     if (loop < 2 && currentLocalAnimId === animId) await new Promise(r => setTimeout(r, 1000));
                 }
             };
@@ -2319,25 +2326,9 @@
             }
         };
 
-        window.showEditDialog = () => { document.getElementById('editDialog').style.display = 'flex'; document.getElementById('passwordSection').style.display = 'block'; document.getElementById('editSection').style.display = 'none'; document.getElementById('passwordInput').value = ''; };
-        window.closeEditDialog = () => { document.getElementById('editDialog').style.display = 'none'; };
-        window.checkPassword = () => {
-            if (document.getElementById('passwordInput').value === correctPassword) {
-                document.getElementById('passwordSection').style.display = 'none';
-                document.getElementById('editSection').style.display = 'flex';
-                window.loadProblemEditor();
-            } else window.showToast('パスワードが間違っています。');
-        };
 
-        window.loadProblemEditor = () => {
-            const table = document.getElementById('spreadsheetTable');
-            table.innerHTML = `<tr><th style="width:40px;background:#e5e7eb;">✓</th><th style="width:50px;background:#e5e7eb;">No.</th><th style="width:120px;background:#e5e7eb;">学年</th><th style="width:120px;background:#e5e7eb;">単元名</th><th style="background:#e5e7eb;">問題文</th></tr>`;
-            for (let i = 0; i < Math.max(allProblems.length + 5, 15); i++) {
-                const prob = allProblems[i] || { grade: '', unit: '', sentence: '' };
-                const bg = i % 2 === 0 ? '#fff' : '#f9fafb';
-                table.innerHTML += `<tr style="background:${bg};"><td style="text-align:center;border:1px solid #d1d5db;"><input type="checkbox" class="row-selector" data-row="${i}"></td><td style="text-align:center;border:1px solid #d1d5db;">${i+1}</td><td style="border:1px solid #d1d5db;"><input type="text" class="cell-input" data-row="${i}" data-col="grade" value="${prob.grade}" style="width:100%;border:none;outline:none;background:transparent;" onpaste="window.handlePaste(event)"></td><td style="border:1px solid #d1d5db;"><input type="text" class="cell-input" data-row="${i}" data-col="unit" value="${prob.unit}" style="width:100%;border:none;outline:none;background:transparent;" onpaste="window.handlePaste(event)"></td><td style="border:1px solid #d1d5db;"><input type="text" class="cell-input" data-row="${i}" data-col="sentence" value="${prob.sentence}" style="width:100%;border:none;outline:none;background:transparent;" onpaste="window.handlePaste(event)"></td></tr>`;
-            }
-        };
+
+
 
         document.addEventListener('keydown', (e) => {
             const fcPage = document.getElementById('flashcardPage');
@@ -2384,42 +2375,11 @@
         };
         window.setVal = (r, c, v) => { const el = document.querySelector(`.cell-input[data-row="${r}"][data-col="${c}"]`); if(el) el.value = v.trim(); };
 
-        window.addRow = () => {
-            const table = document.getElementById('spreadsheetTable');
-            const rows = table.querySelectorAll('tr').length - 1;
-            table.innerHTML += `<tr><td style="text-align:center;border:1px solid #d1d5db;"><input type="checkbox" class="row-selector" data-row="${rows}"></td><td style="text-align:center;border:1px solid #d1d5db;">${rows+1}</td><td style="border:1px solid #d1d5db;"><input type="text" class="cell-input" data-row="${rows}" data-col="grade" style="width:100%;border:none;outline:none;" onpaste="window.handlePaste(event)"></td><td style="border:1px solid #d1d5db;"><input type="text" class="cell-input" data-row="${rows}" data-col="unit" style="width:100%;border:none;outline:none;" onpaste="window.handlePaste(event)"></td><td style="border:1px solid #d1d5db;"><input type="text" class="cell-input" data-row="${rows}" data-col="sentence" style="width:100%;border:none;outline:none;" onpaste="window.handlePaste(event)"></td></tr>`;
-        };
-        window.deleteSelectedRows = () => { document.querySelectorAll('.row-selector:checked').forEach(c => { c.closest('tr').querySelectorAll('.cell-input').forEach(i => i.value = ''); c.checked = false; }); };
-        window.clearAll = () => { document.querySelectorAll('.cell-input').forEach(i => i.value = ''); window.showToast('入力項目をクリアしました'); };
-        
-        window.saveProblems = () => {
-            const newProbs = [];
-            const inputs = Array.from(document.querySelectorAll('.cell-input'));
-            for(let i=0; i<inputs.length; i+=3) {
-                if(inputs[i+2].value.trim()) newProbs.push({ grade: inputs[i].value.trim() || '未分類', unit: inputs[i+1].value.trim() || '未分類', sentence: inputs[i+2].value.trim() });
-            }
-            if (newProbs.length > 0) { allProblems = newProbs; window.updateSelectors(); window.showToast('問題データを保存しました！'); }
-        };
-        window.saveAndReturn = () => { window.saveProblems(); window.closeEditDialog(); };
 
-        window.loadFromUrl = async () => {
-            const url = document.getElementById('spreadsheetUrl').value;
-            if(!url) return;
-            try {
-                const sheetId = url.match(/\/d\/([a-zA-Z0-9-_]+)/)?.[1];
-                const gid = url.match(/gid=([0-9]+)/)?.[1] || "0";
-                const res = await fetch(`https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&gid=${gid}&t=${Date.now()}`);
-                const text = await res.text();
-                
-                if (text.trim().startsWith('<!DOCTYPE html>') || text.includes('<html')) {
-                    throw new Error("Invalid HTML response");
-                }
 
-                const rows = window.parseCSV(text);
-                const newProbs = rows.slice(1).map(r => ({ grade: r[0]?.trim() || "未分類", unit: r[1]?.trim() || "未分類", sentence: r[2]?.trim() || "" })).filter(p => p.sentence);
-                if (newProbs.length > 0) { allProblems = newProbs; window.updateSelectors(); window.loadProblemEditor(); window.showToast('問題データを読み込みました！'); }
-            } catch(e) { window.showToast('読み込みに失敗しました。URLや共有設定を確認してください。'); }
-        };
+
+
+
 
         window.addEventListener('resize', () => {
             const printPage = document.getElementById('printPage');
