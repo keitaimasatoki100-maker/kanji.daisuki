@@ -225,8 +225,8 @@ function render() {
 
   if (ownedCount >= DATA.length) {
     gachaBtn.disabled = true;
-    gachaBtn.textContent = 'コンプリート！🎉';
-    gachaNote.textContent = 'ぜんぶ集めたよ！すごい！';
+    gachaBtn.textContent = '今ある分は全部集めたよ！🎉';
+    gachaNote.textContent = '新しい漫画が増えたら、また集められるよ。待っててね！';
   } else if (bal >= COST) {
     gachaBtn.disabled = false;
     gachaBtn.textContent = '🎁 ' + COST + 'ptで 1まい もらう！';
