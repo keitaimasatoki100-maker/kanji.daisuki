@@ -92,6 +92,10 @@
     font-size: 20px; font-weight: bold; color: #fff; background: #e65100; border: none;
     border-radius: 999px; padding: 13px 34px; box-shadow: 0 5px 0 #bf360c; }
   .confetti { position: fixed; top: -16px; width: 11px; height: 16px; z-index: 101; pointer-events: none; }
+  #fullView { display: none; position: fixed; inset: 0; background: #000; z-index: 200;
+    align-items: center; justify-content: center; cursor: zoom-out; }
+  #fullView.on { display: flex; }
+  #fullImg { max-width: 100vw; max-height: 100vh; width: auto; height: auto; object-fit: contain; }
 </style>
 </head>
 <body>
@@ -129,11 +133,13 @@
     <div class="img-scroll" id="imgScroll">
       <img id="vImg" alt="">
     </div>
-    <div class="gacha-note">画像をタップしても拡大・縮小できます。拡大中は指で動かして見られます。</div>
+    <div class="gacha-note">画像をタップすると画面いっぱいに表示されます。もう一度タップすると戻ります。</div>
   </section>
 
   <footer>漢字マスター★キングダム</footer>
 </div>
+
+<div id="fullView"><img id="fullImg" alt=""></div>
 
 <div id="overlay">
   <div id="card">
@@ -265,7 +271,6 @@ function show(n) {
   cur = idx;
   var d = list[idx];
   vTitle.textContent = '「' + d.k + '」の四コマ漫画';
-  setZoom(1);
   vImg.src = d.img;
   vImg.alt = '漢字「' + d.k + '」の四コマ漫画';
   document.getElementById('practiceBtn').onclick = function () {
@@ -278,25 +283,25 @@ function show(n) {
   window.scrollTo(0, 0);
   if (location.hash !== '#' + d.n) history.replaceState(null, '', '#' + d.n);
 }
-var zoomLevel = 1;
-function setZoom(level) {
-  zoomLevel = level;
-  var img = vImg;
-  if (level <= 1) {
-    img.classList.remove('zoomed');
-    img.style.width = '';
-    document.getElementById('zoomBtn').textContent = '🔍 拡大';
-  } else {
-    img.classList.add('zoomed');
-    img.style.width = (560 * level) + 'px';
-    document.getElementById('zoomBtn').textContent = '🔍 縮小';
+var fullView = document.getElementById('fullView');
+var fullImg = document.getElementById('fullImg');
+function openFull() {
+  fullImg.src = vImg.src;
+  fullImg.alt = vImg.alt;
+  fullView.classList.add('on');
+  if (fullView.requestFullscreen) {
+    fullView.requestFullscreen().catch(function () {});
   }
 }
-document.getElementById('zoomBtn').addEventListener('click', function () {
-  setZoom(zoomLevel <= 1 ? 2 : 1);
-});
-vImg.addEventListener('click', function () {
-  setZoom(zoomLevel <= 1 ? 2 : 1);
+function closeFull() {
+  fullView.classList.remove('on');
+  if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+}
+document.getElementById('zoomBtn').addEventListener('click', openFull);
+vImg.addEventListener('click', openFull);
+fullView.addEventListener('click', closeFull);
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && fullView.classList.contains('on')) closeFull();
 });
 
 function back() {
