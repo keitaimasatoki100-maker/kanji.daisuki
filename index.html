@@ -131,14 +131,14 @@
           </button>
           <button class="top-menu-btn btn-write" onclick="goToPracticeMode()">
               <span>正しく書けるかな？</span>
-              <span style="font-size: 0.9rem; font-weight: normal; margin-right: 15px; line-height: 1.4;">えんぴつとノートをよういしてね</span>
+              <span style="font-size: 0.9rem; font-weight: normal; margin-right: 15px; line-height: 1.4; writing-mode: horizontal-tb;">えんぴつとノートをよういしてね</span>
           </button>
           <button id="topMinigameBtn" class="top-menu-btn btn-minigame" onclick="goToMinigameMenu()">
               <span>ミニゲーム</span>
           </button>
           <button class="top-menu-btn btn-yonkoma" onclick="location.href='yonkoma.html'">
               <span>四コマ漫画コレクション</span>
-              <span id="topYonkomaInfo" style="margin-top: 25px; font-size: 1.1rem; font-weight: bold;">0まい</span>
+              <span id="topYonkomaInfo" style="margin-top: 25px; font-size: 1.2rem; font-weight: bold; writing-mode: horizontal-tb;">0まい</span>
           </button>
       </div>
   </div>
@@ -538,6 +538,7 @@
             return yonkomaOwned.length;
         }
         window.getPointBalance = function() { return readScore + kanjiPracticeScore - spentPoints - window.getMangaSpent(); }
+        window.formatBalance = function(balance) { return balance >= 0 ? `のこり${balance}pt` : `あと${-balance}pt`; }
 
         window.saveProgressToStorage = function() {
             try {
@@ -605,17 +606,17 @@
                     btn.disabled = false;
                     btn.style.opacity = '1';
                     btn.style.cursor = 'pointer';
-                    btn.innerHTML = `<span>ミニゲーム</span><span style="font-size:0.9rem;color:#d53f8c;">1回30pt</span><span style="font-size:0.9rem;color:#d53f8c;">のこり${balance}pt</span>`;
+                    btn.innerHTML = `<span>ミニゲーム</span><span style="font-size:0.9rem;color:#d53f8c;writing-mode:horizontal-tb;">1回30pt</span><span style="font-size:0.9rem;color:#d53f8c;writing-mode:horizontal-tb;">${window.formatBalance(balance)}</span>`;
                 } else {
                     const remaining = 30 - balance;
                     btn.disabled = true;
                     btn.style.opacity = '0.6';
                     btn.style.cursor = 'not-allowed';
-                    btn.innerHTML = `<span>ミニゲーム 🔒</span><span style="font-size:0.8rem;">あと${remaining}pt</span>`;
+                    btn.innerHTML = `<span>ミニゲーム 🔒</span><span style="font-size:0.8rem;writing-mode:horizontal-tb;">あと${remaining}pt</span>`;
                 }
             }
             const yonkomaInfoEl = document.getElementById('topYonkomaInfo');
-            if (yonkomaInfoEl) yonkomaInfoEl.textContent = `${window.getYonkomaOwnedCount()}まい・のこり${balance}pt`;
+            if (yonkomaInfoEl) yonkomaInfoEl.textContent = `${window.getYonkomaOwnedCount()}まい・${window.formatBalance(balance)}`;
 
             window.saveProgressToStorage();
         }
@@ -2104,7 +2105,7 @@
             const balance = window.getPointBalance();
             const plays = Math.floor(balance / 30);
             if (plays <= 0) { window.showToast("ポイントが足りません！"); return; }
-            document.getElementById('minigameRemainingPlays').textContent = `のこり ${balance} pt（1回30pt・あと ${plays} 回あそべるよ！）`;
+            document.getElementById('minigameRemainingPlays').textContent = `${window.formatBalance(balance)}（1回30pt・あと ${plays} 回あそべるよ！）`;
             window.goToTopMode();
             document.getElementById('topPage').style.display = 'none';
             document.getElementById('minigameMenuPage').style.display = 'flex';
