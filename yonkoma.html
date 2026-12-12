@@ -45,8 +45,19 @@
   .viewer { display: none; text-align: center; }
   .viewer.on { display: block; }
   .viewer h2 { font-size: clamp(26px, 6vw, 38px); color: #e65100; margin-bottom: 12px; }
+  .img-scroll { overflow: auto; max-height: 78vh; border-radius: 16px; text-align: center;
+    -webkit-overflow-scrolling: touch; }
   .viewer img { width: auto; max-width: min(100%, 560px); max-height: 76vh; height: auto; border-radius: 16px;
-    border: 4px solid #ffb300; background: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+    border: 4px solid #ffb300; background: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.18);
+    cursor: zoom-in; transition: max-width .2s, max-height .2s; }
+  .viewer img.zoomed { max-width: none; max-height: none; cursor: zoom-out; }
+  .top-bar { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 12px; }
+  .top-bar button { font: inherit; cursor: pointer; font-size: 16px; font-weight: bold;
+    background: #fff; border: 3px solid #ffb300; border-radius: 999px; padding: 9px 18px;
+    box-shadow: 0 3px 0 #e69c00; }
+  .top-bar button:disabled { opacity: .4; cursor: not-allowed; }
+  .top-bar .back { background: #ffb300; color: #fff; }
+  .top-bar .practice { background: #805ad5; color: #fff; border-color: #805ad5; box-shadow: 0 3px 0 #553c9a; }
   .nav { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
   .nav button { font: inherit; cursor: pointer; font-size: 18px; font-weight: bold;
     background: #fff; border: 3px solid #ffb300; border-radius: 999px; padding: 12px 22px;
@@ -107,19 +118,18 @@
   </main>
 
   <section class="viewer" id="viewer">
-    <div style="text-align:left; margin-bottom:10px;">
-      <button id="backBtnTop" type="button" style="font:inherit; cursor:pointer; font-size:18px; font-weight:bold; background:#fff; border:3px solid #ffb300; border-radius:999px; padding:10px 24px; box-shadow:0 4px 0 #e69c00;">◀ もどる</button>
+    <div class="top-bar">
+      <button id="backBtnTop" type="button" class="back">◀ もどる</button>
+      <button id="prevBtn" type="button">◀ まえへ</button>
+      <button id="nextBtn" type="button">つぎへ ▶</button>
+      <button id="zoomBtn" type="button">🔍 拡大</button>
+      <button id="practiceBtn" type="button" class="practice">✏️ 漢字練習で見る</button>
     </div>
     <h2 id="vTitle"></h2>
-    <img id="vImg" alt="">
-    <div class="nav">
-      <button id="prevBtn" type="button">◀ まえへ</button>
-      <button id="backBtn" class="back" type="button">いちらんへ もどる</button>
-      <button id="nextBtn" type="button">つぎへ ▶</button>
+    <div class="img-scroll" id="imgScroll">
+      <img id="vImg" alt="">
     </div>
-    <div class="nav">
-      <button id="practiceBtn" type="button" style="background:#805ad5; color:#fff; border-color:#805ad5; box-shadow:0 4px 0 #553c9a;">✏️ 漢字練習で見る</button>
-    </div>
+    <div class="gacha-note">画像をタップしても拡大・縮小できます。拡大中は指で動かして見られます。</div>
   </section>
 
   <footer>漢字マスター★キングダム</footer>
@@ -255,6 +265,7 @@ function show(n) {
   cur = idx;
   var d = list[idx];
   vTitle.textContent = '「' + d.k + '」の四コマ漫画';
+  setZoom(1);
   vImg.src = d.img;
   vImg.alt = '漢字「' + d.k + '」の四コマ漫画';
   document.getElementById('practiceBtn').onclick = function () {
@@ -267,6 +278,27 @@ function show(n) {
   window.scrollTo(0, 0);
   if (location.hash !== '#' + d.n) history.replaceState(null, '', '#' + d.n);
 }
+var zoomLevel = 1;
+function setZoom(level) {
+  zoomLevel = level;
+  var img = vImg;
+  if (level <= 1) {
+    img.classList.remove('zoomed');
+    img.style.width = '';
+    document.getElementById('zoomBtn').textContent = '🔍 拡大';
+  } else {
+    img.classList.add('zoomed');
+    img.style.width = (560 * level) + 'px';
+    document.getElementById('zoomBtn').textContent = '🔍 縮小';
+  }
+}
+document.getElementById('zoomBtn').addEventListener('click', function () {
+  setZoom(zoomLevel <= 1 ? 2 : 1);
+});
+vImg.addEventListener('click', function () {
+  setZoom(zoomLevel <= 1 ? 2 : 1);
+});
+
 function back() {
   cur = -1;
   viewer.classList.remove('on');
@@ -280,7 +312,6 @@ prevBtn.addEventListener('click', function () {
 nextBtn.addEventListener('click', function () {
   var list = ownedList(); if (cur < list.length - 1) show(list[cur + 1].n);
 });
-document.getElementById('backBtn').addEventListener('click', back);
 document.getElementById('backBtnTop').addEventListener('click', back);
 document.addEventListener('keydown', function (e) {
   if (cur < 0) return;
