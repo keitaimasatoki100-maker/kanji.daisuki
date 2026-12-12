@@ -179,8 +179,8 @@
       </div>
       <div style="display: flex; flex-direction: row; gap: 15px; margin-right: 20px; align-items: center; flex-shrink: 0;">
           <div id="readProgress" class="progress" style="margin: 0;">0 / 0</div>
-          <div id="readScoreDisplay" style="margin: 0; color: #ed8936; font-size: 1.1rem; font-weight: bold; writing-mode: horizontal-tb;">0 pt</div>
-          <div id="readTimerDisplay" style="margin: 0; color: #e53e3e; font-size: 1.1rem; font-weight: bold; writing-mode: horizontal-tb;"></div>
+          <div id="readScoreDisplay" style="margin: 0; color: #ed8936; font-size: 1.1rem; font-weight: bold; writing-mode: vertical-rl; text-orientation: upright;">0 pt</div>
+          <div id="readTimerDisplay" style="margin: 0; color: #e53e3e; font-size: 1.1rem; font-weight: bold; writing-mode: vertical-rl; text-orientation: upright;"></div>
       </div>
       
       <div id="readTimeSelectArea" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; margin: auto; padding: 20px; flex-grow: 1;">
@@ -1471,8 +1471,8 @@
             const probKey = `${p.grade}|${p.unit}|${p.sentence}`;
             const solvedBefore = answeredProblems.has(probKey);
             const badgeHtml = solvedBefore
-                ? '<div style="writing-mode: horizontal-tb; background: #edf2f7; color: #4a5568; border: 2px solid #a0aec0; border-radius: 999px; padding: 3px 14px; font-size: 0.95rem; font-weight: bold; margin-bottom: 10px; white-space: nowrap;">解いたことある問題 +1pt</div>'
-                : '<div style="writing-mode: horizontal-tb; background: #fff5eb; color: #c05621; border: 2px solid #ed8936; border-radius: 999px; padding: 3px 14px; font-size: 0.95rem; font-weight: bold; margin-bottom: 10px; white-space: nowrap;">⭐ はじめての問題 +3pt</div>';
+                ? '<div style="writing-mode: vertical-rl; background: #edf2f7; color: #4a5568; border: 2px solid #a0aec0; border-radius: 999px; padding: 3px 14px; font-size: 0.95rem; font-weight: bold; margin-bottom: 10px; white-space: nowrap;">解いたことある問題 +1pt</div>'
+                : '<div style="writing-mode: vertical-rl; background: #fff5eb; color: #c05621; border: 2px solid #ed8936; border-radius: 999px; padding: 3px 14px; font-size: 0.95rem; font-weight: bold; margin-bottom: 10px; white-space: nowrap;">⭐ はじめての問題 +3pt</div>';
             card.innerHTML = `
                 <div class="problem-number" style="top: -20px; font-size: 1rem; padding: 2px 8px;">${currentReadIndex+1}</div>
                 ${badgeHtml}
