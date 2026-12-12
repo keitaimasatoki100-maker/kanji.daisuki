@@ -208,7 +208,7 @@ function render() {
   var bal = balance();
   document.getElementById('countBadge').textContent =
     '集めた漫画 ' + ownedCount + ' / ' + DATA.length + ' まい';
-  document.getElementById('pointBadge').textContent = 'のこり ' + bal + ' pt';
+  document.getElementById('pointBadge').textContent = (bal >= 0) ? ('のこり ' + bal + ' pt') : ('あと ' + (-bal) + ' pt');
 
   if (ownedCount >= DATA.length) {
     gachaBtn.disabled = true;
