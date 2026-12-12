@@ -127,7 +127,7 @@
               <span>漢字練習</span>
               <span id="topKanjiPracticeScore" style="margin-top: 25px; font-size: 1.2rem; font-weight: bold; writing-mode: horizontal-tb;">0 pt</span>
           </button>
-          <button class="top-menu-btn btn-flashcard" onclick="goToFlashcardMode()"><span>フラッシュカード</span><span style="font-size: 0.95rem; font-weight: normal; margin-top: 20px; line-height: 1.5;">めくって<br>読みの練習</span></button>
+          <button class="top-menu-btn btn-flashcard" onclick="goToFlashcardMode()"><span>フラッシュカード</span></button>
           <button class="top-menu-btn btn-read" onclick="goToReadingMode()">
               <span>正しく読めるかな？</span>
               <span id="topReadScore" style="margin-top: 25px; font-size: 1.2rem; font-weight: bold; writing-mode: horizontal-tb;">0 pt</span>
@@ -213,6 +213,7 @@
       <div style="margin-right: 40px; margin-left: 20px;">
           <h1 style="display: inline-block; font-size: 2rem; font-weight: bold; color: #2d3748; margin: 0; vertical-align: middle;">フラッシュカード</h1>
           <button id="fcModeBtn" onclick="toggleFcMode()" style="display: inline-block; vertical-align: middle; margin-left: 20px; margin-top: 0; background: white; color: #e53e3e; border: 2px solid #e53e3e; border-radius: 10px; padding: 10px 8px; font-size: 1.2rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;">読み</button>
+          <button id="fcAutoBtn" onclick="toggleFcAuto()" style="display: inline-block; vertical-align: middle; margin-left: 20px; margin-top: 0; background: white; color: #38a169; border: 2px solid #38a169; border-radius: 10px; padding: 10px 8px; font-size: 1.2rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;">自動：切</button>
       </div>
       <div id="fcProgress" style="font-size: 1.2rem; color: #4a5568; font-weight: bold; margin-right: 20px;">0 / 0</div>
       <div class="fc-card-container">
@@ -220,7 +221,7 @@
               <div id="fcFrontText" style="font-size: 3rem; font-family: 'UD デジタル 教科書体 N-R', 'UD Digi Kyokasho N-R', 'Klee One', '教科書体', serif; width: 100%; display: flex; justify-content: center;"></div>
           </div>
       </div>
-      <div style="color: #6b7280; font-size: 1rem; margin-right: 20px; margin-left: 20px;">「次へ」を押して答えを確認</div>
+      <div style="color: #6b7280; font-size: 1rem; margin-right: 20px; margin-left: 20px;">「次へ」かキーボードのキーを押して答えを確認</div>
       <div style="display: flex; flex-direction: row; gap: 40px; margin-right: 20px; margin-left: 20px;">
           <button class="btn-blue" style="writing-mode: vertical-rl; padding: 20px 10px; font-size: 1.2rem;" onclick="prevFlashcard()">前へ</button>
           <button class="btn-blue" style="writing-mode: vertical-rl; padding: 20px 10px; font-size: 1.2rem; background: #48bb78;" onclick="nextFlashcard()">次へ</button>
@@ -1697,6 +1698,27 @@
             window.showFc();
         };
 
+        let fcAutoSec = 0;
+        let fcAutoTimer = null;
+        window.restartFcAuto = () => {
+            if (fcAutoTimer) { clearInterval(fcAutoTimer); fcAutoTimer = null; }
+            if (fcAutoSec > 0) {
+                fcAutoTimer = setInterval(() => {
+                    if (document.getElementById('flashcardPage').style.display !== 'flex') {
+                        clearInterval(fcAutoTimer); fcAutoTimer = null; return;
+                    }
+                    window.nextFlashcard();
+                }, fcAutoSec * 1000);
+            }
+        };
+        window.toggleFcAuto = () => {
+            // 切 → はやい(1.5秒) → ふつう(3秒) → ゆっくり(5秒) → 切
+            fcAutoSec = (fcAutoSec === 0) ? 1.5 : (fcAutoSec === 1.5) ? 3 : (fcAutoSec === 3) ? 5 : 0;
+            const label = fcAutoSec === 0 ? '自動：切' : fcAutoSec === 1.5 ? '自動：はやい' : fcAutoSec === 3 ? '自動：ふつう' : '自動：ゆっくり';
+            document.getElementById('fcAutoBtn').textContent = label;
+            window.restartFcAuto();
+        };
+
         window.toggleFcMode = () => {
             fcMode = fcMode === 'read' ? 'write' : 'read';
             document.getElementById('fcModeBtn').textContent = fcMode === 'read' ? '読み' : '書き';
@@ -1728,25 +1750,18 @@
 
             const fontStyle = "font-family: 'UD デジタル 教科書体 N-R', 'UD Digi Kyokasho N-R', 'Klee One', '教科書体', serif;";
 
-            if (fcState === 'question') {
-                document.getElementById('fcFrontText').innerHTML = `
-                    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; ${fontStyle}">
-                        <div style="white-space: nowrap; font-size: 3rem; color: #4a5568;">${questionHtml}</div>
-                    </div>
-                `;
-            } else {
-                const answerHtml = answers.join('　');
-                document.getElementById('fcFrontText').innerHTML = `
-                    <div style="display: flex; flex-direction: column; gap: 60px; align-items: center; justify-content: center; ${fontStyle}">
-                        <div style="font-size: 3rem; color: #e53e3e; font-weight: bold; white-space: nowrap;">${answerHtml}</div>
-                        <div style="font-size: 3rem; color: #4a5568; white-space: nowrap;">${questionHtml}</div>
-                    </div>
-                `;
-            }
+            const answerHtml = answers.join('　');
+            document.getElementById('fcFrontText').innerHTML = `
+                <div style="display: flex; flex-direction: column; gap: 60px; align-items: center; justify-content: center; width: 100%; ${fontStyle}">
+                    <div style="font-size: 3rem; color: #e53e3e; font-weight: bold; white-space: nowrap; width: 4.5rem; text-align: center; visibility: ${fcState === 'answer' ? 'visible' : 'hidden'};">${answerHtml}</div>
+                    <div style="font-size: 3rem; color: #4a5568; white-space: nowrap;">${questionHtml}</div>
+                </div>
+            `;
         };
 
         window.nextFlashcard = () => {
             if (fcProbs.length === 0) return;
+            if (fcAutoSec > 0 && fcAutoTimer) window.restartFcAuto();
             if(fcState === 'question') { 
                 fcState = 'answer'; 
                 window.showFc(); 
@@ -2333,7 +2348,11 @@
         document.addEventListener('keydown', (e) => {
             const fcPage = document.getElementById('flashcardPage');
             if (fcPage && fcPage.style.display === 'flex') {
-                if (e.key === 'Enter' || e.key === 'ArrowDown') {
+                if (typeof fcAutoSec !== 'undefined' && fcAutoSec === 0) {
+                    // 自動が切のときは、キーボードのどのキーを押しても次へ
+                    e.preventDefault();
+                    window.nextFlashcard();
+                } else if (e.key === 'Enter' || e.key === 'ArrowDown') {
                     e.preventDefault();
                     window.nextFlashcard();
                 } else if (e.key === 'ArrowUp') {
