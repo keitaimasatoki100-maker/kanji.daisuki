@@ -530,6 +530,60 @@
             } catch(e) {}
         };
 
+
+        // 前回の操作記録（モードごとに学年・単元などを覚えて、次に開いたとき続きからプレイしやすくする）
+        // 記録は新しい保存キー kanjiResumeSettings にだけ入れる（既存のポイント・記録には触らない）
+        window.loadResumeSettings = function() {
+            try {
+                const data = JSON.parse(localStorage.getItem("kanjiResumeSettings") || "{}");
+                return (data && typeof data === 'object' && !Array.isArray(data)) ? data : {};
+            } catch(e) { return {}; }
+        };
+        window.saveResumeSettings = function(mode, values) {
+            try {
+                const data = window.loadResumeSettings();
+                data[mode] = values;
+                localStorage.setItem("kanjiResumeSettings", JSON.stringify(data));
+            } catch(e) {}
+        };
+        window.rememberSelection = function(mode, gradeId, unitId, rangeId, extra) {
+            const values = Object.assign({}, extra || {});
+            const gradeEl = document.getElementById(gradeId);
+            if (gradeEl) values.grade = gradeEl.value || '';
+            if (unitId) { const unitEl = document.getElementById(unitId); if (unitEl) values.unit = unitEl.value || ''; }
+            if (rangeId) { const rangeEl = document.getElementById(rangeId); if (rangeEl) values.range = rangeEl.value || ''; }
+            window.saveResumeSettings(mode, values);
+        };
+        // 記録された学年・単元をセレクタに戻す。記録が無い／今のデータに無い学年なら今まで通りの未選択に戻す
+        window.restoreSelection = function(mode, rangeId) {
+            const rec = window.loadResumeSettings()[mode];
+            const grades = [...new Set(allProblems.map(p => p.grade).filter(v => v))];
+            if (!rec || typeof rec !== 'object' || !grades.includes(rec.grade)) {
+                window.syncGrade('');
+                window.syncUnit('');
+                if (rangeId) window.syncRange('only');
+                return null;
+            }
+            const units = [...new Set(allProblems.filter(p => p.grade === rec.grade).map(p => p.unit))];
+            window.syncGrade(rec.grade);
+            const unitValid = (rec.unit === 'all' || units.includes(rec.unit));
+            window.syncUnit(unitValid ? rec.unit : '');
+            if (rangeId) window.syncRange((rec.range === 'only' || rec.range === 'up-to') ? rec.range : 'only');
+            return rec;
+        };
+        window.ensureProblemsLoaded = async function() {
+            if (allProblems.length === 0) await window.fetchProblems();
+        };
+        window.rememberFlashcard = function() {
+            window.rememberSelection('flashcard', 'fcGradeSelector', 'fcUnitSelector', 'fcRangeSelector',
+                { fcMode: fcMode, fcAutoSec: fcAutoSec, fcIdx: fcIdx });
+        };
+        window.applyFcSettingLabels = function() {
+            document.getElementById('fcModeBtn').textContent = fcMode === 'read' ? '読み' : '書き';
+            document.getElementById('fcAutoBtn').textContent =
+                fcAutoSec === 0 ? '自動：切' : fcAutoSec === 1.5 ? '自動：はやい' : fcAutoSec === 3 ? '自動：ふつう' : '自動：ゆっくり';
+        };
+
         window.saveProgressToStorage = function() {
             try {
                 let stored = {};
@@ -784,16 +838,23 @@
             }
         };
 
-        window.goToKanjiPracticeMode = () => { 
-            window.goToTopMode(); 
-            document.getElementById('topPage').style.display = 'none'; 
-            document.getElementById('kanjiPracticeContainer').style.display = 'flex'; 
-            document.getElementById('backToTopBtnMain').style.display = 'block'; 
+        window.goToKanjiPracticeMode = async () => {
+            window.goToTopMode();
+            document.getElementById('topPage').style.display = 'none';
+            document.getElementById('kanjiPracticeContainer').style.display = 'flex';
+            document.getElementById('backToTopBtnMain').style.display = 'block';
+            await window.loadKanjiPracticeData();
+            // 漢字練習は学年の設定だけを前回から引き継ぐ（単元は記録しない）
+            const rec = window.loadResumeSettings().kanjiPractice;
+            const selector = document.getElementById('kanjiPracticeSelector');
+            const grades = [...selector.options].map(o => o.value);
+            selector.value = (rec && grades.includes(rec.grade)) ? rec.grade : '';
             window.onKanjiPracticeGradeChange();
         };
 
         window.onKanjiPracticeGradeChange = async () => {
             const grade = document.getElementById('kanjiPracticeSelector').value;
+            window.saveResumeSettings('kanjiPractice', { grade: grade || '' });
             window.syncGrade(grade);
 
             if (!kanjiPracticeDataLoaded) {
@@ -1155,26 +1216,31 @@
             } catch(e) {}
         };
 
-        window.goToPracticeMode = () => { 
-            window.goToTopMode(); 
-            document.getElementById('topPage').style.display = 'none'; 
-            document.getElementById('mainContainer').style.display = 'flex'; 
-            document.getElementById('backToTopBtnMain').style.display = 'block'; 
+        window.goToPracticeMode = async () => {
+            window.goToTopMode();
+            document.getElementById('topPage').style.display = 'none';
+            document.getElementById('mainContainer').style.display = 'flex';
+            document.getElementById('backToTopBtnMain').style.display = 'block';
+            await window.ensureProblemsLoaded();
+            window.restoreSelection('writing', 'rangeSelector');
             window.filterByUnitWrite();
         };
 
         window.onGradeChange = () => {
             window.syncGrade(document.getElementById('gradeSelector').value);
+            window.rememberSelection('writing', 'gradeSelector', 'unitSelector', 'rangeSelector');
             window.filterByUnitWrite();
         };
 
-        window.onUnitChange = () => { 
+        window.onUnitChange = () => {
             window.syncUnit(document.getElementById('unitSelector').value);
-            window.filterByUnitWrite(); 
+            window.rememberSelection('writing', 'gradeSelector', 'unitSelector', 'rangeSelector');
+            window.filterByUnitWrite();
         };
-        window.onRangeChange = () => { 
+        window.onRangeChange = () => {
             window.syncRange(document.getElementById('rangeSelector').value);
-            window.filterByUnitWrite(); 
+            window.rememberSelection('writing', 'gradeSelector', 'unitSelector', 'rangeSelector');
+            window.filterByUnitWrite();
         };
 
         window.filterByUnitWrite = () => {
@@ -1390,11 +1456,13 @@
         let readFinishTimeout = null;
         let readSessionId = 0;
 
-        window.goToReadingMode = () => {
+        window.goToReadingMode = async () => {
             window.goToTopMode();
             document.getElementById('topPage').style.display = 'none';
             document.getElementById('readingContainer').style.display = 'flex';
             document.getElementById('backToTopBtnMain').style.display = 'block';
+            await window.ensureProblemsLoaded();
+            window.restoreSelection('reading', null);
             window.resetReadModeToSelect();
         };
 
@@ -1415,6 +1483,7 @@
                 return;
             }
             
+            window.rememberSelection('reading', 'readGradeSelector', 'readUnitSelector', null);
             readProbs = allProblems.filter(p => p.grade === grade && (unit === 'all' || p.unit === unit));
             if (readProbs.length === 0) {
                 if (window.showToast) window.showToast('問題がありません');
@@ -1472,16 +1541,19 @@
 
         window.onReadGradeChange = () => {
             window.syncGrade(document.getElementById('readGradeSelector').value);
+            window.rememberSelection('reading', 'readGradeSelector', 'readUnitSelector', null);
             window.resetReadModeToSelect();
         };
 
         window.onReadUnitChange = () => {
             window.syncUnit(document.getElementById('readUnitSelector').value);
+            window.rememberSelection('reading', 'readGradeSelector', 'readUnitSelector', null);
             window.resetReadModeToSelect();
         };
-        window.onReadRangeChange = () => { 
+        window.onReadRangeChange = () => {
             window.syncRange(document.getElementById('readRangeSelector').value);
-            window.resetReadModeToSelect(); 
+            window.rememberSelection('reading', 'readGradeSelector', 'readUnitSelector', null);
+            window.resetReadModeToSelect();
         };
 
         window.renderReadCards = () => {
@@ -1666,6 +1738,7 @@
             currentReadIndex++;
             if (currentReadIndex >= readProbs.length) {
                 window.goToNextUnitRead();
+                window.rememberSelection('reading', 'readGradeSelector', 'readUnitSelector', null);
             } else {
                 window.renderReadCards(); 
             }
@@ -1730,34 +1803,49 @@
             }
         };
 
-        window.goToFlashcardMode = () => {
+        window.goToFlashcardMode = async () => {
             window.goToTopMode();
             document.getElementById('topPage').style.display = 'none';
             document.getElementById('flashcardPage').style.display = 'flex';
             document.getElementById('backToTopBtnMain').style.display = 'block';
-            window.filterFlashcards();
+            await window.ensureProblemsLoaded();
+            const rec = window.restoreSelection('flashcard', 'fcRangeSelector');
+            if (rec) {
+                fcMode = (rec.fcMode === 'write') ? 'write' : 'read';
+                fcAutoSec = [0, 1.5, 3, 5].includes(rec.fcAutoSec) ? rec.fcAutoSec : 0;
+            } else {
+                fcMode = 'read';
+                fcAutoSec = 0;
+            }
+            window.applyFcSettingLabels();
+            window.filterFlashcards(rec && Number.isInteger(rec.fcIdx) ? rec.fcIdx : 0);
+            window.restartFcAuto();
         };
 
         window.onFcGradeChange = () => {
             window.syncGrade(document.getElementById('fcGradeSelector').value);
             window.filterFlashcards();
+            window.rememberFlashcard();
         };
 
-        window.onFcUnitChange = () => { 
+        window.onFcUnitChange = () => {
             window.syncUnit(document.getElementById('fcUnitSelector').value);
-            window.filterFlashcards(); 
+            window.filterFlashcards();
+            window.rememberFlashcard();
         };
-        window.onFcRangeChange = () => { 
+        window.onFcRangeChange = () => {
             window.syncRange(document.getElementById('fcRangeSelector').value);
-            window.filterFlashcards(); 
+            window.filterFlashcards();
+            window.rememberFlashcard();
         };
 
-        window.filterFlashcards = () => {
+        window.filterFlashcards = (startIdx) => {
             const grade = document.getElementById('fcGradeSelector').value;
             const unit = document.getElementById('fcUnitSelector').value;
             if (!grade || !unit) { fcProbs = []; fcIdx = 0; fcState = 'question'; window.showFc(); return; }
             fcProbs = allProblems.filter(p => p.grade === grade && (unit === 'all' || p.unit === unit));
-            fcIdx = 0; fcState = 'question'; 
+            fcIdx = (Number.isInteger(startIdx) && startIdx > 0 && startIdx < fcProbs.length) ? startIdx : 0;
+            fcState = 'question';
             window.showFc();
         };
 
@@ -1780,12 +1868,14 @@
             const label = fcAutoSec === 0 ? '自動：切' : fcAutoSec === 1.5 ? '自動：はやい' : fcAutoSec === 3 ? '自動：ふつう' : '自動：ゆっくり';
             document.getElementById('fcAutoBtn').textContent = label;
             window.restartFcAuto();
+            window.rememberFlashcard();
         };
 
         window.toggleFcMode = () => {
             fcMode = fcMode === 'read' ? 'write' : 'read';
             document.getElementById('fcModeBtn').textContent = fcMode === 'read' ? '読み' : '書き';
             window.showFc();
+            window.rememberFlashcard();
         };
 
         window.showFc = () => {
@@ -1825,23 +1915,25 @@
         window.nextFlashcard = () => {
             if (fcProbs.length === 0) return;
             if (fcAutoSec > 0 && fcAutoTimer) window.restartFcAuto();
-            if(fcState === 'question') { 
-                fcState = 'answer'; 
-                window.showFc(); 
-            } else { 
+            if(fcState === 'question') {
+                fcState = 'answer';
+                window.showFc();
+            } else {
                 fcIdx++;
                 if (fcIdx >= fcProbs.length) {
                     window.goToNextUnitFc();
                 } else {
-                    fcState = 'question'; 
-                    window.showFc(); 
+                    fcState = 'question';
+                    window.showFc();
                 }
             }
+            window.rememberFlashcard();
         };
         window.prevFlashcard = () => {
             if (fcProbs.length === 0) return;
             if(fcState === 'answer') { fcState = 'question'; window.showFc(); }
             else { fcIdx = (fcIdx - 1 + fcProbs.length) % fcProbs.length; fcState = 'question'; window.showFc(); }
+            window.rememberFlashcard();
         };
         window.goToNextUnitFc = () => {
             const grade = document.getElementById('fcGradeSelector').value;
