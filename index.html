@@ -199,7 +199,7 @@
               <span>ミニゲーム</span>
           </button>
           <button class="top-menu-btn btn-challenge" onclick="goToChallengeMode()">
-              <span><ruby>復習<rt>ふくしゅう</rt></ruby>・クイズ</span>
+              <span><ruby>復習<rt>ふくしゅう</rt></ruby></span>
               <span id="topReviewInfo" class="point-score" data-digits="1"></span>
           </button>
           <button class="top-menu-btn btn-yonkoma" onclick="location.href='yonkoma.html'">
@@ -211,13 +211,11 @@
 
   
   <div class="container" id="challengeContainer" style="display: none;">
-      <div class="ch-title">🌱 <ruby>今<rt>いま</rt></ruby>までの<ruby>復習<rt>ふくしゅう</rt></ruby>・<ruby>似<rt>に</rt></ruby>ている<ruby>漢字<rt>かんじ</rt></ruby>の<ruby>見分<rt>みわ</rt></ruby>け</div>
+      <div class="ch-title">🌱 <ruby>今<rt>いま</rt></ruby>までの<ruby>復習<rt>ふくしゅう</rt></ruby></div>
       <div class="ch-tabs">
           <button class="ch-tab" id="challengeTab-review" onclick="showChallengeTab('review')">📝 <ruby>今<rt>いま</rt></ruby>までの<ruby>復習<rt>ふくしゅう</rt></ruby></button>
-          <button class="ch-tab" id="challengeTab-similar" onclick="showChallengeTab('similar')">👀 <ruby>似<rt>に</rt></ruby>ている<ruby>漢字<rt>かんじ</rt></ruby>の<ruby>見分<rt>みわ</rt></ruby>け</button>
       </div>
       <div id="challengePane-review"></div>
-      <div id="challengePane-similar" style="display:none;"></div>
   </div>
 
   <button id="backToTopBtnMain" class="mode-switch-btn" onclick="goToTopMode()" style="display: none; background: #718096;">トップへ<ruby>戻<rt>もど</rt></ruby>る</button>
@@ -608,7 +606,7 @@
         window.saveResumeSettings = function(mode, values) {
             try {
                 const data = window.loadResumeSettings();
-                // 見分けクイズで「最近取り組んだ学年」を優先できるよう、保存時刻も同じ記録に入れる
+                // 最近取り組んだ順が分かるよう、保存時刻も同じ記録に入れる
                 data[mode] = Object.assign({}, values || {}, { updatedAt: Date.now() });
                 localStorage.setItem("kanjiResumeSettings", JSON.stringify(data));
             } catch(e) {}
@@ -2868,103 +2866,11 @@ function kkCreatePanel(container,kanji,hooks){
         });
 
 
-        // ===== 今までの復習・似ている漢字の見分け・漢字トリビア =====
+        // ===== 今までの復習・漢字トリビア =====
         // 復習の対象は、正しく読めるかな？で「答え」を押した漢字と、
         // 漢字練習のなぞりで何度もやり直しになった漢字だけ。
         // 対象が足りない時は、今までに取り組んだ字、学年の字の順に補い、必ず問題を出す。
-        // 見分けクイズにはポイントを付けない。新しい記録は専用キーに入れる。
-        const SIMILAR_PAIRS = [
-            ['未','末','□来（みらい）','週□（しゅうまつ）','「未」は下の横画が長く、「末」は上の横画が長いよ'],
-            ['土','士','□（つち）で あそぶ','武□（ぶし）','「土」は下の横画が長く、「士」は上の横画が長いよ'],
-            ['日','目','□（ひ）が のぼる','□（め）が さめる','「日」は中の横画が1本、「目」は2本だよ'],
-            ['白','自','□い（しろい） ゆき','□分（じぶん）で やる','「自」は上に短い画が付いているよ'],
-            ['大','太','□きい（おおきい） 木','□い（ふとい） えだ','「太」には点が付いているよ'],
-            ['小','少','□さい（ちいさい） 犬','□ない（すくない） 人','「少」には下に点と払いがあるよ'],
-            ['木','本','□（き）に のぼる','□（ほん）を よむ','「本」は下に横画が1本多いよ'],
-            ['人','入','□（ひと）が いる','へやに □る（はいる）','「入」は右の画が左の画より上に突き出るよ'],
-            ['力','刀','□（ちから）を こめる','□（かたな）で きる','「刀」は2画目の折れ方がちがうよ'],
-            ['手','毛','□（て）を あらう','□（け）が ぬける','「毛」は下の画がはねるよ'],
-            ['牛','午','□（うし）が いる','□前（ごぜん）9時','「牛」は縦画が上に突き出るよ'],
-            ['貝','見','□（かい）を ひろう','山を □る（みる）','「見」は下が「人」の形、「貝」は下に点が2つあるよ'],
-            ['右','石','□（みぎ）に まがる','□（いし）を ひろう','「右」と「石」は、上の画の付き方がちがうよ'],
-            ['鳥','島','□（とり）が とぶ','□（しま）へ わたる','「島」の下は「山」、「鳥」の下は点々だよ'],
-            ['晴','清','空が □れる（はれる）','□い（きよい） 水','「晴」は日へん、「清」はさんずいだよ'],
-            ['池','地','□（いけ）に さかな','□面（じめん）に おく','「池」はさんずい、「地」はつちへんだよ'],
-            ['枝','技','木の □（えだ）','□（わざ）を みがく','「枝」はきへん、「技」はてへんだよ'],
-            ['待','持','友だちを □つ（まつ）','にもつを □つ（もつ）','「待」はぎょうにんべん、「持」はてへんだよ'],
-            ['開','聞','ドアを □ける（あける）','音を □く（きく）','「開」の中は横画、「聞」の中は「耳」だよ'],
-            ['買','売','本を □う（かう）','花を □る（うる）','「買」の下は「貝」、「売」の下は「儿」の形だよ'],
-            ['話','語','友だちと □す（はなす）','日本□（にほんご）','「話」は舌、「語」は五と口だよ'],
-            ['読','続','本を □む（よむ）','話が □く（つづく）','「読」はごんべん、「続」は糸へんだよ'],
-            ['遠','園','□い（とおい） 町','公□（こうえん）で あそぶ','「遠」はしんにょう、「園」はくにがまえだよ'],
-            ['暑','者','□い（あつい） 夏','□（もの）が いる','「暑」は上に「日」が付いているよ'],
-            ['弱','強','□い（よわい） 風','□い（つよい） 力','「弱」は弓が2つ、「強」は弓と虫だよ'],
-            ['勉','免','□強（べんきょう）する','□許（めんきょ）を とる','「勉」は力、「免」は下の形がちがうよ'],
-            ['天','夫','□（てん）まで とどく','工□（くふう）する','「夫」は縦画が上の横画より上にはみ出るよ'],
-            ['王','玉','□さま（おうさま）','□（たま）を ひろう','「玉」には右下に点があるよ'],
-            ['弓','引','□（ゆみ）を ひく','ドアを □く（ひく）','「引」は弓に縦画が付いているよ'],
-            ['母','毎','□（はは）と 話す','□日（まいにち） 読む','「毎」は上に画が付いているよ'],
-            ['先','光','□（さき）へ 進む','□（ひかり）が さす','「先」と「光」は、上の部分の形がちがうよ'],
-            ['学','字','□校（がっこう）へ 行く','漢□（かんじ）を 書く','「学」は上に点々、「字」はうかんむりだよ'],
-            ['汽','気','□車（きしゃ）に 乗る','元□（げんき）に あそぶ','「汽」はさんずいが付いているよ'],
-            ['元','兄','□気（げんき）な 声','□（あに）と あそぶ','「元」は横画、「兄」は口があるよ'],
-            ['書','昼','字を □く（かく）','□（ひる）ごはんを 食べる','「書」は日、「昼」は尺に点があるよ'],
-            ['住','往','町に □む（すむ）','□復（おうふく）する','「住」はにんべん、「往」はぎょうにんべんだよ'],
-            ['注','柱','水を □ぐ（そそぐ）','□（はしら）を 立てる','「注」はさんずい、「柱」はきへんだよ'],
-            ['泳','永','プールで □ぐ（およぐ）','□遠（えいえん）に 残る','「泳」はさんずいが付いているよ'],
-            ['洋','羊','□服（ようふく）を 着る','□（ひつじ）が いる','「洋」はさんずいが付いているよ'],
-            ['味','未','□（あじ）を みる','□来（みらい）を 考える','「味」は口へんが付いているよ'],
-            ['命','令','□（いのち）を 大事にする','命□（めいれい）を 聞く','「命」には口があるよ'],
-            ['品','晶','□物（しなもの）を 並べる','水□（すいしょう）が 光る','「品」は口が3つ、「晶」は日が3つだよ'],
-            ['由','申','理□（りゆう）を 話す','□しこむ（もうしこむ）','「申」は縦画が上下にはみ出るよ'],
-            ['有','右','お金が □る（ある）','□（みぎ）へ 曲がる','「有」は月、「右」は口だよ'],
-            ['陽','場','太□（たいよう）が のぼる','広□（ひろば）で あそぶ','「陽」はこざとへん、「場」はつちへんだよ'],
-            ['旅','族','□（たび）に 出る','家□（かぞく）と 話す','「旅」と「族」は、右下の形がちがうよ'],
-            ['両','雨','□手（りょうて）で 持つ','□（あめ）が 降る','「雨」には点々があるよ'],
-            ['緑','録','□（みどり）の 葉','記□（きろく）を 書く','「緑」は糸へん、「録」は金へんだよ'],
-            ['礼','札','お□（れい）を 言う','名□（なふだ）を 付ける','「礼」はしめすへん、「札」はきへんだよ']
-        ];
-        // 「まちがいの字」と正しい字を見分けるクイズ。
-        // mask は正しい字から消す部分、add は余分に足す画（[x1,y1,x2,y2]）。
-        const WRONG_GLYPH_QUESTIONS = [
-            ['牛','うし','「牛」は縦画が上の横画より上にはみ出るよ',[[43,0,15,25]],[]],
-            ['午','ごぜんの「ご」','「午」は縦画が上にはみ出さないよ',[],[[50,8,50,28]]],
-            ['央','ちゅうおうの「おう」','「央」は縦画が下にはみ出るよ',[[44,70,13,28]],[]],
-            ['申','もうす','「申」は縦画が上下にはみ出るよ',[[44,0,13,24],[44,76,13,24]],[]],
-            ['由','りゆうの「ゆう」','「由」は縦画が上にはみ出るよ',[[44,0,13,26]],[]],
-            ['甲','こうら','「甲」は縦画が下にはみ出るよ',[[44,72,13,26]],[]],
-            ['車','くるま','「車」は縦画が上下にはみ出るよ',[[44,0,13,24],[44,76,13,24]],[]],
-            ['東','ひがし','「東」は縦画が上下にはみ出るよ',[[44,0,13,22],[44,78,13,22]],[]],
-            ['山','やま','「山」は真ん中の縦画が上にはみ出るよ',[[43,0,15,28]],[]],
-            ['天','てん','「天」は縦画が上にはみ出さないよ',[],[[50,6,50,24]]],
-            ['夫','くふうの「ふ」','「夫」は縦画が上にはみ出るよ',[[43,0,15,25]],[]],
-            ['主','ぬし','「主」は上に点があるよ',[[36,0,42,28]],[]],
-            ['玉','たま','「玉」は右下に点があるよ',[[58,50,30,24]],[]],
-            ['太','ふとい','「太」は下に点があるよ',[[40,62,21,22]],[]],
-            ['犬','いぬ','「犬」は右上に点があるよ',[[60,12,26,26]],[]],
-            ['日','ひ','「日」は中に横画が1本あるよ',[[28,45,44,9]],[]],
-            ['目','め','「目」は中に横画が2本あるよ',[[29,35,42,8]],[]],
-            ['白','しろい','「白」は上に短い画があるよ',[[20,5,37,20]],[]],
-            ['千','せん','「千」は上に斜めの画があるよ',[[14,0,70,29]],[]],
-            ['矢','や','「矢」は上に斜めの画があるよ',[[8,0,84,31],[8,28,32,18]],[]],
-            ['小','ちいさい','「小」は左右に点があるよ',[[0,30,45,48],[55,30,45,48]],[]],
-            ['少','すくない','「少」は下に点があるよ',[[34,62,42,36]],[]],
-            ['氷','こおり','「氷」は左に点があるよ',[[2,18,40,38]],[]],
-            ['永','ながい','「永」は上に点があるよ',[[34,0,50,29]],[]],
-            ['衣','ころも','「衣」は上に点があるよ',[[34,0,38,29]],[]],
-            ['冬','ふゆ','「冬」は下に点が2つあるよ',[[22,71,56,17]],[]],
-            ['昼','ひる','「昼」は下に点があるよ',[[52,54,46,40]],[]],
-            ['人','ひと','「人」に横画はないよ',[],[[29,58,71,58]]],
-            ['大','おおきい','「大」は横画があるよ',[[15,44,70,14]],[]],
-            ['十','じゅう','「十」に点はないよ',[],[[60,24,78,46]]],
-            ['田','た','「田」は真ん中に縦画があるよ',[[43,18,15,64]],[]],
-            ['正','ただしい','「正」は下に横画があるよ',[[15,76,36,24],[49,76,36,24]],[]],
-            ['下','した','「下」は点があるよ',[[52,42,44,42]],[]],
-            ['王','おうさま','「王」に点はないよ',[],[[63,54,81,74]]],
-            ['口','くち','「口」の中に横画はないよ',[],[[31,50,69,50]]],
-            ['木','き','「木」の下に横画はないよ',[],[[29,74,71,74]]],
-            ['弓','ゆみ','「弓」に縦画はないよ',[],[[72,18,72,82]]]
-        ];
+        // 新しい記録は専用キーに入れる（既存のポイント・記録には触らない）。
         const KANJI_TRIVIA = [
             '「日」という漢字は、太陽の形からできたと言われているよ。',
             '「月」という漢字は、三日月の形からできたと言われているよ。',
@@ -3020,7 +2926,7 @@ function kkCreatePanel(container,kanji,hooks){
         const UI_FURIGANA = {
             '日連続':'にちれんぞく','今まで':'いままで','取り組んだ':'とりくんだ','やり直し':'やりなおし',
             '間違えても':'まちがえても','大丈夫':'だいじょうぶ','もう一度':'もういちど','詳しい':'くわしい',
-            '読み方':'よみかた','見分け':'みわけ','似ている':'にている','正しい':'ただしい','横画':'おうかく',
+            '読み方':'よみかた','正しい':'ただしい','横画':'おうかく',
             '縦画':'じゅうかく','画目':'かくめ','突き出る':'つきでる','折れ方':'おれかた','点々':'てんてん',
             '糸へん':'いとへん','金へん':'かねへん','太陽':'たいよう','三日月':'みかづき','真ん中':'まんなか',
             '関係':'かんけい','食べ物':'たべもの','気持ち':'きもち','植物':'しょくぶつ','屋根':'やね',
@@ -3228,8 +3134,6 @@ function kkCreatePanel(container,kanji,hooks){
         };
         let challengeTab = 'review';
         let reviewSession = null;
-        let similarSession = null;
-        let wrongGlyphSeq = 0;
         window.goToChallengeMode = async function(tab) {
             window.goToTopMode();
             document.getElementById('topPage').style.display = 'none';
@@ -3240,14 +3144,11 @@ function kkCreatePanel(container,kanji,hooks){
             window.showChallengeTab(tab || 'review');
         };
         window.showChallengeTab = function(tab) {
-            if (!['review','similar'].includes(tab)) tab = 'review';
+            tab = 'review';
             challengeTab = tab;
-            ['review','similar'].forEach(t => {
-                document.getElementById('challengeTab-' + t).classList.toggle('active', t === tab);
-                document.getElementById('challengePane-' + t).style.display = t === tab ? 'block' : 'none';
-            });
-            if (tab === 'review') window.renderReviewPane();
-            if (tab === 'similar') window.renderSimilarPane();
+            document.getElementById('challengeTab-review').classList.add('active');
+            document.getElementById('challengePane-review').style.display = 'block';
+            window.renderReviewPane();
         };
         window.renderReviewPane = function() {
             const pane = document.getElementById('challengePane-review');
@@ -3271,8 +3172,6 @@ function kkCreatePanel(container,kanji,hooks){
                 const e = ex[k];
                 const sentence = e ? e.sentence.replace(/\{(.+?)\|.+?\}/g, (m, w) => w.includes(k) ? '□' : w) : '';
                 const choices = [k];
-                const sim = SIMILAR_PAIRS.find(p => p[0] === k || p[1] === k);
-                if (sim) choices.push(sim[0] === k ? sim[1] : sim[0]);
                 while (choices.length < 4 && pool.length) { const c = pool[Math.floor(Math.random()*pool.length)]; if (!choices.includes(c)) choices.push(c); }
                 const fallback = ['木','日','月','山','川','人','大','小'];
                 while (choices.length < 4) { const c = fallback[choices.length]; if (!choices.includes(c)) choices.push(c); else break; }
@@ -3316,172 +3215,6 @@ function kkCreatePanel(container,kanji,hooks){
                 msg.innerHTML = `${window.addUiFurigana('大丈夫、正しいのは')}「${q.kanji}」だよ。${window.addUiFurigana('もう一度おぼえて、また挑戦しよう。')} <button class="ch-next-btn" onclick="reviewSession.idx++;window.renderReviewQuestion()">つぎへ</button>`;
             }
         };
-        // 見分けクイズの出題優先:
-        // 正しく読めるかな？／正しく書けるかな？／漢字練習の前回の操作記録から、
-        // 最近取り組んだ学年を先にし、その学年の漢字の問題を多めに出す。
-        // 学年が分からない／その学年の問題が足りない時は、他の学年も混ぜて必ず5問にする。
-        window.normalizeGradeLabel = function(grade) {
-            const m = String(grade || '').match(/[1-6１-６]/);
-            if (!m) return '';
-            const n = '１２３４５６'['123456１２３４５６'.indexOf(m[0]) % 6];
-            return n + '年生';
-        };
-        window.similarPreferredGrades = function() {
-            const rec = window.loadResumeSettings();
-            const modeOrder = ['reading', 'writing', 'kanjiPractice'];
-            const entries = modeOrder.map((mode, i) => {
-                const r = rec[mode];
-                if (!r || typeof r !== 'object') return null;
-                const grade = window.normalizeGradeLabel(r.grade);
-                if (!grade) return null;
-                return { grade, order: i, updatedAt: Number.isFinite(r.updatedAt) ? r.updatedAt : 0 };
-            }).filter(Boolean);
-            // 保存時刻がある記録は新しい順。時刻の無い古い記録だけの時は、読む・書く・漢字練習の順に見る。
-            entries.sort((a, b) => (b.updatedAt - a.updatedAt) || (a.order - b.order));
-            const grades = [];
-            entries.forEach(e => { if (!grades.includes(e.grade)) grades.push(e.grade); });
-            if (grades.length) return grades;
-            // 記録が無い時は、今選ばれている学年があればそれを使う
-            ['readGradeSelector', 'gradeSelector', 'kanjiPracticeSelector'].forEach(id => {
-                const el = document.getElementById(id);
-                const grade = window.normalizeGradeLabel(el ? el.value : '');
-                if (grade && !grades.includes(grade)) grades.push(grade);
-            });
-            return grades;
-        };
-        window.kanjiGradeMap = function() {
-            const map = {};
-            const put = (kanji, grade) => {
-                if (!kanji || !grade || !/^[一-龠々]$/.test(kanji)) return;
-                const cur = map[kanji];
-                if (!cur || '１２３４５６'.indexOf(grade[0]) < '１２３４５６'.indexOf(cur[0])) map[kanji] = grade;
-            };
-            try {
-                // 漢字練習の学年登録をまず使う
-                kanjiPracticeRawData.slice(1).forEach(r => {
-                    const grade = window.normalizeGradeLabel(r[0]);
-                    [r[1], r[23]].forEach(v => {
-                        const k = String(v || '').trim();
-                        if (k.length === 1) put(k, grade);
-                    });
-                });
-                // 登録に無い字は、問題データで最初に出る学年で補う
-                allProblems.forEach(p => {
-                    const grade = window.normalizeGradeLabel(p.grade);
-                    const ms = String(p.sentence || '').matchAll(/\{(.+?)\|.+?\}/g);
-                    for (const m of ms) for (const ch of m[1]) if (!map[ch]) put(ch, grade);
-                });
-            } catch(e) {}
-            return map;
-        };
-        window.pickSimilarQuestions = function() {
-            const shuffle = arr => [...arr].sort(() => Math.random() - 0.5);
-            const preferred = window.similarPreferredGrades();
-            const gradeMap = window.kanjiGradeMap();
-            const rankOf = kanji => {
-                const idx = preferred.indexOf(gradeMap[kanji] || '');
-                return idx >= 0 ? idx : 999;
-            };
-            const pairPool = [];
-            SIMILAR_PAIRS.forEach((p, pairIndex) => {
-                [0, 1].forEach(side => pairPool.push({
-                    type: 'pair', pair: p, pairIndex, answerId: p[side], answer: p[side],
-                    text: p[2 + side], point: p[4], answered: false, gradeRank: rankOf(p[side])
-                }));
-            });
-            const glyphPool = WRONG_GLYPH_QUESTIONS.map(w => ({
-                type: 'glyph', kanji: w[0], word: w[1], point: w[2], mask: w[3], add: w[4],
-                answerId: 'correct', answer: w[0], answered: false, gradeRank: rankOf(w[0])
-            }));
-            const pick = (pool, count, preferredCount, keyOf) => {
-                const shuffled = shuffle(pool);
-                const chosen = [];
-                const used = new Set();
-                const take = (filter, limit) => {
-                    for (const q of shuffled) {
-                        if (chosen.length >= limit) break;
-                        const key = keyOf(q);
-                        if (used.has(key) || !filter(q)) continue;
-                        used.add(key);
-                        chosen.push(q);
-                    }
-                };
-                if (preferred.length && preferredCount > 0) {
-                    // まず最近取り組んだ学年で多めの分を出し、足りない時だけ他の取り組んでいる学年で補う
-                    take(q => q.gradeRank === 0, preferredCount);
-                    take(q => q.gradeRank < 999, preferredCount);
-                }
-                take(() => true, count);
-                return chosen;
-            };
-            // 似た漢字3問のうち2問、まちがいの字2問のうち2問を、取り組んでいる学年から優先する。
-            // その学年の問題が足りなければ、足りない分は他の学年から補う。
-            const pairQs = pick(pairPool, 3, preferred.length ? 2 : 0, q => 'pair' + q.pairIndex);
-            const glyphQs = pick(glyphPool, 2, preferred.length ? 2 : 0, q => 'glyph' + q.kanji);
-            return { preferredGrades: preferred, questions: shuffle([...pairQs, ...glyphQs]) };
-        };
-        window.similarQuestionTotal = function() { return SIMILAR_PAIRS.length * 2 + WRONG_GLYPH_QUESTIONS.length; };
-        window.wrongGlyphSvg = function(q, isWrong) {
-            const id = 'wgMask' + (++wrongGlyphSeq);
-            const masks = isWrong ? q.mask.map(m => `<rect x="${m[0]}" y="${m[1]}" width="${m[2]}" height="${m[3]}" fill="black"/>`).join('') : '';
-            const adds = isWrong ? q.add.map(a => `<line x1="${a[0]}" y1="${a[1]}" x2="${a[2]}" y2="${a[3]}" stroke="#2a4365" stroke-width="10" stroke-linecap="round"/>`).join('') : '';
-            return `<svg viewBox="0 0 100 100" class="ch-glyph-svg" aria-hidden="true"><defs><mask id="${id}"><rect x="0" y="0" width="100" height="100" fill="white"/>${masks}</mask></defs><text x="50" y="80" text-anchor="middle" font-size="78" fill="#2a4365" mask="url(#${id})">${q.kanji}</text>${adds}</svg>`;
-        };
-        window.renderSimilarPane = function() {
-            if (similarSession && similarSession.idx < similarSession.questions.length) { window.renderSimilarQuestion(); return; }
-            window.startSimilar();
-        };
-        window.startSimilar = function() {
-            const picked = window.pickSimilarQuestions();
-            similarSession = { idx: 0, correct: 0, preferredGrades: picked.preferredGrades, questions: picked.questions };
-            window.renderSimilarQuestion();
-        };
-        window.renderSimilarQuestion = function() {
-            const pane = document.getElementById('challengePane-similar');
-            const s = similarSession;
-            if (!s || s.idx >= s.questions.length) {
-                pane.innerHTML = `<div class="ch-empty">${window.addUiFurigana('見分けクイズ おわり！')} ${s ? s.correct : 0} / ${s ? s.questions.length : 5}${window.addUiFurigana('問')} できたね🎉</div>
-                    <button class="ch-main-btn" onclick="similarSession=null;window.renderSimilarPane()">${window.addUiFurigana('もう一度やる')}</button>`;
-                similarSession = null;
-                return;
-            }
-            const q = s.questions[s.idx];
-            if (q.type === 'glyph') {
-                const choices = [{ id: 'correct', wrong: false }, { id: 'wrong', wrong: true }].sort(() => Math.random() - 0.5);
-                pane.innerHTML = `<div class="ch-progress">${window.addUiFurigana('見分けクイズ')} ${s.idx+1} / ${s.questions.length}${window.addUiFurigana('問')}</div>
-                    <div class="ch-question">「${q.word}」の${window.addUiFurigana('正しい字')}は どっちかな？</div>
-                    <div class="ch-choices big">${choices.map(c => `<button class="ch-choice ch-glyph-choice" data-choice="${c.id}" onclick="window.answerSimilar('${c.id}')">${window.wrongGlyphSvg(q, c.wrong)}<small class="ch-glyph-label"></small></button>`).join('')}</div>
-                    <div id="similarMsg" class="ch-msg"></div>`;
-                return;
-            }
-            const choices = [q.pair[0], q.pair[1]].sort(() => Math.random() - 0.5);
-            pane.innerHTML = `<div class="ch-progress">${window.addUiFurigana('見分けクイズ')} ${s.idx+1} / ${s.questions.length}${window.addUiFurigana('問')}</div>
-                <div class="ch-question">${window.addUiFurigana('□に入る漢字は どれかな？')}</div>
-                <div class="ch-sentence">${q.text}</div>
-                <div class="ch-choices big">${choices.map(c => `<button class="ch-choice" data-choice="${c}" onclick="window.answerSimilar('${c}')">${c}</button>`).join('')}</div>
-                <div id="similarMsg" class="ch-msg"></div>`;
-        };
-        window.answerSimilar = function(choice) {
-            const s = similarSession; if (!s) return;
-            const q = s.questions[s.idx]; if (q.answered) return; q.answered = true;
-            const msg = document.getElementById('similarMsg');
-            document.querySelectorAll('#challengePane-similar .ch-choice').forEach(b => {
-                b.disabled = true;
-                const id = b.dataset.choice || b.textContent;
-                if (id === q.answerId) b.classList.add('correct');
-                else if (id === choice) b.classList.add('wrong');
-                const label = b.querySelector('.ch-glyph-label');
-                if (label) label.innerHTML = id === 'correct' ? window.addUiFurigana('正しい字') : window.addUiFurigana('まちがいの字');
-            });
-            if (choice === q.answerId) {
-                s.correct++;
-                window.playCorrectSound();
-                msg.innerHTML = `せいかい！🎉<br>${window.addUiFurigana(q.point)} <button class="ch-next-btn" onclick="similarSession.idx++;window.renderSimilarQuestion()">つぎへ</button>`;
-            } else {
-                msg.innerHTML = `${window.addUiFurigana('大丈夫、正しいのは')}「${q.answer}」だよ。<br>${window.addUiFurigana(q.point)} <button class="ch-next-btn" onclick="similarSession.idx++;window.renderSimilarQuestion()">つぎへ</button>`;
-            }
-        };
-
         window.addEventListener('DOMContentLoaded', () => {
             window.loadProgressFromStorage();
             window.updateReviewBadge();
