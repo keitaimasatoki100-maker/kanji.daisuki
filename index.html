@@ -3317,16 +3317,10 @@ function kkCreatePanel(container,kanji,hooks){
         };
         window.renderReviewPane = function() {
             const pane = document.getElementById('challengePane-review');
-            const list = window.reviewKanjiList();
+            if (!pane) return;
             if (reviewSession && reviewSession.idx < reviewSession.questions.length) { window.renderReviewQuestion(); return; }
-            const rec = window.loadReviewRecord();
-            const label = s => s === 'よみ答え' ? '<ruby>読<rt>よ</rt></ruby>めるかな？の<ruby>答<rt>こた</rt></ruby>え' : 'なぞり';
-            const chips = list.map(k => `<button class="ch-kanji-chip" onclick="window.showKanjiDetail('${k}')">${k}<small>${(rec.items[k].sources||[]).filter(s => REVIEW_SOURCES.includes(s)).map(label).join('・')}</small></button>`).join('');
-            const leadText = '前にやった課題が、そのまま出てくるよ。' + (list.length ? '答えを見た課題や、なぞりでやり直しになった課題が あるよ。' : 'まずは取り組んだ字や学年の字の課題から出すね。') + 'まちがえても大丈夫。もう一度やってみよう！';
-            pane.innerHTML = `<div class="ch-lead">${window.addUiFurigana(leadText)}</div>
-                ${chips ? `<div class="ch-chips">${chips}</div>` : ''}
-                <button class="ch-main-btn" onclick="window.startReview()">${window.addUiFurigana('今までの復習をはじめる（5問）')}</button>
-                <div class="ch-note">${window.addUiFurigana('漢字を押すと、漢字練習のくわしい画面が開くよ。')}</div>`;
+            // 説明コメントと「はじめる」ボタンは置かず、開いたらすぐ課題を表示する
+            window.startReview();
         };
         window.startReview = function() {
             reviewSession = { idx: 0, correct: 0, questions: window.reviewTaskList(5) };
