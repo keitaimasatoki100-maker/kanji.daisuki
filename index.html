@@ -84,6 +84,8 @@
         .ch-glyph-choice { position: relative; padding: 6px; }
         .ch-glyph-svg { width: 130px; height: 130px; display: block; margin: 0 auto; font-family: 'UD デジタル 教科書体 N-R', 'UD Digi Kyokasho N-R', '教科書体', 'BIZ UDPGothic', sans-serif; }
         .ch-glyph-label { display: block; font-size: 0.85rem; font-weight: bold; min-height: 1.2em; }
+        .ch-review-card-wrap { display: flex; justify-content: center; margin: 10px 0; }
+        .ch-review-trace { max-width: 520px; margin: 0 auto; text-align: left; }
         .ch-next-btn { font-size: 1rem; font-weight: bold; padding: 8px 20px; border: none; border-radius: 999px; background: #4299e1; color: white; cursor: pointer; margin-left: 8px; }
 
 
@@ -489,7 +491,9 @@
 
         window.showAnswer = function(input, answer) {
             if (input.disabled) return;
-            if (window.noteReviewKanji && input.dataset.kanji) window.noteReviewKanji(input.dataset.kanji, 'よみ答え');
+            // 復習には、表示されていた課題そのものを記録する
+            if (window.noteReviewReadingTask) window.noteReviewReadingTask(input, answer);
+            else if (window.noteReviewKanji && input.dataset.kanji) window.noteReviewKanji(input.dataset.kanji, 'よみ答え');
             
             // 既存タイマーの解除
             if (input.dataset.clearTimer) {
@@ -1506,6 +1510,7 @@ function kkCreatePanel(container,kanji,hooks){
         if(st.step>=paths.length){
           soundDone();
           try{ hooks.award(kanji,mode.id); }catch(e){}
+          try{ if(hooks.onComplete) hooks.onComplete(kanji,mode.id); }catch(e){}
           refreshBadge();
           msg.textContent='できた！すごいね！🎉';
           msg.style.color='#276749';
@@ -1566,7 +1571,9 @@ function kkCreatePanel(container,kanji,hooks){
       return arr;
     });
     tmp.remove();
-    KK_MODES.forEach(buildMasu);
+    const modesToBuild = (hooks.modes && hooks.modes.length)
+      ? KK_MODES.filter(m=>hooks.modes.includes(m.id)) : KK_MODES;
+    (modesToBuild.length ? modesToBuild : KK_MODES).forEach(buildMasu);
   })();
 }
 // ===== 書き順チェック（3つのマス）共通コード ここまで =====
@@ -1631,7 +1638,7 @@ function kkCreatePanel(container,kanji,hooks){
                 },
                 isDone: window.isKakijunDone,
                 award: window.awardKakijunPoint,
-                onFail: (k) => { if (window.noteReviewKanji) window.noteReviewKanji(k, 'なぞり'); },
+                onFail: (k, mode) => { if (window.noteReviewTraceTask) window.noteReviewTraceTask(k, mode); else if (window.noteReviewKanji) window.noteReviewKanji(k, 'なぞり'); },
                 getSoundOn: window.loadKakijunSoundOn,
                 setSoundOn: window.saveKakijunSoundOn
             });
@@ -2989,10 +2996,11 @@ function kkCreatePanel(container,kanji,hooks){
                     if (!d.items || typeof d.items !== 'object' || Array.isArray(d.items)) d.items = {};
                     if (!Array.isArray(d.cleared)) d.cleared = [];
                     if (!Array.isArray(d.quizDone)) d.quizDone = [];
+                    if (!Array.isArray(d.tasks)) d.tasks = [];
                     return d;
                 }
             } catch(e) {}
-            return { version: 1, items: {}, cleared: [], quizDone: [], seeded: false };
+            return { version: 1, items: {}, cleared: [], quizDone: [], seeded: false, tasks: [] };
         };
         window.saveReviewRecord = function(rec) {
             try { localStorage.setItem('kanjiReviewList', JSON.stringify(rec)); return true; } catch(e) { return false; }
@@ -3020,6 +3028,148 @@ function kkCreatePanel(container,kanji,hooks){
             if (!rec.cleared.includes(kanji)) rec.cleared.push(kanji);
             window.saveReviewRecord(rec);
             window.updateReviewBadge();
+        };
+        // ===== 復習は「実際に表示された課題そのまま」 =====
+        // 課題は kanjiReviewList の tasks に記録する（既存の items 等はそのまま）。
+        // reading: 正しく読めるかな？で「答え」を押した問題文そのもの
+        // trace: 漢字練習のなぞりで何度もやり直しになった字と、そのマス（①②③）
+        window.reviewTaskId = function(task) {
+            return task.type === 'reading'
+                ? 'reading|' + task.sentence + '|' + (task.word || '')
+                : 'trace|' + task.kanji + '|' + (task.mode || 'practice');
+        };
+        window.noteReviewTask = function(task) {
+            if (!task || !task.type) return false;
+            const rec = window.loadReviewRecord();
+            const id = window.reviewTaskId(task);
+            let it = rec.tasks.find(t => window.reviewTaskId(t) === id);
+            if (!it) { it = Object.assign({}, task, { count: 0 }); rec.tasks.push(it); }
+            it.count = (it.count || 0) + 1;
+            it.last = Date.now();
+            // 字ごとの一覧（バッジ・チップ表示）も今までどおり付ける
+            const source = task.type === 'reading' ? 'よみ答え' : 'なぞり';
+            const chars = task.type === 'reading' ? String(task.word || '') : String(task.kanji || '');
+            for (const ch of chars) {
+                if (!/[一-龠々]/.test(ch)) continue;
+                const item = rec.items[ch] || { count: 0, sources: [] };
+                if (!Array.isArray(item.sources)) item.sources = [];
+                item.count = (item.count || 0) + 1;
+                item.last = Date.now();
+                if (!item.sources.includes(source)) item.sources.push(source);
+                rec.items[ch] = item;
+                rec.cleared = rec.cleared.filter(c => c !== ch);
+            }
+            // 記録が増えすぎないよう、古いものから整理する（最大60課題）
+            rec.tasks.sort((a,b) => (b.last||0) - (a.last||0));
+            rec.tasks = rec.tasks.slice(0, 60);
+            window.saveReviewRecord(rec);
+            window.updateReviewBadge();
+            return true;
+        };
+        window.noteReviewReadingTask = function(input, answer) {
+            try {
+                const prob = (typeof readProbs !== 'undefined' && readProbs[currentReadIndex]) || null;
+                const word = (input && input.dataset && input.dataset.kanji) || '';
+                if (prob && prob.sentence) {
+                    return window.noteReviewTask({
+                        type: 'reading', sentence: prob.sentence,
+                        grade: prob.grade || '', unit: prob.unit || '',
+                        word: word, yomi: answer || (input && input.dataset && input.dataset.answer) || ''
+                    });
+                }
+                if (word) return window.noteReviewKanji(word, 'よみ答え');
+            } catch(e) {}
+            return false;
+        };
+        window.noteReviewTraceTask = function(kanji, mode) {
+            if (!kanji) return false;
+            const m = ['practice','check','final'].includes(mode) ? mode : 'practice';
+            return window.noteReviewTask({ type: 'trace', kanji: kanji, mode: m });
+        };
+        // 復習でできた課題を外す。同じ字の課題が他に無ければ字の一覧からも外れる。
+        window.clearReviewTask = function(task) {
+            if (!task) return;
+            const rec = window.loadReviewRecord();
+            const id = window.reviewTaskId(task);
+            rec.tasks = rec.tasks.filter(t => window.reviewTaskId(t) !== id);
+            const chars = task.type === 'reading' ? String(task.word || '') : String(task.kanji || '');
+            for (const ch of chars) {
+                if (!/[一-龠々]/.test(ch)) continue;
+                const still = rec.tasks.some(t =>
+                    (t.type === 'reading' && String(t.word || '').includes(ch)) ||
+                    (t.type === 'trace' && t.kanji === ch));
+                if (!still) {
+                    delete rec.items[ch];
+                    if (!rec.cleared.includes(ch)) rec.cleared.push(ch);
+                }
+            }
+            window.saveReviewRecord(rec);
+            window.updateReviewBadge();
+        };
+        // 記録済みの課題（新しい順ではなく、回数が多い・最近のものを先に）
+        window.recordedReviewTasks = function() {
+            const rec = window.loadReviewRecord();
+            return (rec.tasks || [])
+                .filter(t => t && ((t.type === 'reading' && t.sentence) || (t.type === 'trace' && t.kanji)))
+                .sort((a,b) => (b.count||0) - (a.count||0) || (b.last||0) - (a.last||0));
+        };
+        // 課題の記録が無い字は、今までの記録から課題を作る。
+        // よみ答えの字はサイトの問題文そのもの、なぞりの字はなぞり課題にする。
+        window.reviewTaskForKanji = function(kanji, sources) {
+            const src = sources || [];
+            if (src.includes('なぞり') || src.includes('書き順')) {
+                return { type: 'trace', kanji: kanji, mode: 'practice' };
+            }
+            const prob = allProblems.find(p => {
+                const ms = String(p.sentence || '').matchAll(/\{(.+?)\|(.+?)\}/g);
+                for (const m of ms) if (m[1].includes(kanji)) return true;
+                return false;
+            });
+            if (prob) {
+                let word = kanji, yomi = '';
+                const ms = String(prob.sentence).matchAll(/\{(.+?)\|(.+?)\}/g);
+                for (const m of ms) if (m[1].includes(kanji)) { word = m[1]; yomi = m[2]; break; }
+                return { type: 'reading', sentence: prob.sentence, grade: prob.grade || '',
+                         unit: prob.unit || '', word: word, yomi: yomi };
+            }
+            return { type: 'trace', kanji: kanji, mode: 'practice' };
+        };
+        // 復習の5課題: 記録済み課題を優先し、足りなければ取り組んだ字・学年の字の課題で補う
+        window.reviewTaskList = function(limit) {
+            const n = limit || 5;
+            const rec = window.loadReviewRecord();
+            const chosen = [];
+            const usedIds = new Set();
+            const usedKanji = new Set();
+            const push = (task, priority) => {
+                if (!task || chosen.length >= n) return;
+                const id = window.reviewTaskId(task);
+                if (usedIds.has(id)) return;
+                usedIds.add(id);
+                const chars = task.type === 'reading' ? String(task.word || '') : String(task.kanji || '');
+                for (const ch of chars) usedKanji.add(ch);
+                chosen.push(Object.assign({}, task, { priority: !!priority, answered: false, revealed: false }));
+            };
+            window.recordedReviewTasks().forEach(t => push(t, true));
+            // 課題記録が無い既存の対象字（今までの記録）
+            if (chosen.length < n) {
+                window.reviewKanjiList().forEach(k => {
+                    if (chosen.length >= n || usedKanji.has(k)) return;
+                    push(window.reviewTaskForKanji(k, (rec.items[k] || {}).sources || []), true);
+                });
+            }
+            const shuffle = arr => [...arr].sort(() => Math.random() - 0.5);
+            const pools = [shuffle(window.attemptedKanjiList()), shuffle(window.gradeKanjiList()),
+                ['木','日','月','山','川','人','大','小','上','下']];
+            for (const pool of pools) {
+                for (const k of pool) {
+                    if (chosen.length >= n) break;
+                    if (usedKanji.has(k)) continue;
+                    push(window.reviewTaskForKanji(k, []), false);
+                }
+                if (chosen.length >= n) break;
+            }
+            return chosen;
         };
         window.reviewKanjiList = function() {
             const rec = window.loadReviewRecord();
@@ -3157,28 +3307,105 @@ function kkCreatePanel(container,kanji,hooks){
             const rec = window.loadReviewRecord();
             const label = s => s === 'よみ答え' ? '<ruby>読<rt>よ</rt></ruby>めるかな？の<ruby>答<rt>こた</rt></ruby>え' : 'なぞり';
             const chips = list.map(k => `<button class="ch-kanji-chip" onclick="window.showKanjiDetail('${k}')">${k}<small>${(rec.items[k].sources||[]).filter(s => REVIEW_SOURCES.includes(s)).map(label).join('・')}</small></button>`).join('');
-            const leadText = '今までに取り組んだ字の中から問題を出すよ。' + (list.length ? '答えを見た字や、なぞりでやり直しになった字が ' + list.length + '字 あるよ。' : 'まずは取り組んだ字や学年の字から出すね。') + 'まちがえても大丈夫。もう一度やってみよう！';
+            const leadText = '前にやった課題が、そのまま出てくるよ。' + (list.length ? '答えを見た課題や、なぞりでやり直しになった課題が あるよ。' : 'まずは取り組んだ字や学年の字の課題から出すね。') + 'まちがえても大丈夫。もう一度やってみよう！';
             pane.innerHTML = `<div class="ch-lead">${window.addUiFurigana(leadText)}</div>
                 ${chips ? `<div class="ch-chips">${chips}</div>` : ''}
                 <button class="ch-main-btn" onclick="window.startReview()">${window.addUiFurigana('今までの復習をはじめる（5問）')}</button>
                 <div class="ch-note">${window.addUiFurigana('漢字を押すと、漢字練習のくわしい画面が開くよ。')}</div>`;
         };
         window.startReview = function() {
-            const targets = window.reviewQuestionKanjiList(5);
-            const ex = window.kanjiExampleMap();
-            const pool = Object.keys(ex);
-            reviewSession = { idx: 0, correct: 0, questions: targets.map(t => {
-                const k = t.kanji;
-                const e = ex[k];
-                const sentence = e ? e.sentence.replace(/\{(.+?)\|.+?\}/g, (m, w) => w.includes(k) ? '□' : w) : '';
-                const choices = [k];
-                while (choices.length < 4 && pool.length) { const c = pool[Math.floor(Math.random()*pool.length)]; if (!choices.includes(c)) choices.push(c); }
-                const fallback = ['木','日','月','山','川','人','大','小'];
-                while (choices.length < 4) { const c = fallback[choices.length]; if (!choices.includes(c)) choices.push(c); else break; }
-                choices.sort(() => Math.random() - 0.5);
-                return { kanji: k, priority: t.priority, sentence, yomi: e ? e.yomi : '', choices, answered: false };
-            })};
+            reviewSession = { idx: 0, correct: 0, questions: window.reviewTaskList(5) };
             window.renderReviewQuestion();
+        };
+        window.reviewNextButton = function(label) {
+            return `<button class="ch-next-btn" onclick="reviewSession.idx++;window.renderReviewQuestion()">${label || 'つぎへ'}</button>`;
+        };
+        // 読めるかな？の課題を、表示されていたカードの形そのままで出す
+        // （ポイントのバッジだけは、復習ではポイントが付かないので出さない）
+        window.reviewReadingCardHtml = function(task) {
+            let inputsHtml = '<div style="font-size: 1.15rem; line-height: 2.0; margin-top: 0; letter-spacing: 0.05em; white-space: nowrap; margin-left: 8px;">';
+            let sentenceHtml = '<div class="sentence" style="margin-top: 0; font-size: 1.15rem; letter-spacing: 0.05em; white-space: nowrap; line-height: 2.0;">';
+            const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+            const parts = String(task.sentence || '').split(/(\{.+?\|.+?\})/);
+            parts.forEach(part => {
+                if (part.startsWith('{')) {
+                    const seg = part.slice(1, -1).split('|');
+                    const kanji = seg[0], yomi = seg[1] || '';
+                    const boxHeight = Math.max(3.8, yomi.length * 1.35 + 1.8) + 'em';
+                    const inputHeight = (yomi.length * 1.35 + 0.7) + 'em';
+                    inputsHtml += `
+                        <span class="reading-input-wrapper" style="display: inline-flex; flex-direction: column; align-items: center; justify-content: center; writing-mode: horizontal-tb; vertical-align: middle; margin: 0 3px;">
+                            <span style="position: relative; display: inline-flex; align-items: center; justify-content: center; writing-mode: vertical-rl; height: ${boxHeight};">
+                                <span style="font-size: 1rem;">（</span>
+                                <input type="text" class="reading-input review-reading-input" data-answer="${esc(yomi)}" data-kanji="${esc(kanji)}" style="height: ${inputHeight}; font-size: 1.15rem; padding: 4px 0;" oninput="window.checkReviewReading(this)">
+                                <span style="font-size: 1rem;">）</span>
+                            </span>
+                            <button onclick="window.showReviewAnswer(this.previousElementSibling.querySelector('input'))" tabindex="-1" style="font-size: 0.65rem; padding: 2px 5px; border: 1px solid #cbd5e0; border-radius: 4px; background: white; cursor: pointer; color: #4a5568; line-height: 1.2; margin-top: 3px; white-space: nowrap;">答え</button>
+                        </span>
+                    `;
+                    sentenceHtml += `<span style="color:#2b6cb0;font-weight:bold;text-decoration:underline;text-decoration-color:#cbd5e0;text-decoration-thickness:2px; display: inline-flex; align-items: center; justify-content: center; height: ${boxHeight}; vertical-align: middle;">${esc(kanji)}</span>`;
+                } else {
+                    inputsHtml += `<span style="opacity: 0; pointer-events: none;">${esc(part)}</span>`;
+                    sentenceHtml += `<span>${esc(part)}</span>`;
+                }
+            });
+            inputsHtml += '</div>';
+            sentenceHtml += '</div>';
+            return `<div class="ch-review-card-wrap"><div class="sentence-card" style="min-width: 180px; width: 180px; max-height: 72vh; height: auto; padding: 25px 15px 15px 15px; margin: 0 5px; text-align: center; display: flex; flex-direction: column; justify-content: center; align-items: center; background: #ffffff; box-shadow: 0 10px 25px rgba(0,0,0,0.08);">
+                <div style="display: inline-block; text-align: left;">${inputsHtml}${sentenceHtml}</div>
+            </div></div>`;
+        };
+        window.showReviewAnswer = function(input) {
+            if (!input || input.disabled) return;
+            const s = reviewSession;
+            if (s && s.questions[s.idx]) s.questions[s.idx].revealed = true;
+            if (input.dataset.clearTimer) clearTimeout(parseInt(input.dataset.clearTimer, 10));
+            input.value = input.dataset.answer || '';
+            input.style.color = '#e53e3e';
+            input.dataset.mustClear = "true";
+            const timerId = setTimeout(() => {
+                if (!input.disabled) { input.value = ''; input.style.color = ''; input.dataset.mustClear = "false"; }
+                delete input.dataset.clearTimer;
+            }, 2000);
+            input.dataset.clearTimer = timerId;
+            input.focus();
+        };
+        window.checkReviewReading = function(input) {
+            const s = reviewSession; if (!s) return;
+            const q = s.questions[s.idx]; if (!q || q.answered) return;
+            const answer = input.dataset.answer || '';
+            if (input.dataset.clearTimer) { clearTimeout(parseInt(input.dataset.clearTimer, 10)); delete input.dataset.clearTimer; }
+            if (input.dataset.mustClear === "true") {
+                if (input.value !== answer && input.value !== '') input.value = '';
+                if (input.value === '') input.dataset.mustClear = "false";
+                return;
+            }
+            const userVal = input.value.trim().replace(/[\u30a1-\u30f6]/g, m => String.fromCharCode(m.charCodeAt(0)-0x60));
+            if (userVal !== answer) return;
+            window.playCorrectSound();
+            input.classList.add('correct');
+            input.disabled = true;
+            let circle = input.parentElement.querySelector('.correct-mark');
+            if (!circle) {
+                circle = document.createElement('span');
+                circle.className = 'correct-mark';
+                circle.textContent = '〇';
+                circle.style.cssText = 'position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #e53e3e; font-size: 2.2rem; font-weight: bold; pointer-events: none; opacity: 0.8; z-index: 10; font-family: sans-serif; writing-mode: horizontal-tb;';
+                input.parentElement.appendChild(circle);
+            }
+            const allInputs = Array.from(document.querySelectorAll('#challengePane-review .review-reading-input'));
+            if (allInputs.length && allInputs.every(i => i.classList.contains('correct'))) {
+                q.answered = true;
+                const msg = document.getElementById('reviewMsg');
+                if (q.revealed) {
+                    // 答えを見て解けた時は、復習のリストには残して、また挑戦できるようにする
+                    if (msg) msg.innerHTML = `${window.addUiFurigana('答えを見てできたね。もう一度おぼえて、また挑戦しよう。')} ${window.reviewNextButton()}`;
+                } else {
+                    s.correct++;
+                    if (q.priority) window.clearReviewTask(q);
+                    if (msg) msg.innerHTML = `できたね！🎉 ${window.reviewNextButton()}`;
+                }
+            }
         };
         window.renderReviewQuestion = function() {
             const pane = document.getElementById('challengePane-review');
@@ -3190,30 +3417,47 @@ function kkCreatePanel(container,kanji,hooks){
                 return;
             }
             const q = s.questions[s.idx];
-            pane.innerHTML = `<div class="ch-progress">${window.addUiFurigana('今までの復習')} ${s.idx+1} / ${s.questions.length}${window.addUiFurigana('問')}</div>
-                <div class="ch-question">${window.addUiFurigana(q.sentence ? '□に入る漢字は どれかな？' : 'この漢字を おぼえているかな？')}</div>
-                ${q.sentence ? `<div class="ch-sentence">${q.sentence}</div>` : `<div class="ch-sentence">${q.kanji}</div>`}
-                ${q.yomi ? `<div class="ch-note">${window.addUiFurigana('読み方')}：${q.yomi}</div>` : ''}
-                <div class="ch-choices">${q.choices.map(c => `<button class="ch-choice" onclick="window.answerReview('${c}')">${c}</button>`).join('')}</div>
-                <div id="reviewMsg" class="ch-msg"></div>`;
-        };
-        window.answerReview = function(choice) {
-            const s = reviewSession; if (!s) return;
-            const q = s.questions[s.idx]; if (q.answered) return; q.answered = true;
-            const msg = document.getElementById('reviewMsg');
-            document.querySelectorAll('#challengePane-review .ch-choice').forEach(b => {
-                b.disabled = true;
-                if (b.textContent === q.kanji) b.classList.add('correct');
-                else if (b.textContent === choice) b.classList.add('wrong');
-            });
-            if (choice === q.kanji) {
-                s.correct++;
-                if (q.priority) window.clearReviewKanji(q.kanji);
-                window.playCorrectSound();
-                msg.innerHTML = `できたね！🎉 <button class="ch-next-btn" onclick="reviewSession.idx++;window.renderReviewQuestion()">つぎへ</button>`;
-            } else {
-                msg.innerHTML = `${window.addUiFurigana('大丈夫、正しいのは')}「${q.kanji}」だよ。${window.addUiFurigana('もう一度おぼえて、また挑戦しよう。')} <button class="ch-next-btn" onclick="reviewSession.idx++;window.renderReviewQuestion()">つぎへ</button>`;
+            const head = `<div class="ch-progress">${window.addUiFurigana('今までの復習')} ${s.idx+1} / ${s.questions.length}${window.addUiFurigana('問')}</div>`;
+            if (q.type === 'trace') {
+                pane.innerHTML = `${head}
+                    <div class="ch-question">${window.addUiFurigana('漢字練習のなぞりだよ。もう一度やってみよう！')}</div>
+                    <div class="ch-review-trace" id="reviewTraceBody"></div>
+                    <div id="reviewMsg" class="ch-msg"></div>
+                    <div style="text-align:center;"><button class="ch-next-btn" onclick="reviewSession.idx++;window.renderReviewQuestion()">${window.addUiFurigana('あとでやる（つぎへ）')}</button></div>`;
+                const body = document.getElementById('reviewTraceBody');
+                // 漢字練習で表示されていたマスそのまま（やり直しになったマスだけ）
+                kkCreatePanel(body, q.kanji, {
+                    modes: [q.mode || 'practice'],
+                    fetchPaths: async (k) => {
+                        const svgText = await window.fetchKanjiSvg(k);
+                        const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+                        return Array.from(doc.querySelectorAll('path')).map(p => p.getAttribute('d')).filter(Boolean);
+                    },
+                    isDone: () => false,
+                    award: () => false,
+                    onComplete: () => {
+                        if (q.answered) return;
+                        q.answered = true;
+                        s.correct++;
+                        if (q.priority) window.clearReviewTask(q);
+                        const msg = document.getElementById('reviewMsg');
+                        if (msg) msg.innerHTML = `できたね！🎉 ${window.reviewNextButton()}`;
+                    },
+                    onFail: () => {},
+                    getSoundOn: window.loadKakijunSoundOn,
+                    setSoundOn: window.saveKakijunSoundOn
+                });
+                return;
             }
+            pane.innerHTML = `${head}
+                <div class="ch-question">${window.addUiFurigana('正しく読めるかな？の課題だよ。もう一度やってみよう！')}</div>
+                ${window.reviewReadingCardHtml(q)}
+                <div id="reviewMsg" class="ch-msg"></div>
+                <div style="text-align:center;"><button class="ch-next-btn" onclick="reviewSession.idx++;window.renderReviewQuestion()">${window.addUiFurigana('あとでやる（つぎへ）')}</button></div>`;
+            setTimeout(() => {
+                const anyInput = pane.querySelector('.review-reading-input:not(:disabled)');
+                if (anyInput) anyInput.focus();
+            }, 50);
         };
         window.addEventListener('DOMContentLoaded', () => {
             window.loadProgressFromStorage();
