@@ -9,8 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
   
   <style>
-        :root { --kyokasho-font: 'UD デジタル 教科書体 N-R', 'UD Digi Kyokasho N-R', 'UD Digi Kyokasho NP-R', 'YuKyokasho', 'Yu Kyokasho', 'HG教科書体', '教科書体', 'Klee One', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif; }
-        * { font-family: var(--kyokasho-font); box-sizing: border-box; }
+        * { font-family: 'UD デジタル 教科書体 N-R', 'UD Digi Kyokasho N-R', '教科書体', 'BIZ UDPGothic', sans-serif; box-sizing: border-box; }
         ruby rt { font-size: 0.52em; letter-spacing: 0; font-weight: bold; }
         body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; margin: 0; padding: 10px; display: flex; justify-content: center; align-items: flex-start; writing-mode: vertical-rl; text-orientation: upright; padding-top: 10px; overflow-x: auto; }
         .container { background: white; border-radius: 20px; padding: 15px; box-shadow: 0 20px 40px rgba(0,0,0,0.1); max-height: 95vh; height: 100%; text-align: center; writing-mode: vertical-rl; text-orientation: upright; overflow-y: auto; overflow-x: auto; margin-top: 0; position: relative; display: flex; flex-direction: column; align-items: flex-start; }
@@ -24,7 +23,33 @@
         .top-menu { display: flex; flex-direction: column; gap: 16px; margin-right: 4%; }
         .top-menu-btn { width: 92px; height: 360px; padding: 24px 8px; font-size: 1.32rem; font-weight: bold; border: none; border-radius: 20px; cursor: pointer; box-shadow: 0 10px 20px rgba(0,0,0,0.15); transition: transform 0.2s, box-shadow 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; line-height: 1.4; letter-spacing: 0.1em; box-sizing: border-box; }
         .top-menu-btn:hover { transform: translateX(-5px); box-shadow: 0 15px 25px rgba(0,0,0,0.2); }
-        .btn-flashcard { background: white; color: #ed8936; border: 4px solid #ed8936; }
+        .top-menu-btn > span { max-width: 100%; min-width: 0; }
+        /* ポイントの数字は、桁数が増えたら少し小さくして、単位を次の行に置く。
+           4桁・5桁以上でもボタンからはみ出さず読めるようにするため。 */
+        .point-score { display: flex; flex-direction: column; align-items: center; justify-content: center; margin-top: 22px; max-width: 100%; writing-mode: horizontal-tb; text-orientation: mixed; font-weight: bold; line-height: 1.08; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .point-number { display: block; max-width: 100%; white-space: nowrap; }
+        .point-unit { display: block; font-size: 0.82em; line-height: 1.08; white-space: nowrap; }
+        .point-prefix { display: block; font-size: 0.9em; line-height: 1.1; white-space: nowrap; }
+        .point-score[data-digits="1"], .point-score[data-digits="2"], .point-score[data-digits="3"] { font-size: 1.2rem; }
+        .point-score[data-digits="4"] { font-size: 1.12rem; }
+        .point-score[data-digits="5"] { font-size: 1.18rem; }
+        .point-score[data-digits="6"] { font-size: 1.05rem; }
+        .point-score[data-digits="7"] { font-size: 0.92rem; }
+        .point-score[data-digits="8"], .point-score[data-digits="9"] { font-size: 0.8rem; }
+        #topPointSummary { max-height: 92vh; line-height: 1.35; }
+        #topPointSummary .summary-number { writing-mode: horizontal-tb; text-orientation: mixed; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; white-space: nowrap; }
+        #topPointSummary .summary-number[data-digits="5"] { font-size: 0.92em; }
+        #topPointSummary .summary-number[data-digits="6"] { font-size: 0.82em; }
+        #topPointSummary .summary-number[data-digits="7"] { font-size: 0.72em; }
+        #topPointSummary .summary-number[data-digits="8"], #topPointSummary .summary-number[data-digits="9"] { font-size: 0.62em; }
+        .read-score { display: inline-flex; flex-direction: row; align-items: baseline; gap: 0.18em; max-width: 100%; writing-mode: horizontal-tb; text-orientation: mixed; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; white-space: nowrap; }
+        .read-score .point-number, .read-score .point-unit { display: inline-block; }
+        .read-score[data-digits="1"], .read-score[data-digits="2"], .read-score[data-digits="3"], .read-score[data-digits="4"] { font-size: 1.1rem; }
+        .read-score[data-digits="5"] { font-size: 1.02rem; }
+        .read-score[data-digits="6"] { font-size: 0.92rem; }
+        .read-score[data-digits="7"] { font-size: 0.82rem; }
+        .read-score[data-digits="8"], .read-score[data-digits="9"] { font-size: 0.72rem; }
+        .numeric-wrap { max-width: 100%; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
         .btn-read { background: white; color: #48bb78; border: 4px solid #48bb78; }
         .btn-write { background: white; color: #4299e1; border: 4px solid #4299e1; }
         .btn-minigame { background: white; color: #d53f8c; border: 4px solid #d53f8c; }
@@ -57,7 +82,7 @@
         .top-trivia-title { font-size: 1.05rem; font-weight: bold; color: #b7791f; margin-bottom: 18px; line-height: 1.4; }
         .top-trivia-text { font-size: 1.02rem; font-weight: bold; line-height: 1.75; }
         .ch-glyph-choice { position: relative; padding: 6px; }
-        .ch-glyph-svg { width: 88px; height: 88px; display: block; margin: 0 auto; font-family: var(--kyokasho-font); }
+        .ch-glyph-svg { width: 88px; height: 88px; display: block; margin: 0 auto; font-family: 'UD デジタル 教科書体 N-R', 'UD Digi Kyokasho N-R', '教科書体', 'BIZ UDPGothic', sans-serif; }
         .ch-glyph-label { display: block; font-size: 0.85rem; font-weight: bold; min-height: 1.2em; }
         .ch-next-btn { font-size: 1rem; font-weight: bold; padding: 8px 20px; border: none; border-radius: 999px; background: #4299e1; color: white; cursor: pointer; margin-left: 8px; }
 
@@ -65,7 +90,7 @@
         .kanji-practice-unit-section { display: flex; flex-direction: column; align-items: flex-start; gap: 15px; margin-left: 40px; }
         .kanji-practice-unit-title { font-size: 1.5rem; color: #4a5568; margin: 0; font-weight: bold; border-left: 4px solid #cbd5e0; padding-left: 10px; writing-mode: vertical-rl; white-space: nowrap; }
         .kanji-practice-btn-container { display: grid; grid-template-columns: repeat(5, 60px); gap: 15px; }
-        .kanji-practice-btn { background: white; border: 2px solid #e53e3e; color: #e53e3e; font-size: 2rem; width: 60px; height: 60px; border-radius: 15px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: all 0.2s; font-family: var(--kyokasho-font); writing-mode: horizontal-tb; padding: 0; }
+        .kanji-practice-btn { background: white; border: 2px solid #e53e3e; color: #e53e3e; font-size: 2rem; width: 60px; height: 60px; border-radius: 15px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: all 0.2s; font-family: 'Klee One', 'UD デジタル 教科書体 N-R', serif; writing-mode: horizontal-tb; padding: 0; }
         .kanji-practice-btn:hover { transform: scale(1.1); background: #fff5f5; box-shadow: 0 6px 12px rgba(229, 62, 62, 0.2); }
         .kanji-practice-btn.completed { border-color: #3182ce; color: #3182ce; background: #ebf8ff; }
         .kanji-practice-btn.completed:hover { background: #bee3f8; box-shadow: 0 6px 12px rgba(49, 130, 206, 0.2); }
@@ -82,11 +107,9 @@
 
         .mode-switch-btn { position: fixed; left: 20px; top: 20px; background: linear-gradient(135deg, #ed8936, #dd6b20); color: white; border: none; padding: 20px 12px; border-radius: 15px; font-size: 1.1rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.2); z-index: 1000; writing-mode: vertical-rl; text-orientation: upright; transition: transform 0.2s; }
         .mode-switch-btn:hover { transform: scale(1.05); }
-        .fc-card-container { width: 350px; max-width: 90%; height: 85vh; max-height: 1200px; margin: 0 20px; }
-        .fc-card-inner { width: 100%; height: 100%; background: white; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; }
-        @media (max-width: 1150px) { .top-trivia { width: 84px; height: 320px; padding: 18px 8px; } .top-trivia-text { font-size: 0.92rem; } .top-menu-btn { width: 72px; height: 320px; font-size: 1.2rem; padding: 20px 6px; } .top-menu { gap: 14px; margin-right: 4%; } .top-title { font-size: 1.8rem !important; } }
-        @media (max-width: 850px) { .top-trivia { width: 72px; height: 280px; padding: 14px 6px; } .top-trivia-text { font-size: 0.85rem; } .top-menu-btn { width: 60px; height: 280px; font-size: 1.05rem; padding: 15px 4px; } .top-menu { gap: 9px; margin-right: 0; } .top-title { font-size: 1.5rem !important; margin-right: 12px !important; } #topPointSummary { font-size: 0.95rem !important; padding: 16px 8px !important; } }
-        @media (max-width: 600px) { .container { padding: 20px; margin: 10px; } .sentence { font-size: 1.1rem; } .fc-card-container { width: 280px; height: 85vh; } .fc-card-inner { padding: 20px; } .top-title { position: static; transform: none; font-size: 1.6rem; margin-right: 20px; white-space: nowrap; } .top-menu { margin-right: 0; gap: 10px; flex-direction: column; } .top-menu-btn { width: 60px; height: 280px; font-size: 1.1rem; padding: 15px 5px; } }
+        @media (max-width: 1150px) { .top-trivia { width: 84px; height: 320px; padding: 18px 8px; } .top-trivia-text { font-size: 0.92rem; } .top-menu-btn { width: 72px; height: 320px; font-size: 1.2rem; padding: 20px 6px; } .top-menu { gap: 14px; margin-right: 4%; } .top-title { font-size: 1.8rem !important; } .point-score[data-digits="4"] { font-size: 1rem; } .point-score[data-digits="5"] { font-size: 1.02rem; } .point-score[data-digits="6"] { font-size: 0.92rem; } .point-score[data-digits="7"] { font-size: 0.76rem; } .point-score[data-digits="8"], .point-score[data-digits="9"] { font-size: 0.66rem; } }
+        @media (max-width: 850px) { .top-trivia { width: 72px; height: 280px; padding: 14px 6px; } .top-trivia-text { font-size: 0.85rem; } .top-menu-btn { width: 60px; height: 280px; font-size: 1.05rem; padding: 15px 4px; } .top-menu { gap: 9px; margin-right: 0; } .top-title { font-size: 1.5rem !important; margin-right: 12px !important; } #topPointSummary { font-size: 0.95rem !important; padding: 16px 8px !important; } .point-score { margin-top: 16px; } .point-score[data-digits="1"], .point-score[data-digits="2"], .point-score[data-digits="3"] { font-size: 1.05rem; } .point-score[data-digits="4"] { font-size: 0.92rem; } .point-score[data-digits="5"] { font-size: 0.92rem; } .point-score[data-digits="6"] { font-size: 0.8rem; } .point-score[data-digits="7"] { font-size: 0.64rem; } .point-score[data-digits="8"], .point-score[data-digits="9"] { font-size: 0.58rem; } }
+        @media (max-width: 600px) { .container { padding: 20px; margin: 10px; } .sentence { font-size: 1.1rem; } .top-title { position: static; transform: none; font-size: 1.6rem; margin-right: 20px; white-space: nowrap; } .top-menu { margin-right: 0; gap: 10px; flex-direction: column; } .top-menu-btn { width: 60px; height: 280px; font-size: 1.1rem; padding: 15px 5px; } }
 
         #printPage { display: none; background: #e2e8f0; min-height: 100vh; width: 100vw; writing-mode: horizontal-tb; padding: 20px; box-sizing: border-box; overflow-y: auto; flex-direction: column; align-items: center; gap: 20px; }
         .print-controls { background: white; padding: 15px 25px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; width: 100%; max-width: 1000px; box-sizing: border-box; z-index: 10; }
@@ -96,7 +119,7 @@
 
         .page-scaler { width: 364mm; height: 257mm; display: flex; justify-content: center; align-items: flex-start; flex-shrink: 0; position: relative; }
         .page-wrapper { margin: 0; padding: 0; width: 364mm; height: 257mm; box-shadow: 0 10px 25px rgba(0,0,0,0.15); background: white; box-sizing: border-box; position: relative; overflow: hidden; page-break-after: always; break-after: page; flex-shrink: 0; transform-origin: top left; }
-        .print-area-page { width: 100%; height: 100%; padding: 8mm 10mm; box-sizing: border-box; font-family: var(--kyokasho-font); background: white; overflow: hidden; position: relative; display: flex; flex-direction: row-reverse; justify-content: flex-start; align-items: stretch; gap: 6mm; writing-mode: horizontal-tb; }
+        .print-area-page { width: 100%; height: 100%; padding: 8mm 10mm; box-sizing: border-box; font-family: 'Klee One', 'UD デジタル 教科書体 N-R', '教科書体', serif; background: white; overflow: hidden; position: relative; display: flex; flex-direction: row-reverse; justify-content: flex-start; align-items: stretch; gap: 6mm; writing-mode: horizontal-tb; }
 
         .print-meta-col { width: 32mm; height: 100%; border: 2px solid #000; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 6mm 2mm; flex-shrink: 0; writing-mode: vertical-rl; text-orientation: upright; white-space: normal; background: white; }
         .print-meta-unit-area { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; width: 100%; margin-top: 2mm; }
@@ -120,18 +143,18 @@
         .print-kanji-cell::before { content: ''; position: absolute; top: 0; left: 50%; width: 0; height: 100%; border-left: 1px dashed #999; }
         .print-kanji-cell::after { content: ''; position: absolute; top: 50%; left: 0; width: 100%; height: 0; border-top: 1px dashed #999; }
         .print-yomi-cell { font-size: 6.5pt; line-height: 1.05; position: absolute; right: -4mm; top: 50%; transform: translateY(-50%); width: 3.5mm; text-align: center; font-weight: bold; writing-mode: vertical-rl; text-orientation: upright; color: #000; }
-        .print-ans-char { font-family: var(--kyokasho-font); font-size: 15pt; color: #e53e3e; font-weight: bold; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 5; line-height: 1; }
+        .print-ans-char { font-family: 'Klee One', 'UD デジタル 教科書体 N-R', serif; font-size: 15pt; color: #e53e3e; font-weight: bold; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 5; line-height: 1; }
 
         .print-bracket-cell { display: inline-block; position: relative; margin: 0.3mm 0; text-align: center; vertical-align: middle; width: 10mm; height: 15mm; }
         .print-bracket-cell::before { content: '〔'; font-size: 10pt; position: absolute; top: 0; left: 50%; transform: translateX(-50%); }
         .print-bracket-cell::after { content: '〕'; font-size: 10pt; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); }
-        .print-bracket-ans { font-family: var(--kyokasho-font); font-size: 10pt; color: #e53e3e; font-weight: bold; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); writing-mode: vertical-rl; text-orientation: upright; }
+        .print-bracket-ans { font-family: 'Klee One', 'UD デジタル 教科書体 N-R', serif; font-size: 10pt; color: #e53e3e; font-weight: bold; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); writing-mode: vertical-rl; text-orientation: upright; }
         .print-bracket-side-yomi { font-size: 6.5pt; position: absolute; right: -4mm; top: 50%; transform: translateY(-50%); writing-mode: vertical-rl; text-orientation: upright; font-weight: bold; text-align: center; width: 3.5mm; }
 
         @media print {
             @page { size: B4 landscape; margin: 0; }
             body { background: white !important; margin: 0 !important; padding: 0 !important; writing-mode: horizontal-tb !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-            #topPage, #mainContainer, #readingContainer, #flashcardPage, #minigameMenuPage, #minigamePlayPage, #backToTopBtnMain, #editDialog, #kanjiDetailModal, #kanjiPracticeContainer, .print-controls, .print-hint { display: none !important; }
+            #topPage, #mainContainer, #readingContainer, #minigameMenuPage, #minigamePlayPage, #backToTopBtnMain, #editDialog, #kanjiDetailModal, #kanjiPracticeContainer, .print-controls, .print-hint { display: none !important; }
             #printPage { display: block !important; position: static !important; width: auto !important; height: auto !important; background: white !important; overflow: visible !important; padding: 0 !important; }
             #printAreaWrapper { margin: 0 !important; padding: 0 !important; display: block !important; max-width: none !important; gap: 0 !important; }
             .page-scaler { width: 364mm !important; height: 257mm !important; display: block !important; }
@@ -145,7 +168,7 @@
         .btn-red { background: #ef4444; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; }
         .btn-gray { background: #6b7280; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; }
 
-        .toast-msg { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #2d3748; color: white; padding: 12px 24px; border-radius: 30px; box-shadow: 0 10px 20px rgba(0,0,0,0.2); font-weight: bold; z-index: 10000; writing-mode: horizontal-tb; text-align: center; font-size: 1.1rem; pointer-events: none; transition: opacity 0.3s ease; opacity: 0; }
+        .toast-msg { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 32px); overflow-wrap: anywhere; background: #2d3748; color: white; padding: 12px 24px; border-radius: 30px; box-shadow: 0 10px 20px rgba(0,0,0,0.2); font-weight: bold; z-index: 10000; writing-mode: horizontal-tb; text-align: center; font-size: 1.1rem; pointer-events: none; transition: opacity 0.3s ease; opacity: 0; }
         .toast-msg.show { opacity: 1; }
   </style>
  </head>
@@ -162,12 +185,11 @@
           </div>
           <button class="top-menu-btn btn-kanji-practice" onclick="goToKanjiPracticeMode()">
               <span><ruby>漢字<rt>かんじ</rt></ruby><ruby>練習<rt>れんしゅう</rt></ruby></span>
-              <span id="topKanjiPracticeScore" style="margin-top: 25px; font-size: 1.2rem; font-weight: bold; writing-mode: horizontal-tb;">0 pt</span>
+              <span id="topKanjiPracticeScore" class="point-score" data-digits="1"><span class="point-number">0</span><span class="point-unit">pt</span></span>
           </button>
-          <button class="top-menu-btn btn-flashcard" onclick="goToFlashcardMode()"><span>フラッシュカード</span></button>
           <button class="top-menu-btn btn-read" onclick="goToReadingMode()">
               <span><ruby>正<rt>ただ</rt></ruby>しく<ruby>読<rt>よ</rt></ruby>めるかな？</span>
-              <span id="topReadScore" style="margin-top: 25px; font-size: 1.2rem; font-weight: bold; writing-mode: horizontal-tb;">0 pt</span>
+              <span id="topReadScore" class="point-score" data-digits="1"><span class="point-number">0</span><span class="point-unit">pt</span></span>
           </button>
           <button class="top-menu-btn btn-write" onclick="goToPracticeMode()">
               <span><ruby>正<rt>ただ</rt></ruby>しく<ruby>書<rt>か</rt></ruby>けるかな？</span>
@@ -178,11 +200,11 @@
           </button>
           <button class="top-menu-btn btn-challenge" onclick="goToChallengeMode()">
               <span><ruby>今<rt>いま</rt></ruby>までの<ruby>復習<rt>ふくしゅう</rt></ruby>・<ruby>見分<rt>みわ</rt></ruby>け</span>
-              <span id="topReviewInfo" style="margin-top: 25px; font-size: 1.2rem; font-weight: bold; writing-mode: horizontal-tb;"></span>
+              <span id="topReviewInfo" class="point-score" data-digits="1"></span>
           </button>
           <button class="top-menu-btn btn-yonkoma" onclick="location.href='yonkoma.html'">
               <span><ruby>四<rt>よん</rt></ruby>コマ<ruby>漫画<rt>まんが</rt></ruby>コレクション</span>
-              <span id="topYonkomaInfo" style="margin-top: 25px; font-size: 1.2rem; font-weight: bold; writing-mode: horizontal-tb;">0まい</span>
+              <span id="topYonkomaInfo" class="point-score" data-digits="1"><span class="point-number">0</span><span class="point-unit">まい</span></span>
           </button>
       </div>
   </div>
@@ -231,7 +253,7 @@
       </div>
       <div style="display: flex; flex-direction: row; gap: 15px; margin-right: 20px; align-items: center; flex-shrink: 0;">
           <div id="readProgress" class="progress" style="margin: 0;">0 / 0</div>
-          <div id="readScoreDisplay" style="margin: 0; color: #ed8936; font-size: 1.1rem; font-weight: bold; writing-mode: vertical-rl; text-orientation: upright;">0 pt</div>
+          <div id="readScoreDisplay" class="read-score" data-digits="1" style="margin: 0; color: #ed8936; font-weight: bold;"><span class="point-number">0</span><span class="point-unit">pt</span></div>
           <div id="readTimerDisplay" style="margin: 0; color: #e53e3e; font-size: 1.1rem; font-weight: bold; writing-mode: vertical-rl; text-orientation: upright;"></div>
       </div>
       
@@ -250,33 +272,6 @@
               <button onclick="prevReadingProblem()" style="padding: 15px 8px; font-size: 1rem; font-weight: bold; background: #e2e8f0; color: #4a5568; border-radius: 12px; border: none; cursor: pointer; writing-mode: vertical-rl;"><ruby>前<rt>まえ</rt></ruby>へ</button>
               <button onclick="nextReadingProblem()" style="padding: 15px 8px; font-size: 1rem; font-weight: bold; background: #48bb78; color: white; border-radius: 12px; border: none; cursor: pointer; writing-mode: vertical-rl;"><ruby>次<rt>つぎ</rt></ruby>へ</button>
           </div>
-      </div>
-  </div>
-
-  <div id="flashcardPage" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:#dcfce7; z-index:3000; flex-direction:column; align-items:center; justify-content:center; writing-mode:vertical-rl; text-orientation:upright;">
-      <div style="position: absolute; top: 20px; left: 20px;">
-          <button onclick="goToTopMode()" style="background: #718096; color: white; border: none; padding: 22px 15px; border-radius: 15px; font-size: 1.5rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;">トップへ<ruby>戻<rt>もど</rt></ruby>る</button>
-      </div>
-      <div style="position: absolute; top: 20px; right: 20px; display: flex; flex-direction: row; gap: 10px;">
-          <select id="fcGradeSelector" onchange="onFcGradeChange()" style="background: white; border: 2px solid #cbd5e0; border-radius: 10px; padding: 10px 8px; font-size: 1rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;"><option value="">学年（がくねん）...</option></select>
-          <select id="fcUnitSelector" onchange="onFcUnitChange()" style="background: white; border: 2px solid #cbd5e0; border-radius: 10px; padding: 10px 8px; font-size: 1rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;"><option value="">単元（たんげん）...</option></select>
-          <select id="fcRangeSelector" onchange="onFcRangeChange()" style="background: white; border: 2px solid #cbd5e0; border-radius: 10px; padding: 10px 8px; font-size: 1rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;"><option value="up-to">まで</option><option value="only" selected>だけ</option></select>
-      </div>
-      <div style="margin-right: 40px; margin-left: 20px;">
-          <h1 style="display: inline-block; font-size: 2rem; font-weight: bold; color: #2d3748; margin: 0; vertical-align: middle;">フラッシュカード</h1>
-          <button id="fcModeBtn" onclick="toggleFcMode()" style="display: inline-block; vertical-align: middle; margin-left: 20px; margin-top: 0; background: white; color: #e53e3e; border: 2px solid #e53e3e; border-radius: 10px; padding: 10px 8px; font-size: 1.2rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;"><ruby>読<rt>よ</rt></ruby>み</button>
-          <button id="fcAutoBtn" onclick="toggleFcAuto()" style="display: inline-block; vertical-align: middle; margin-left: 20px; margin-top: 0; background: white; color: #38a169; border: 2px solid #38a169; border-radius: 10px; padding: 10px 8px; font-size: 1.2rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;"><ruby>自動<rt>じどう</rt></ruby>：<ruby>切<rt>き</rt></ruby>る</button>
-      </div>
-      <div id="fcProgress" style="font-size: 1.2rem; color: #4a5568; font-weight: bold; margin-right: 20px;">0 / 0</div>
-      <div class="fc-card-container">
-          <div id="fcCardInner" class="fc-card-inner">
-              <div id="fcFrontText" style="font-size: 3rem; font-family: var(--kyokasho-font); width: 100%; display: flex; justify-content: center;"></div>
-          </div>
-      </div>
-      <div style="color: #6b7280; font-size: 1rem; margin-right: 20px; margin-left: 20px;">「<ruby>次<rt>つぎ</rt></ruby>へ」かキーボードのキーを<ruby>押<rt>お</rt></ruby>して<ruby>答<rt>こた</rt></ruby>えを<ruby>確認<rt>かくにん</rt></ruby></div>
-      <div style="display: flex; flex-direction: row; gap: 40px; margin-right: 20px; margin-left: 20px;">
-          <button class="btn-blue" style="writing-mode: vertical-rl; padding: 20px 10px; font-size: 1.2rem;" onclick="prevFlashcard()"><ruby>前<rt>まえ</rt></ruby>へ</button>
-          <button class="btn-blue" style="writing-mode: vertical-rl; padding: 20px 10px; font-size: 1.2rem; background: #48bb78;" onclick="nextFlashcard()"><ruby>次<rt>つぎ</rt></ruby>へ</button>
       </div>
   </div>
 
@@ -304,19 +299,19 @@
       </div>
       <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; flex-grow: 1; width: 100%; padding-bottom: 20px;">
           <h1 style="font-size: 2.5rem; color: #b83280; margin-top: 0; margin-bottom: 10px; font-weight: bold; text-align: center; line-height: 1.3;">ミニゲームをえらぼう！</h1>
-          <div id="minigameRemainingPlays" style="font-size: 1.5rem; color: #e53e3e; font-weight: bold; margin-bottom: 30px; text-align: center;"></div>
+          <div id="minigameRemainingPlays" class="numeric-wrap" style="font-size: clamp(1.05rem, 4.5vw, 1.5rem); line-height: 1.5; color: #e53e3e; font-weight: bold; margin-bottom: 30px; text-align: center;"></div>
           <div style="display: flex; flex-direction: column; gap: 30px; width: 100%; max-width: 600px;">
               <div style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
                   <button onclick="startMinigame('bushu')" style="width: 100%; padding: 20px 15px; font-size: 1.6rem; border-radius: 20px; background: white; color: #3182ce; border: 5px solid #3182ce; cursor: pointer; font-weight: bold; box-shadow: 0 8px 15px rgba(0,0,0,0.1);"><ruby>部首<rt>ぶしゅ</rt></ruby>の<ruby>名前<rt>なまえ</rt></ruby><ruby>当<rt>あ</rt></ruby>てゲーム</button>
-                  <div id="bestScoreBushu" style="font-size: 1.1rem; color: #4a5568; font-weight: bold; text-align: center;"></div>
+                  <div id="bestScoreBushu" class="numeric-wrap" style="font-size: 1.1rem; color: #4a5568; font-weight: bold; text-align: center;"></div>
               </div>
               <div style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
                   <button onclick="startMinigame('naritachi')" style="width: 100%; padding: 20px 15px; font-size: 1.6rem; border-radius: 20px; background: white; color: #38a169; border: 5px solid #38a169; cursor: pointer; font-weight: bold; box-shadow: 0 8px 15px rgba(0,0,0,0.1);"><ruby>漢字<rt>かんじ</rt></ruby>の<ruby>成<rt>な</rt></ruby>り<ruby>立<rt>た</rt></ruby>ち<ruby>当<rt>あ</rt></ruby>てゲーム</button>
-                  <div id="bestScoreNaritachi" style="font-size: 1.1rem; color: #4a5568; font-weight: bold; text-align: center;"></div>
+                  <div id="bestScoreNaritachi" class="numeric-wrap" style="font-size: 1.1rem; color: #4a5568; font-weight: bold; text-align: center;"></div>
               </div>
               <div style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
                   <button onclick="startMinigame('keisan')" style="width: 100%; padding: 20px 15px; font-size: 1.6rem; border-radius: 20px; background: white; color: #dd6b20; border: 5px solid #dd6b20; cursor: pointer; font-weight: bold; box-shadow: 0 8px 15px rgba(0,0,0,0.1);"><ruby>漢字<rt>かんじ</rt></ruby><ruby>計算<rt>けいさん</rt></ruby>ゲーム</button>
-                  <div id="bestScoreKeisan" style="font-size: 1.1rem; color: #4a5568; font-weight: bold; text-align: center;"></div>
+                  <div id="bestScoreKeisan" class="numeric-wrap" style="font-size: 1.1rem; color: #4a5568; font-weight: bold; text-align: center;"></div>
               </div>
               <div id="mgKotowazaContainer" style="display: flex; flex-direction: column; gap: 30px; width: 100%;"></div>
           </div>
@@ -348,7 +343,7 @@
 
   <div id="kanjiDetailModal" class="dialog-overlay" onclick="if(event.target === this) closeKanjiDetailModal()">
       <div class="dialog-content" style="max-height: 95vh; overflow-y: auto;">
-          <h2 id="kdKanjiTitle" style="font-size: 4rem; margin: 10px 0; font-family: var(--kyokasho-font); line-height: 1;"></h2>
+          <h2 id="kdKanjiTitle" style="font-size: 4rem; margin: 10px 0; font-family: 'Klee One', serif; line-height: 1;"></h2>
           
           <div style="text-align: left; width: 100%; background: #f7fafc; padding: 10px 15px; border-radius: 10px; border: 1px solid #e2e8f0; margin-bottom: 15px; box-sizing: border-box;">
               <p style="margin: 5px 0;"><strong><ruby>音読<rt>おんよ</rt></ruby>み：</strong> <span id="kdOnReading"></span></p>
@@ -399,11 +394,6 @@
         let readProbs = [];
         let currentReadIndex = 0;
         let currentReadSolvedBefore = false;
-
-        let fcProbs = [];
-        let fcIdx = 0;
-        let fcState = 'question'; 
-        let fcMode = 'read'; 
 
         let kanjiPracticeRawData = [];
         let kanjiPracticeDataLoaded = false;
@@ -569,7 +559,26 @@
             return yonkomaOwned.length;
         }
         window.getPointBalance = function() { return readScore + kanjiPracticeScore - spentPoints - window.getMangaSpent(); }
-        window.formatBalance = function(balance) { return balance >= 0 ? `のこり${balance}pt` : `あと${-balance}pt`; }
+        // 大きな数字は「12,345」のように区切り、桁数に合わせて文字の大きさを変える
+        window.formatNumber = function(n) {
+            const v = Number(n);
+            return (Number.isFinite(v) ? Math.trunc(v) : 0).toLocaleString('ja-JP');
+        };
+        window.numberDigitCount = function(n) {
+            const v = Math.abs(Math.trunc(Number(n) || 0));
+            return Math.min(9, String(v).length);
+        };
+        window.pointScoreHtml = function(value, unit, prefixHtml) {
+            return (prefixHtml ? `<span class="point-prefix">${prefixHtml}</span>` : '') +
+                `<span class="point-number">${window.formatNumber(value)}</span>` +
+                (unit ? `<span class="point-unit">${unit}</span>` : '');
+        };
+        window.setPointScore = function(el, value, unit, prefixHtml) {
+            if (!el) return;
+            el.dataset.digits = String(window.numberDigitCount(value));
+            el.innerHTML = window.pointScoreHtml(value, unit, prefixHtml);
+        };
+        window.formatBalance = function(balance) { return balance >= 0 ? `のこり${window.formatNumber(balance)}pt` : `あと${window.formatNumber(-balance)}pt`; }
 
         window.saveRewardedReadBlanks = function() {
             try { localStorage.setItem("kanjiReadRewardedBlanks", JSON.stringify(Array.from(rewardedReadBlanks))); } catch(e) {}
@@ -599,7 +608,8 @@
         window.saveResumeSettings = function(mode, values) {
             try {
                 const data = window.loadResumeSettings();
-                data[mode] = values;
+                // 見分けクイズで「最近取り組んだ学年」を優先できるよう、保存時刻も同じ記録に入れる
+                data[mode] = Object.assign({}, values || {}, { updatedAt: Date.now() });
                 localStorage.setItem("kanjiResumeSettings", JSON.stringify(data));
             } catch(e) {}
         };
@@ -631,16 +641,6 @@
         window.ensureProblemsLoaded = async function() {
             if (allProblems.length === 0) await window.fetchProblems();
         };
-        window.rememberFlashcard = function() {
-            window.rememberSelection('flashcard', 'fcGradeSelector', 'fcUnitSelector', 'fcRangeSelector',
-                { fcMode: fcMode, fcAutoSec: fcAutoSec, fcIdx: fcIdx });
-        };
-        window.applyFcSettingLabels = function() {
-            document.getElementById('fcModeBtn').innerHTML = fcMode === 'read' ? '<ruby>読<rt>よ</rt></ruby>み' : '<ruby>書<rt>か</rt></ruby>き';
-            document.getElementById('fcAutoBtn').textContent =
-                fcAutoSec === 0 ? '<ruby>自動<rt>じどう</rt></ruby>：<ruby>切<rt>き</rt></ruby>る' : fcAutoSec === 1.5 ? '自動：はやい' : fcAutoSec === 3 ? '自動：ふつう' : '自動：ゆっくり';
-        };
-
         window.saveProgressToStorage = function() {
             try {
                 let stored = {};
@@ -703,14 +703,9 @@
         }
 
         window.updateScoreDisplay = function() {
-            const topReadScoreEl = document.getElementById('topReadScore');
-            if (topReadScoreEl) topReadScoreEl.textContent = `${readScore} pt`;
-            
-            const kpScoreEl = document.getElementById('topKanjiPracticeScore');
-            if (kpScoreEl) kpScoreEl.textContent = `${kanjiPracticeScore} pt`;
-            
-            const readEl = document.getElementById('readScoreDisplay');
-            if (readEl) readEl.textContent = `${readScore} pt`;
+            window.setPointScore(document.getElementById('topReadScore'), readScore, 'pt');
+            window.setPointScore(document.getElementById('topKanjiPracticeScore'), kanjiPracticeScore, 'pt');
+            window.setPointScore(document.getElementById('readScoreDisplay'), readScore, 'pt');
 
             const balance = window.getPointBalance();
             const plays = Math.floor(balance / 30);
@@ -720,23 +715,23 @@
                     btn.disabled = false;
                     btn.style.opacity = '1';
                     btn.style.cursor = 'pointer';
-                    btn.innerHTML = `<span>ミニゲーム</span><span style="margin-top: 25px; font-size: 1.2rem; font-weight: bold; writing-mode: horizontal-tb;">あと${plays}<ruby>回<rt>かい</rt></ruby></span>`;
+                    btn.innerHTML = `<span>ミニゲーム</span><span class="point-score" data-digits="${window.numberDigitCount(plays)}">${window.pointScoreHtml(plays, '<ruby>回<rt>かい</rt></ruby>', 'あと')}</span>`;
                 } else {
                     const remaining = 30 - balance;
                     btn.disabled = true;
                     btn.style.opacity = '0.6';
                     btn.style.cursor = 'not-allowed';
-                    btn.innerHTML = `<span>ミニゲーム 🔒</span><span style="font-size:0.8rem;writing-mode:horizontal-tb;">あと${remaining}pt</span>`;
+                    btn.innerHTML = `<span>ミニゲーム 🔒</span><span class="point-score" data-digits="${window.numberDigitCount(remaining)}">${window.pointScoreHtml(remaining, 'pt', 'あと')}</span>`;
                 }
             }
             const summaryEl = document.getElementById('topPointSummary');
             if (summaryEl) {
-                const num = n => `<span style="writing-mode: horizontal-tb;">${n}</span>`;
+                const num = n => `<span class="summary-number" data-digits="${window.numberDigitCount(n)}">${window.formatNumber(n)}</span>`;
                 const balText = balance >= 0 ? `のこり${num(balance)}pt` : `あと${num(-balance)}pt`;
-                summaryEl.innerHTML = `かせいだ${num(readScore + kanjiPracticeScore)}pt<span style="display:inline-block; height:1.2em;"></span>${balText}`;
+                // 大きな数字でも縦に長くなりすぎないよう、かせいだ分とのこりを2列に分ける
+                summaryEl.innerHTML = `かせいだ${num(readScore + kanjiPracticeScore)}pt<br>${balText}`;
             }
-            const yonkomaInfoEl = document.getElementById('topYonkomaInfo');
-            if (yonkomaInfoEl) yonkomaInfoEl.textContent = `${window.getYonkomaOwnedCount()}まい`;
+            window.setPointScore(document.getElementById('topYonkomaInfo'), window.getYonkomaOwnedCount(), 'まい');
 
             window.saveProgressToStorage();
         }
@@ -787,7 +782,7 @@
             if (typeof readTimerInterval !== 'undefined' && readTimerInterval) clearInterval(readTimerInterval);
             if (typeof readFinishTimeout !== 'undefined' && readFinishTimeout) { clearTimeout(readFinishTimeout); readFinishTimeout = null; }
             document.getElementById('topPage').style.display = 'flex';
-            document.querySelectorAll('.container, #flashcardPage, #minigameMenuPage, #minigamePlayPage, #printPage').forEach(el => el.style.display = 'none');
+            document.querySelectorAll('.container, #minigameMenuPage, #minigamePlayPage, #printPage').forEach(el => el.style.display = 'none');
             document.getElementById('backToTopBtnMain').style.display = 'none';
             if (window.updateTopTrivia) window.updateTopTrivia();
         }
@@ -825,7 +820,7 @@
 
         window.updateSelectors = function() {
             const grades = [...new Set(allProblems.map(p => p.grade).filter(v => v))].sort((a,b) => unitOrder.indexOf(a) - unitOrder.indexOf(b));
-            ['gradeSelector', 'readGradeSelector', 'fcGradeSelector', 'printGradeSelector', 'kanjiPracticeSelector'].forEach(id => {
+            ['gradeSelector', 'readGradeSelector', 'printGradeSelector', 'kanjiPracticeSelector'].forEach(id => {
                 // 漢字練習の学年リストは漢字シートから作るので、読込済みなら上書きしない
                 if (id === 'kanjiPracticeSelector' && kanjiPracticeDataLoaded) return;
                 const el = document.getElementById(id);
@@ -844,12 +839,12 @@
             const prevUnit = document.getElementById('unitSelector')?.value || '';
             const sameGrade = (val === lastSyncedGrade);
             lastSyncedGrade = val;
-            ['gradeSelector', 'readGradeSelector', 'fcGradeSelector', 'printGradeSelector', 'kanjiPracticeSelector'].forEach(id => {
+            ['gradeSelector', 'readGradeSelector', 'printGradeSelector', 'kanjiPracticeSelector'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.value = val;
             });
             const units = [...new Set(allProblems.filter(p => p.grade === val).map(p => p.unit))];
-            ['unitSelector', 'readUnitSelector', 'fcUnitSelector', 'printUnitSelector'].forEach(id => {
+            ['unitSelector', 'readUnitSelector', 'printUnitSelector'].forEach(id => {
                 const sel = document.getElementById(id);
                 if (sel) {
                     sel.innerHTML = '<option value="">単元（たんげん）...</option><option value="all">すべて</option>';
@@ -864,14 +859,14 @@
         };
 
         window.syncUnit = function(val) {
-            ['unitSelector', 'readUnitSelector', 'fcUnitSelector', 'printUnitSelector'].forEach(id => {
+            ['unitSelector', 'readUnitSelector', 'printUnitSelector'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.value = val;
             });
         };
 
         window.syncRange = function(val) {
-            ['rangeSelector', 'readRangeSelector', 'fcRangeSelector', 'printRangeSelector'].forEach(id => {
+            ['rangeSelector', 'readRangeSelector', 'printRangeSelector'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.value = val;
             });
@@ -1843,7 +1838,7 @@ function kkCreatePanel(container,kanji,hooks){
                         }
                     }
                 } else {
-                    item.el.innerHTML = `<span style="font-size: ${size * 0.6}px; color: #3182ce; font-family: var(--kyokasho-font);">${item.char}</span>`;
+                    item.el.innerHTML = `<span style="font-size: ${size * 0.6}px; color: #3182ce; font-family: 'Klee One', serif;">${item.char}</span>`;
                 }
             }
             // 漢字の枠を押したら、その漢字の書き順をすぐ表示
@@ -1868,7 +1863,7 @@ function kkCreatePanel(container,kanji,hooks){
                         });
                     }
                 } else {
-                    item.el.innerHTML = `<span style="font-size: ${size * 0.6}px; color: #3182ce; font-family: var(--kyokasho-font);">${item.char}</span>`;
+                    item.el.innerHTML = `<span style="font-size: ${size * 0.6}px; color: #3182ce; font-family: 'Klee One', serif;">${item.char}</span>`;
                 }
                 item.el.style.background = '#ebf8ff';
                 item.el.style.borderColor = '#63b3ed';
@@ -2255,165 +2250,12 @@ function kkCreatePanel(container,kanji,hooks){
             }
         };
 
-        window.goToFlashcardMode = async () => {
-            window.goToTopMode();
-            document.getElementById('topPage').style.display = 'none';
-            document.getElementById('flashcardPage').style.display = 'flex';
-            document.getElementById('backToTopBtnMain').style.display = 'block';
-            await window.ensureProblemsLoaded();
-            const rec = window.restoreSelection('flashcard', 'fcRangeSelector');
-            if (rec) {
-                fcMode = (rec.fcMode === 'write') ? 'write' : 'read';
-                fcAutoSec = [0, 1.5, 3, 5].includes(rec.fcAutoSec) ? rec.fcAutoSec : 0;
-            } else {
-                fcMode = 'read';
-                fcAutoSec = 0;
-            }
-            window.applyFcSettingLabels();
-            window.filterFlashcards(rec && Number.isInteger(rec.fcIdx) ? rec.fcIdx : 0);
-            window.restartFcAuto();
-        };
-
-        window.onFcGradeChange = () => {
-            window.syncGrade(document.getElementById('fcGradeSelector').value);
-            window.filterFlashcards();
-            window.rememberFlashcard();
-        };
-
-        window.onFcUnitChange = () => {
-            window.syncUnit(document.getElementById('fcUnitSelector').value);
-            window.filterFlashcards();
-            window.rememberFlashcard();
-        };
-        window.onFcRangeChange = () => {
-            window.syncRange(document.getElementById('fcRangeSelector').value);
-            window.filterFlashcards();
-            window.rememberFlashcard();
-        };
-
-        window.filterFlashcards = (startIdx) => {
-            const grade = document.getElementById('fcGradeSelector').value;
-            const unit = document.getElementById('fcUnitSelector').value;
-            if (!grade || !unit) { fcProbs = []; fcIdx = 0; fcState = 'question'; window.showFc(); return; }
-            fcProbs = allProblems.filter(p => p.grade === grade && (unit === 'all' || p.unit === unit));
-            fcIdx = (Number.isInteger(startIdx) && startIdx > 0 && startIdx < fcProbs.length) ? startIdx : 0;
-            fcState = 'question';
-            window.showFc();
-        };
-
-        let fcAutoSec = 0;
-        let fcAutoTimer = null;
-        window.restartFcAuto = () => {
-            if (fcAutoTimer) { clearInterval(fcAutoTimer); fcAutoTimer = null; }
-            if (fcAutoSec > 0) {
-                fcAutoTimer = setInterval(() => {
-                    if (document.getElementById('flashcardPage').style.display !== 'flex') {
-                        clearInterval(fcAutoTimer); fcAutoTimer = null; return;
-                    }
-                    window.nextFlashcard();
-                }, fcAutoSec * 1000);
-            }
-        };
-        window.toggleFcAuto = () => {
-            // 切 → はやい(1.5秒) → ふつう(3秒) → ゆっくり(5秒) → 切
-            fcAutoSec = (fcAutoSec === 0) ? 1.5 : (fcAutoSec === 1.5) ? 3 : (fcAutoSec === 3) ? 5 : 0;
-            const label = fcAutoSec === 0 ? '<ruby>自動<rt>じどう</rt></ruby>：<ruby>切<rt>き</rt></ruby>る' : fcAutoSec === 1.5 ? '自動：はやい' : fcAutoSec === 3 ? '自動：ふつう' : '自動：ゆっくり';
-            document.getElementById('fcAutoBtn').textContent = label;
-            window.restartFcAuto();
-            window.rememberFlashcard();
-        };
-
-        window.toggleFcMode = () => {
-            fcMode = fcMode === 'read' ? 'write' : 'read';
-            document.getElementById('fcModeBtn').innerHTML = fcMode === 'read' ? '<ruby>読<rt>よ</rt></ruby>み' : '<ruby>書<rt>か</rt></ruby>き';
-            window.showFc();
-            window.rememberFlashcard();
-        };
-
-        window.showFc = () => {
-            if(fcProbs.length === 0) { document.getElementById('fcFrontText').textContent = "問題がありません"; document.getElementById('fcProgress').textContent = '0 / 0'; return; }
-            const p = fcProbs[fcIdx];
-            document.getElementById('fcProgress').textContent = `${fcIdx + 1} / ${fcProbs.length}`;
-            
-            let questionHtml = "";
-            let answers = [];
-
-            p.sentence.split(/(\{.+?\|.+?\})/).forEach(part => {
-                if (part.startsWith('{')) {
-                    const [k, r] = part.slice(1, -1).split('|');
-                    if (fcMode === 'read') {
-                        questionHtml += `<span style="color:#e53e3e;text-decoration:underline;text-decoration-thickness:2px;">${k}</span>`;
-                        answers.push(r);
-                    } else {
-                        questionHtml += `<span style="color:#e53e3e;text-decoration:underline;text-decoration-thickness:2px;">${r}</span>`;
-                        answers.push(k);
-                    }
-                } else {
-                    questionHtml += part;
-                }
-            });
-
-            const fontStyle = "font-family: var(--kyokasho-font);";
-
-            const answerHtml = answers.join('　');
-            document.getElementById('fcFrontText').innerHTML = `
-                <div style="display: flex; flex-direction: column; gap: 60px; align-items: center; justify-content: center; width: 100%; ${fontStyle}">
-                    <div style="font-size: 3rem; color: #e53e3e; font-weight: bold; white-space: nowrap; width: 4.5rem; text-align: center; visibility: ${fcState === 'answer' ? 'visible' : 'hidden'};">${answerHtml}</div>
-                    <div style="font-size: 3rem; color: #4a5568; white-space: nowrap;">${questionHtml}</div>
-                </div>
-            `;
-        };
-
-        window.nextFlashcard = () => {
-            if (fcProbs.length === 0) return;
-            if (fcAutoSec > 0 && fcAutoTimer) window.restartFcAuto();
-            if(fcState === 'question') {
-                fcState = 'answer';
-                window.showFc();
-            } else {
-                fcIdx++;
-                if (fcIdx >= fcProbs.length) {
-                    window.goToNextUnitFc();
-                } else {
-                    fcState = 'question';
-                    window.showFc();
-                }
-            }
-            window.rememberFlashcard();
-        };
-        window.prevFlashcard = () => {
-            if (fcProbs.length === 0) return;
-            if(fcState === 'answer') { fcState = 'question'; window.showFc(); }
-            else { fcIdx = (fcIdx - 1 + fcProbs.length) % fcProbs.length; fcState = 'question'; window.showFc(); }
-            window.rememberFlashcard();
-        };
-        window.goToNextUnitFc = () => {
-            const grade = document.getElementById('fcGradeSelector').value;
-            const currentUnit = document.getElementById('fcUnitSelector').value;
-            if (currentUnit === 'all') {
-                fcIdx = 0;
-                fcState = 'question';
-                window.showFc();
-                return;
-            }
-            const units = [...new Set(allProblems.filter(p => p.grade === grade).map(p => p.unit))];
-            const currentIndex = units.indexOf(currentUnit);
-            if (currentIndex > -1 && currentIndex < units.length - 1) {
-                document.getElementById('fcUnitSelector').value = units[currentIndex + 1];
-                window.onFcUnitChange();
-            } else {
-                fcIdx = 0;
-                fcState = 'question';
-                window.showFc();
-            }
-        };
-
         window.goToPrintMode = () => {
             window.goToTopMode();
             document.getElementById('topPage').style.display = 'none';
             document.getElementById('printPage').style.display = 'flex';
             
-            document.getElementById('printGradeSelector').value = document.getElementById('gradeSelector').value || document.getElementById('readGradeSelector').value || document.getElementById('fcGradeSelector').value;
+            document.getElementById('printGradeSelector').value = document.getElementById('gradeSelector').value || document.getElementById('readGradeSelector').value;
             window.onPrintGradeChange();
         };
         
@@ -2758,7 +2600,7 @@ function kkCreatePanel(container,kanji,hooks){
             const balance = window.getPointBalance();
             const plays = Math.floor(balance / 30);
             if (plays <= 0) { window.showToast("ポイントが足りません！"); return; }
-            document.getElementById('minigameRemainingPlays').textContent = `${window.formatBalance(balance)}（1回30pt・あと ${plays} 回あそべるよ！）`;
+            document.getElementById('minigameRemainingPlays').textContent = `${window.formatBalance(balance)}（1回30pt・あと ${window.formatNumber(plays)} 回あそべるよ！）`;
             window.goToTopMode();
             document.getElementById('topPage').style.display = 'none';
             document.getElementById('minigameMenuPage').style.display = 'flex';
@@ -2781,7 +2623,7 @@ function kkCreatePanel(container,kanji,hooks){
                             
                             const scoreDiv = document.createElement('div');
                             scoreDiv.id = `bestScoreKotowaza_${window.getHash(cat)}`;
-                            scoreDiv.style.cssText = 'font-size: 1.1rem; color: #4a5568; font-weight: bold; text-align: center;';
+                            scoreDiv.className = 'numeric-wrap'; scoreDiv.style.cssText = 'font-size: 1.1rem; color: #4a5568; font-weight: bold; text-align: center;';
                             
                             wrapper.appendChild(btn);
                             wrapper.appendChild(scoreDiv);
@@ -2978,20 +2820,6 @@ function kkCreatePanel(container,kanji,hooks){
 
 
         document.addEventListener('keydown', (e) => {
-            const fcPage = document.getElementById('flashcardPage');
-            if (fcPage && fcPage.style.display === 'flex') {
-                if (typeof fcAutoSec !== 'undefined' && fcAutoSec === 0) {
-                    // 自動が切のときは、キーボードのどのキーを押しても次へ
-                    e.preventDefault();
-                    window.nextFlashcard();
-                } else if (e.key === 'Enter' || e.key === 'ArrowDown') {
-                    e.preventDefault();
-                    window.nextFlashcard();
-                } else if (e.key === 'ArrowUp') {
-                    e.preventDefault();
-                    window.prevFlashcard();
-                }
-            }
             if (e.target && e.target.classList.contains('cell-input')) {
                 const input = e.target;
                 const row = parseInt(input.dataset.row);
@@ -3110,7 +2938,7 @@ function kkCreatePanel(container,kanji,hooks){
             ['山','やま','「山」は真ん中の縦画が上にはみ出るよ',[[46,8,9,22]],[]],
             ['天','てん','「天」は縦画が上にはみ出さないよ',[],[[50,6,50,24]]],
             ['夫','くふうの「ふ」','「夫」は縦画が上にはみ出るよ',[[46,4,9,20]],[]],
-            ['主','ぬし','「主」は上に点があるよ',[[42,2,18,20]],[]],
+            ['主','ぬし','「主」は上に点があるよ',[[40,0,34,21]],[]],
             ['玉','たま','「玉」は右下に点があるよ',[[58,50,30,24]],[]],
             ['太','ふとい','「太」は下に点があるよ',[[40,62,21,22]],[]],
             ['犬','いぬ','「犬」は右上に点があるよ',[[60,12,26,26]],[]],
@@ -3118,25 +2946,25 @@ function kkCreatePanel(container,kanji,hooks){
             ['目','め','「目」は中に横画が2本あるよ',[[29,35,42,8]],[]],
             ['白','しろい','「白」は上に短い画があるよ',[[20,5,37,20]],[]],
             ['千','せん','「千」は上に斜めの画があるよ',[[14,0,70,29]],[]],
-            ['矢','や','「矢」は上に斜めの画があるよ',[[8,0,84,31],[8,31,24,10]],[]],
-            ['小','ちいさい','「小」は左右に点があるよ',[[9,41,38,30],[53,41,43,30]],[]],
-            ['少','すくない','「少」は下に点があるよ',[[43,71,25,23]],[]],
-            ['氷','こおり','「氷」は左に点があるよ',[[5,25,29,32]],[]],
-            ['永','ながい','「永」は上に点があるよ',[[43,6,16,21]],[]],
-            ['衣','ころも','「衣」は上に点があるよ',[[43,6,16,21]],[]],
+            ['矢','や','「矢」は上に斜めの画があるよ',[[8,0,84,31],[8,28,32,18]],[]],
+            ['小','ちいさい','「小」は左右に点があるよ',[[6,36,42,38],[53,36,47,38]],[]],
+            ['少','すくない','「少」は下に点があるよ',[[40,68,30,26]],[]],
+            ['氷','こおり','「氷」は左に点があるよ',[[2,18,40,38]],[]],
+            ['永','ながい','「永」は上に点があるよ',[[40,0,40,24]],[]],
+            ['衣','ころも','「衣」は上に点があるよ',[[40,0,28,24]],[]],
             ['冬','ふゆ','「冬」は下に点が2つあるよ',[[22,71,56,17]],[]],
             ['寒','さむい','「寒」は下に点が2つあるよ',[[12,68,76,28]],[]],
-            ['昼','ひる','「昼」は下に点があるよ',[[60,63,26,24]],[]],
+            ['昼','ひる','「昼」は下に点があるよ',[[58,60,36,27]],[]],
             ['専','せんもんの「せん」','「専」は下に点があるよ',[[68,56,20,17]],[]],
-            ['住','すむ','「住」の右側「主」には点があるよ',[[58,6,30,23]],[]],
-            ['注','そそぐ','「注」の右側「主」には点があるよ',[[56,6,30,23]],[]],
+            ['住','すむ','「住」の右側「主」には点があるよ',[[56,0,38,25]],[]],
+            ['注','そそぐ','「注」の右側「主」には点があるよ',[[54,0,40,25]],[]],
             ['柱','はしら','「柱」の右側「主」には点があるよ',[[48,0,52,29]],[]],
-            ['泳','およぐ','「泳」の右側「永」には点があるよ',[[55,0,40,32]],[]],
+            ['泳','およぐ','「泳」の右側「永」には点があるよ',[[53,0,47,30]],[]],
             ['人','ひと','「人」に横画はないよ',[],[[29,58,71,58]]],
             ['大','おおきい','「大」は横画があるよ',[[15,44,70,14]],[]],
             ['十','じゅう','「十」に点はないよ',[],[[63,30,72,41]]],
             ['田','た','「田」は真ん中に縦画があるよ',[[46,23,9,54]],[]],
-            ['正','ただしい','「正」は下に横画があるよ',[[15,73,29,19],[56,73,29,19]],[]],
+            ['正','ただしい','「正」は下に横画があるよ',[[15,76,36,24],[49,76,36,24]],[]],
             ['下','した','「下」は点があるよ',[[51,49,30,30]],[]],
             ['王','おうさま','「王」に点はないよ',[],[[68,60,77,70]]],
             ['口','くち','「口」の中に横画はないよ',[],[[31,50,69,50]]],
@@ -3234,7 +3062,7 @@ function kkCreatePanel(container,kanji,hooks){
             '令':'れい','品':'しな','晶':'しょう','由':'ゆう','申':'もう','有':'あ','陽':'よう','場':'ば',
             '旅':'たび','族':'ぞく','両':'りょう','雨':'あめ','緑':'みどり','録':'ろく','礼':'れい','札':'ふだ',
             '食へん':'しょくへん','魚へん':'さかなへん','馬へん':'うまへん','車へん':'くるまへん','米へん':'こめへん','虫へん':'むしへん',
-            '感じ':'かんじ','付けた':'つけた','付き方':'つきかた','右側':'みぎがわ','部分':'ぶぶん','お金':'おかね',
+            '感じ':'かんじ','取り組んでいる':'とりくんでいる','年生':'ねんせい','多め':'おおめ','足りない':'たりない','付けた':'つけた','付き方':'つきかた','右側':'みぎがわ','部分':'ぶぶん','お金':'おかね',
             '言':'い','流':'なが','集':'あつ','通':'とお','物':'もの','布':'ぬの','魚':'さかな','馬':'うま',
             '車':'くるま','回':'まわ','心':'こころ','竹':'たけ','間':'ま','金':'かね','米':'こめ','服':'ふく',
             '頁':'おおがい','表':'あらわ','一':'いち','二':'に','三':'さん','付':'つ','儿':'ひとあし','出':'で',
@@ -3349,7 +3177,11 @@ function kkCreatePanel(container,kanji,hooks){
         window.seedReviewFromRecords = function() { /* 対象を絞ったため、既存記録からの自動追加はしない */ };
         window.updateReviewBadge = function() {
             const el = document.getElementById('topReviewInfo');
-            if (el) { const n = window.reviewKanjiList().length; el.innerHTML = n ? '<ruby>復習<rt>ふくしゅう</rt></ruby>' + n + '<ruby>字<rt>じ</rt></ruby>' : ''; }
+            if (el) {
+                const n = window.reviewKanjiList().length;
+                if (n) window.setPointScore(el, n, '<ruby>字<rt>じ</rt></ruby>', '<ruby>復習<rt>ふくしゅう</rt></ruby>');
+                else { el.dataset.digits = '1'; el.innerHTML = ''; }
+            }
         };
         window.kanjiExampleMap = function() {
             const map = {};
@@ -3490,6 +3322,110 @@ function kkCreatePanel(container,kanji,hooks){
                 msg.innerHTML = `${window.addUiFurigana('大丈夫、正しいのは')}「${q.kanji}」だよ。${window.addUiFurigana('もう一度おぼえて、また挑戦しよう。')} <button class="ch-next-btn" onclick="reviewSession.idx++;window.renderReviewQuestion()">つぎへ</button>`;
             }
         };
+        // 見分けクイズの出題優先:
+        // 正しく読めるかな？／正しく書けるかな？／漢字練習の前回の操作記録から、
+        // 最近取り組んだ学年を先にし、その学年の漢字の問題を多めに出す。
+        // 学年が分からない／その学年の問題が足りない時は、他の学年も混ぜて必ず5問にする。
+        window.normalizeGradeLabel = function(grade) {
+            const m = String(grade || '').match(/[1-6１-６]/);
+            if (!m) return '';
+            const n = '１２３４５６'['123456１２３４５６'.indexOf(m[0]) % 6];
+            return n + '年生';
+        };
+        window.similarPreferredGrades = function() {
+            const rec = window.loadResumeSettings();
+            const modeOrder = ['reading', 'writing', 'kanjiPractice'];
+            const entries = modeOrder.map((mode, i) => {
+                const r = rec[mode];
+                if (!r || typeof r !== 'object') return null;
+                const grade = window.normalizeGradeLabel(r.grade);
+                if (!grade) return null;
+                return { grade, order: i, updatedAt: Number.isFinite(r.updatedAt) ? r.updatedAt : 0 };
+            }).filter(Boolean);
+            // 保存時刻がある記録は新しい順。時刻の無い古い記録だけの時は、読む・書く・漢字練習の順に見る。
+            entries.sort((a, b) => (b.updatedAt - a.updatedAt) || (a.order - b.order));
+            const grades = [];
+            entries.forEach(e => { if (!grades.includes(e.grade)) grades.push(e.grade); });
+            if (grades.length) return grades;
+            // 記録が無い時は、今選ばれている学年があればそれを使う
+            ['readGradeSelector', 'gradeSelector', 'kanjiPracticeSelector'].forEach(id => {
+                const el = document.getElementById(id);
+                const grade = window.normalizeGradeLabel(el ? el.value : '');
+                if (grade && !grades.includes(grade)) grades.push(grade);
+            });
+            return grades;
+        };
+        window.kanjiGradeMap = function() {
+            const map = {};
+            const put = (kanji, grade) => {
+                if (!kanji || !grade || !/^[一-龠々]$/.test(kanji)) return;
+                const cur = map[kanji];
+                if (!cur || '１２３４５６'.indexOf(grade[0]) < '１２３４５６'.indexOf(cur[0])) map[kanji] = grade;
+            };
+            try {
+                // 漢字練習の学年登録をまず使う
+                kanjiPracticeRawData.slice(1).forEach(r => {
+                    const grade = window.normalizeGradeLabel(r[0]);
+                    [r[1], r[23]].forEach(v => {
+                        const k = String(v || '').trim();
+                        if (k.length === 1) put(k, grade);
+                    });
+                });
+                // 登録に無い字は、問題データで最初に出る学年で補う
+                allProblems.forEach(p => {
+                    const grade = window.normalizeGradeLabel(p.grade);
+                    const ms = String(p.sentence || '').matchAll(/\{(.+?)\|.+?\}/g);
+                    for (const m of ms) for (const ch of m[1]) if (!map[ch]) put(ch, grade);
+                });
+            } catch(e) {}
+            return map;
+        };
+        window.pickSimilarQuestions = function() {
+            const shuffle = arr => [...arr].sort(() => Math.random() - 0.5);
+            const preferred = window.similarPreferredGrades();
+            const gradeMap = window.kanjiGradeMap();
+            const rankOf = kanji => {
+                const idx = preferred.indexOf(gradeMap[kanji] || '');
+                return idx >= 0 ? idx : 999;
+            };
+            const pairPool = [];
+            SIMILAR_PAIRS.forEach((p, pairIndex) => {
+                [0, 1].forEach(side => pairPool.push({
+                    type: 'pair', pair: p, pairIndex, answerId: p[side], answer: p[side],
+                    text: p[2 + side], point: p[4], answered: false, gradeRank: rankOf(p[side])
+                }));
+            });
+            const glyphPool = WRONG_GLYPH_QUESTIONS.map(w => ({
+                type: 'glyph', kanji: w[0], word: w[1], point: w[2], mask: w[3], add: w[4],
+                answerId: 'correct', answer: w[0], answered: false, gradeRank: rankOf(w[0])
+            }));
+            const pick = (pool, count, preferredCount, keyOf) => {
+                const shuffled = shuffle(pool);
+                const chosen = [];
+                const used = new Set();
+                const take = (filter, limit) => {
+                    for (const q of shuffled) {
+                        if (chosen.length >= limit) break;
+                        const key = keyOf(q);
+                        if (used.has(key) || !filter(q)) continue;
+                        used.add(key);
+                        chosen.push(q);
+                    }
+                };
+                if (preferred.length && preferredCount > 0) {
+                    // まず最近取り組んだ学年で多めの分を出し、足りない時だけ他の取り組んでいる学年で補う
+                    take(q => q.gradeRank === 0, preferredCount);
+                    take(q => q.gradeRank < 999, preferredCount);
+                }
+                take(() => true, count);
+                return chosen;
+            };
+            // 似た漢字3問のうち2問、まちがいの字2問のうち2問を、取り組んでいる学年から優先する。
+            // その学年の問題が足りなければ、足りない分は他の学年から補う。
+            const pairQs = pick(pairPool, 3, preferred.length ? 2 : 0, q => 'pair' + q.pairIndex);
+            const glyphQs = pick(glyphPool, 2, preferred.length ? 2 : 0, q => 'glyph' + q.kanji);
+            return { preferredGrades: preferred, questions: shuffle([...pairQs, ...glyphQs]) };
+        };
         window.similarQuestionTotal = function() { return SIMILAR_PAIRS.length * 2 + WRONG_GLYPH_QUESTIONS.length; };
         window.wrongGlyphSvg = function(q, isWrong) {
             const id = 'wgMask' + (++wrongGlyphSeq);
@@ -3500,20 +3436,16 @@ function kkCreatePanel(container,kanji,hooks){
         window.renderSimilarPane = function() {
             const pane = document.getElementById('challengePane-similar');
             if (similarSession && similarSession.idx < similarSession.questions.length) { window.renderSimilarQuestion(); return; }
-            pane.innerHTML = `<div class="ch-lead">${window.addUiFurigana('形が似ている漢字と、まちがいの字、見分けられるかな？ 全' + window.similarQuestionTotal() + '問あるよ。まちがえても大丈夫！')}</div>
+            const preferred = window.similarPreferredGrades();
+            const gradeText = preferred.length
+                ? '<br>' + window.addUiFurigana('いま取り組んでいる' + preferred[0] + 'の漢字を多めに出すよ。足りないときは、ほかの学年の漢字も出すね。')
+                : '';
+            pane.innerHTML = `<div class="ch-lead">${window.addUiFurigana('形が似ている漢字と、まちがいの字、見分けられるかな？ 全' + window.similarQuestionTotal() + '問あるよ。まちがえても大丈夫！')}${gradeText}</div>
                 <button class="ch-main-btn" onclick="window.startSimilar()">${window.addUiFurigana('見分けクイズをはじめる（5問）')}</button>`;
         };
         window.startSimilar = function() {
-            const shuffle = arr => [...arr].sort(() => Math.random() - 0.5);
-            const pairQs = shuffle(SIMILAR_PAIRS).slice(0, 3).map(p => {
-                const side = Math.random() < 0.5 ? 0 : 1;
-                return { type: 'pair', pair: p, answerId: p[side], answer: p[side], text: p[2+side], point: p[4], answered: false };
-            });
-            const glyphQs = shuffle(WRONG_GLYPH_QUESTIONS).slice(0, 2).map(w => ({
-                type: 'glyph', kanji: w[0], word: w[1], point: w[2], mask: w[3], add: w[4],
-                answerId: 'correct', answer: w[0], answered: false
-            }));
-            similarSession = { idx: 0, correct: 0, questions: shuffle([...pairQs, ...glyphQs]) };
+            const picked = window.pickSimilarQuestions();
+            similarSession = { idx: 0, correct: 0, preferredGrades: picked.preferredGrades, questions: picked.questions };
             window.renderSimilarQuestion();
         };
         window.renderSimilarQuestion = function() {
