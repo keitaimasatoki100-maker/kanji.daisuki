@@ -3436,11 +3436,7 @@ function kkCreatePanel(container,kanji,hooks){
         window.renderSimilarPane = function() {
             const pane = document.getElementById('challengePane-similar');
             if (similarSession && similarSession.idx < similarSession.questions.length) { window.renderSimilarQuestion(); return; }
-            const preferred = window.similarPreferredGrades();
-            const gradeText = preferred.length
-                ? '<br>' + window.addUiFurigana('いま取り組んでいる' + preferred[0] + 'の漢字を多めに出すよ。足りないときは、ほかの学年の漢字も出すね。')
-                : '';
-            pane.innerHTML = `<div class="ch-lead">${window.addUiFurigana('形が似ている漢字と、まちがいの字、見分けられるかな？ 全' + window.similarQuestionTotal() + '問あるよ。まちがえても大丈夫！')}${gradeText}</div>
+            pane.innerHTML = `<div class="ch-lead">${window.addUiFurigana('形が似ている漢字と、まちがいの字、見分けられるかな？ 全' + window.similarQuestionTotal() + '問あるよ。まちがえても大丈夫！')}</div>
                 <button class="ch-main-btn" onclick="window.startSimilar()">${window.addUiFurigana('見分けクイズをはじめる（5問）')}</button>`;
         };
         window.startSimilar = function() {
