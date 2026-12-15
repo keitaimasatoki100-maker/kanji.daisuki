@@ -18,10 +18,12 @@
   .sub { font-size: clamp(14px, 3.6vw, 19px); font-weight: bold; margin-top: 6px; color: #7a5200; }
   .badges { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
   .badge { background: #fff; border: 3px solid #ffb300; border-radius: 999px;
-    padding: 5px 18px; font-weight: bold; font-size: 17px; }
+    padding: 5px 18px; font-weight: bold; font-size: 17px; max-width: 100%;
+    overflow-wrap: anywhere; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
   .gacha-area { text-align: center; margin: 18px 0 22px; }
   #gachaBtn {
     font: inherit; cursor: pointer; font-size: clamp(20px, 5vw, 27px); font-weight: bold;
+    max-width: 100%; overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
     color: #fff; background: linear-gradient(135deg, #ff8f00, #e65100);
     border: none; border-radius: 999px; padding: 16px 38px;
     box-shadow: 0 6px 0 #bf360c, 0 10px 18px rgba(0,0,0,.25);
@@ -204,6 +206,10 @@ function recordDailyGot() {
 }
 persistColl();
 
+function formatNumber(n) {
+  var v = Number(n);
+  return (isFinite(v) ? Math.trunc(v) : 0).toLocaleString('ja-JP');
+}
 function balance() {
   var m = loadMain();
   return (m.readScore || 0) + (m.kanjiPracticeScore || 0) - (m.spentPoints || 0) - coll.mangaSpent;
@@ -248,7 +254,7 @@ function render() {
   var bal = balance();
   document.getElementById('countBadge').textContent =
     '集めた漫画 ' + ownedCount + ' / ' + DATA.length + ' まい';
-  document.getElementById('pointBadge').textContent = (bal >= 0) ? ('のこり ' + bal + ' pt') : ('あと ' + (-bal) + ' pt');
+  document.getElementById('pointBadge').textContent = (bal >= 0) ? ('のこり ' + formatNumber(bal) + ' pt') : ('あと ' + formatNumber(-bal) + ' pt');
 
   var remainToday = remainingToday();
   if (ownedCount >= DATA.length) {
@@ -265,7 +271,7 @@ function render() {
     gachaNote.textContent = '今日あと' + remainToday + 'まいゲットできるよ。どの漢字が出るかは おたのしみ！（まだ持っていないものが出るよ）';
   } else {
     gachaBtn.disabled = true;
-    gachaBtn.textContent = 'あと ' + (COST - bal) + ' pt で 1まい もらえるよ';
+    gachaBtn.textContent = 'あと ' + formatNumber(COST - bal) + ' pt で 1まい もらえるよ';
     gachaNote.textContent = '今日あと' + remainToday + 'まいゲットできるよ。「漢字練習」や「正しく読めるかな？」でポイントをためよう！';
   }
 
