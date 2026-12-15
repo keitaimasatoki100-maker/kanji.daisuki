@@ -3,13 +3,15 @@
  <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>漢字マスター★キングダム</title>
+  <title><ruby>漢字<rt>かんじ</rt></ruby>マスター★キングダム</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
   
   <style>
-        * { font-family: 'UD デジタル 教科書体 N-R', 'UD Digi Kyokasho N-R', '教科書体', 'BIZ UDPGothic', sans-serif; box-sizing: border-box; }
+        :root { --kyokasho-font: 'UD デジタル 教科書体 N-R', 'UD Digi Kyokasho N-R', 'UD Digi Kyokasho NP-R', 'YuKyokasho', 'Yu Kyokasho', 'HG教科書体', '教科書体', 'Klee One', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif; }
+        * { font-family: var(--kyokasho-font); box-sizing: border-box; }
+        ruby rt { font-size: 0.52em; letter-spacing: 0; font-weight: bold; }
         body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; margin: 0; padding: 10px; display: flex; justify-content: center; align-items: flex-start; writing-mode: vertical-rl; text-orientation: upright; padding-top: 10px; overflow-x: auto; }
         .container { background: white; border-radius: 20px; padding: 15px; box-shadow: 0 20px 40px rgba(0,0,0,0.1); max-height: 95vh; height: 100%; text-align: center; writing-mode: vertical-rl; text-orientation: upright; overflow-y: auto; overflow-x: auto; margin-top: 0; position: relative; display: flex; flex-direction: column; align-items: flex-start; }
         #headerArea, #readHeaderArea, #kanjiPracticeHeaderArea { margin-bottom: 20px; display: flex; flex-direction: row; align-items: flex-start; gap: 15px; writing-mode: vertical-rl; text-orientation: upright; z-index: 100; flex-shrink: 0; }
@@ -19,8 +21,8 @@
         .sentence { font-size: 1.2rem; line-height: 2.0; color: #2d3748; writing-mode: vertical-rl; text-orientation: upright; margin-top: 10px; }
         .problem-number { position: absolute; top: -30px; left: 50%; transform: translateX(-50%); font-size: 1.2rem; font-weight: bold; color: #667eea; background: white; padding: 5px 10px; border-radius: 15px; border: 2px solid #667eea; writing-mode: vertical-rl; text-orientation: upright; }
 
-        .top-menu { display: flex; flex-direction: column; gap: 25px; margin-right: 15%; }
-        .top-menu-btn { width: 90px; height: 360px; padding: 30px 10px; font-size: 1.4rem; font-weight: bold; border: none; border-radius: 20px; cursor: pointer; box-shadow: 0 10px 20px rgba(0,0,0,0.15); transition: transform 0.2s, box-shadow 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; line-height: 1.4; letter-spacing: 0.1em; box-sizing: border-box; }
+        .top-menu { display: flex; flex-direction: column; gap: 16px; margin-right: 4%; }
+        .top-menu-btn { width: 92px; height: 360px; padding: 24px 8px; font-size: 1.32rem; font-weight: bold; border: none; border-radius: 20px; cursor: pointer; box-shadow: 0 10px 20px rgba(0,0,0,0.15); transition: transform 0.2s, box-shadow 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; line-height: 1.4; letter-spacing: 0.1em; box-sizing: border-box; }
         .top-menu-btn:hover { transform: translateX(-5px); box-shadow: 0 15px 25px rgba(0,0,0,0.2); }
         .btn-flashcard { background: white; color: #ed8936; border: 4px solid #ed8936; }
         .btn-read { background: white; color: #48bb78; border: 4px solid #48bb78; }
@@ -28,11 +30,42 @@
         .btn-minigame { background: white; color: #d53f8c; border: 4px solid #d53f8c; }
         .btn-yonkoma { background: white; color: #805ad5; border: 4px solid #805ad5; }
         .btn-kanji-practice { background: white; color: #e53e3e; border: 4px solid #e53e3e; }
+        .btn-challenge { background: white; color: #2f855a; border: 4px solid #2f855a; }
+        #challengeContainer { writing-mode: horizontal-tb; text-orientation: mixed; max-width: 900px; width: 96vw; margin: 0 auto; align-items: stretch; }
+        .ch-title { font-size: 1.6rem; font-weight: bold; color: #2f855a; text-align: center; margin: 6px 0 12px; }
+        .ch-tabs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 14px; }
+        .ch-tab { font-size: 1.05rem; font-weight: bold; padding: 10px 16px; border-radius: 999px; border: 3px solid #2f855a; background: white; color: #2f855a; cursor: pointer; }
+        .ch-tab.active { background: #2f855a; color: white; }
+        .ch-lead { font-size: 1.1rem; text-align: center; margin: 10px 0; line-height: 1.7; }
+        .ch-empty { font-size: 1.3rem; font-weight: bold; text-align: center; margin: 28px 0; line-height: 1.8; }
+        .ch-empty span { font-size: 1rem; font-weight: normal; color: #4a5568; }
+        .ch-chips { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 14px 0; }
+        .ch-kanji-chip { font-size: 2rem; width: 76px; height: 76px; border-radius: 14px; border: 3px solid #dd6b20; background: #fffaf0; color: #9c4221; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .ch-kanji-chip small { font-size: 0.6rem; font-weight: bold; }
+        .ch-main-btn { display: block; margin: 16px auto; font-size: 1.2rem; font-weight: bold; padding: 14px 28px; border: none; border-radius: 999px; background: #2f855a; color: white; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+        .ch-note { text-align: center; color: #718096; font-size: 0.9rem; margin: 8px 0; }
+        .ch-progress { text-align: center; font-weight: bold; color: #2f855a; margin: 8px 0; }
+        .ch-question { text-align: center; font-size: 1.15rem; font-weight: bold; margin: 8px 0; }
+        .ch-sentence { text-align: center; font-size: 1.8rem; font-weight: bold; margin: 14px 0; line-height: 1.6; }
+        .ch-choices { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin: 14px 0; }
+        .ch-choice { font-size: 2.4rem; width: 88px; height: 88px; border-radius: 16px; border: 3px solid #4299e1; background: white; color: #2a4365; cursor: pointer; }
+        .ch-choices.big .ch-choice { width: 120px; height: 120px; font-size: 3.4rem; }
+        .ch-choice.correct { background: #c6f6d5; border-color: #276749; }
+        .ch-choice.wrong { background: #fed7d7; border-color: #c53030; }
+        .ch-msg { text-align: center; font-size: 1.1rem; font-weight: bold; line-height: 1.8; margin: 12px 0; min-height: 2em; }
+        .top-trivia { width: 104px; height: 360px; padding: 24px 12px; border-radius: 20px; background: rgba(255,255,255,0.95); color: #553c9a; box-shadow: 0 10px 20px rgba(0,0,0,0.15); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; box-sizing: border-box; overflow: hidden; }
+        .top-trivia-title { font-size: 1.05rem; font-weight: bold; color: #b7791f; margin-bottom: 18px; line-height: 1.4; }
+        .top-trivia-text { font-size: 1.02rem; font-weight: bold; line-height: 1.75; }
+        .ch-glyph-choice { position: relative; padding: 6px; }
+        .ch-glyph-svg { width: 88px; height: 88px; display: block; margin: 0 auto; font-family: var(--kyokasho-font); }
+        .ch-glyph-label { display: block; font-size: 0.85rem; font-weight: bold; min-height: 1.2em; }
+        .ch-next-btn { font-size: 1rem; font-weight: bold; padding: 8px 20px; border: none; border-radius: 999px; background: #4299e1; color: white; cursor: pointer; margin-left: 8px; }
+
 
         .kanji-practice-unit-section { display: flex; flex-direction: column; align-items: flex-start; gap: 15px; margin-left: 40px; }
         .kanji-practice-unit-title { font-size: 1.5rem; color: #4a5568; margin: 0; font-weight: bold; border-left: 4px solid #cbd5e0; padding-left: 10px; writing-mode: vertical-rl; white-space: nowrap; }
         .kanji-practice-btn-container { display: grid; grid-template-columns: repeat(5, 60px); gap: 15px; }
-        .kanji-practice-btn { background: white; border: 2px solid #e53e3e; color: #e53e3e; font-size: 2rem; width: 60px; height: 60px; border-radius: 15px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: all 0.2s; font-family: 'Klee One', 'UD デジタル 教科書体 N-R', serif; writing-mode: horizontal-tb; padding: 0; }
+        .kanji-practice-btn { background: white; border: 2px solid #e53e3e; color: #e53e3e; font-size: 2rem; width: 60px; height: 60px; border-radius: 15px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: all 0.2s; font-family: var(--kyokasho-font); writing-mode: horizontal-tb; padding: 0; }
         .kanji-practice-btn:hover { transform: scale(1.1); background: #fff5f5; box-shadow: 0 6px 12px rgba(229, 62, 62, 0.2); }
         .kanji-practice-btn.completed { border-color: #3182ce; color: #3182ce; background: #ebf8ff; }
         .kanji-practice-btn.completed:hover { background: #bee3f8; box-shadow: 0 6px 12px rgba(49, 130, 206, 0.2); }
@@ -51,8 +84,8 @@
         .mode-switch-btn:hover { transform: scale(1.05); }
         .fc-card-container { width: 350px; max-width: 90%; height: 85vh; max-height: 1200px; margin: 0 20px; }
         .fc-card-inner { width: 100%; height: 100%; background: white; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; }
-        @media (max-width: 1150px) { .top-menu-btn { width: 72px; height: 320px; font-size: 1.2rem; padding: 20px 6px; } .top-menu { gap: 14px; margin-right: 4%; } .top-title { font-size: 1.8rem !important; } }
-        @media (max-width: 850px) { .top-menu-btn { width: 60px; height: 280px; font-size: 1.05rem; padding: 15px 4px; } .top-menu { gap: 9px; margin-right: 0; } .top-title { font-size: 1.5rem !important; margin-right: 12px !important; } #topPointSummary { font-size: 0.95rem !important; padding: 16px 8px !important; } }
+        @media (max-width: 1150px) { .top-trivia { width: 84px; height: 320px; padding: 18px 8px; } .top-trivia-text { font-size: 0.92rem; } .top-menu-btn { width: 72px; height: 320px; font-size: 1.2rem; padding: 20px 6px; } .top-menu { gap: 14px; margin-right: 4%; } .top-title { font-size: 1.8rem !important; } }
+        @media (max-width: 850px) { .top-trivia { width: 72px; height: 280px; padding: 14px 6px; } .top-trivia-text { font-size: 0.85rem; } .top-menu-btn { width: 60px; height: 280px; font-size: 1.05rem; padding: 15px 4px; } .top-menu { gap: 9px; margin-right: 0; } .top-title { font-size: 1.5rem !important; margin-right: 12px !important; } #topPointSummary { font-size: 0.95rem !important; padding: 16px 8px !important; } }
         @media (max-width: 600px) { .container { padding: 20px; margin: 10px; } .sentence { font-size: 1.1rem; } .fc-card-container { width: 280px; height: 85vh; } .fc-card-inner { padding: 20px; } .top-title { position: static; transform: none; font-size: 1.6rem; margin-right: 20px; white-space: nowrap; } .top-menu { margin-right: 0; gap: 10px; flex-direction: column; } .top-menu-btn { width: 60px; height: 280px; font-size: 1.1rem; padding: 15px 5px; } }
 
         #printPage { display: none; background: #e2e8f0; min-height: 100vh; width: 100vw; writing-mode: horizontal-tb; padding: 20px; box-sizing: border-box; overflow-y: auto; flex-direction: column; align-items: center; gap: 20px; }
@@ -63,7 +96,7 @@
 
         .page-scaler { width: 364mm; height: 257mm; display: flex; justify-content: center; align-items: flex-start; flex-shrink: 0; position: relative; }
         .page-wrapper { margin: 0; padding: 0; width: 364mm; height: 257mm; box-shadow: 0 10px 25px rgba(0,0,0,0.15); background: white; box-sizing: border-box; position: relative; overflow: hidden; page-break-after: always; break-after: page; flex-shrink: 0; transform-origin: top left; }
-        .print-area-page { width: 100%; height: 100%; padding: 8mm 10mm; box-sizing: border-box; font-family: 'Klee One', 'UD デジタル 教科書体 N-R', '教科書体', serif; background: white; overflow: hidden; position: relative; display: flex; flex-direction: row-reverse; justify-content: flex-start; align-items: stretch; gap: 6mm; writing-mode: horizontal-tb; }
+        .print-area-page { width: 100%; height: 100%; padding: 8mm 10mm; box-sizing: border-box; font-family: var(--kyokasho-font); background: white; overflow: hidden; position: relative; display: flex; flex-direction: row-reverse; justify-content: flex-start; align-items: stretch; gap: 6mm; writing-mode: horizontal-tb; }
 
         .print-meta-col { width: 32mm; height: 100%; border: 2px solid #000; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 6mm 2mm; flex-shrink: 0; writing-mode: vertical-rl; text-orientation: upright; white-space: normal; background: white; }
         .print-meta-unit-area { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; width: 100%; margin-top: 2mm; }
@@ -87,12 +120,12 @@
         .print-kanji-cell::before { content: ''; position: absolute; top: 0; left: 50%; width: 0; height: 100%; border-left: 1px dashed #999; }
         .print-kanji-cell::after { content: ''; position: absolute; top: 50%; left: 0; width: 100%; height: 0; border-top: 1px dashed #999; }
         .print-yomi-cell { font-size: 6.5pt; line-height: 1.05; position: absolute; right: -4mm; top: 50%; transform: translateY(-50%); width: 3.5mm; text-align: center; font-weight: bold; writing-mode: vertical-rl; text-orientation: upright; color: #000; }
-        .print-ans-char { font-family: 'Klee One', 'UD デジタル 教科書体 N-R', serif; font-size: 15pt; color: #e53e3e; font-weight: bold; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 5; line-height: 1; }
+        .print-ans-char { font-family: var(--kyokasho-font); font-size: 15pt; color: #e53e3e; font-weight: bold; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 5; line-height: 1; }
 
         .print-bracket-cell { display: inline-block; position: relative; margin: 0.3mm 0; text-align: center; vertical-align: middle; width: 10mm; height: 15mm; }
         .print-bracket-cell::before { content: '〔'; font-size: 10pt; position: absolute; top: 0; left: 50%; transform: translateX(-50%); }
         .print-bracket-cell::after { content: '〕'; font-size: 10pt; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); }
-        .print-bracket-ans { font-family: 'Klee One', 'UD デジタル 教科書体 N-R', serif; font-size: 10pt; color: #e53e3e; font-weight: bold; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); writing-mode: vertical-rl; text-orientation: upright; }
+        .print-bracket-ans { font-family: var(--kyokasho-font); font-size: 10pt; color: #e53e3e; font-weight: bold; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); writing-mode: vertical-rl; text-orientation: upright; }
         .print-bracket-side-yomi { font-size: 6.5pt; position: absolute; right: -4mm; top: 50%; transform: translateY(-50%); writing-mode: vertical-rl; text-orientation: upright; font-weight: bold; text-align: center; width: 3.5mm; }
 
         @media print {
@@ -120,38 +153,57 @@
   <div id="toastMessage" class="toast-msg"></div>
 
   <div id="topPage" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); z-index: 4000; display: flex; flex-direction: column; align-items: center; justify-content: center; writing-mode: vertical-rl; text-orientation: upright;">
-      <h1 class="top-title" style="margin-right: 5%; color: white; font-size: 2.2rem; font-weight: bold;">漢字マスター★キングダム</h1>
+      <h1 class="top-title" style="margin-right: 5%; color: white; font-size: 2.2rem; font-weight: bold;"><ruby>漢字<rt>かんじ</rt></ruby>マスター★キングダム</h1>
       <div id="topPointSummary" style="writing-mode: vertical-rl; text-orientation: upright; background: rgba(255,255,255,0.92); color: #553c9a; font-weight: bold; font-size: 1.15rem; border-radius: 24px; padding: 22px 12px; margin-right: 3%; box-shadow: 0 6px 16px rgba(0,0,0,0.2);">かせいだ<span style="writing-mode: horizontal-tb;">0</span>pt<span style="display:inline-block; height:1.2em;"></span>のこり<span style="writing-mode: horizontal-tb;">0</span>pt</div>
       <div class="top-menu">
+          <div class="top-trivia" id="topTrivia" aria-live="polite">
+              <span class="top-trivia-title" id="topTriviaTitle"><ruby>漢字<rt>かんじ</rt></ruby>トリビア</span>
+              <span class="top-trivia-text" id="topTriviaText"></span>
+          </div>
           <button class="top-menu-btn btn-kanji-practice" onclick="goToKanjiPracticeMode()">
-              <span>漢字練習</span>
+              <span><ruby>漢字<rt>かんじ</rt></ruby><ruby>練習<rt>れんしゅう</rt></ruby></span>
               <span id="topKanjiPracticeScore" style="margin-top: 25px; font-size: 1.2rem; font-weight: bold; writing-mode: horizontal-tb;">0 pt</span>
           </button>
           <button class="top-menu-btn btn-flashcard" onclick="goToFlashcardMode()"><span>フラッシュカード</span></button>
           <button class="top-menu-btn btn-read" onclick="goToReadingMode()">
-              <span>正しく読めるかな？</span>
+              <span><ruby>正<rt>ただ</rt></ruby>しく<ruby>読<rt>よ</rt></ruby>めるかな？</span>
               <span id="topReadScore" style="margin-top: 25px; font-size: 1.2rem; font-weight: bold; writing-mode: horizontal-tb;">0 pt</span>
           </button>
           <button class="top-menu-btn btn-write" onclick="goToPracticeMode()">
-              <span>正しく書けるかな？</span>
+              <span><ruby>正<rt>ただ</rt></ruby>しく<ruby>書<rt>か</rt></ruby>けるかな？</span>
               <span style="font-size: 0.95rem; font-weight: normal; margin-top: 20px; line-height: 1.5; white-space: nowrap;">えんぴつとノートをよういしてね</span>
           </button>
           <button id="topMinigameBtn" class="top-menu-btn btn-minigame" onclick="goToMinigameMenu()">
               <span>ミニゲーム</span>
           </button>
+          <button class="top-menu-btn btn-challenge" onclick="goToChallengeMode()">
+              <span><ruby>今<rt>いま</rt></ruby>までの<ruby>復習<rt>ふくしゅう</rt></ruby>・<ruby>見分<rt>みわ</rt></ruby>け</span>
+              <span id="topReviewInfo" style="margin-top: 25px; font-size: 1.2rem; font-weight: bold; writing-mode: horizontal-tb;"></span>
+          </button>
           <button class="top-menu-btn btn-yonkoma" onclick="location.href='yonkoma.html'">
-              <span>四コマ漫画コレクション</span>
+              <span><ruby>四<rt>よん</rt></ruby>コマ<ruby>漫画<rt>まんが</rt></ruby>コレクション</span>
               <span id="topYonkomaInfo" style="margin-top: 25px; font-size: 1.2rem; font-weight: bold; writing-mode: horizontal-tb;">0まい</span>
           </button>
       </div>
   </div>
 
-  <button id="backToTopBtnMain" class="mode-switch-btn" onclick="goToTopMode()" style="display: none; background: #718096;">トップへ戻る</button>
+  
+  <div class="container" id="challengeContainer" style="display: none;">
+      <div class="ch-title">🌱 <ruby>今<rt>いま</rt></ruby>までの<ruby>復習<rt>ふくしゅう</rt></ruby>・<ruby>似<rt>に</rt></ruby>ている<ruby>漢字<rt>かんじ</rt></ruby>の<ruby>見分<rt>みわ</rt></ruby>け</div>
+      <div class="ch-tabs">
+          <button class="ch-tab" id="challengeTab-review" onclick="showChallengeTab('review')">📝 <ruby>今<rt>いま</rt></ruby>までの<ruby>復習<rt>ふくしゅう</rt></ruby></button>
+          <button class="ch-tab" id="challengeTab-similar" onclick="showChallengeTab('similar')">👀 <ruby>似<rt>に</rt></ruby>ている<ruby>漢字<rt>かんじ</rt></ruby>の<ruby>見分<rt>みわ</rt></ruby>け</button>
+      </div>
+      <div id="challengePane-review"></div>
+      <div id="challengePane-similar" style="display:none;"></div>
+  </div>
+
+  <button id="backToTopBtnMain" class="mode-switch-btn" onclick="goToTopMode()" style="display: none; background: #718096;">トップへ<ruby>戻<rt>もど</rt></ruby>る</button>
 
   <div class="container" id="kanjiPracticeContainer" style="display: none;">
       <div id="kanjiPracticeHeaderArea">
           <select id="kanjiPracticeSelector" onchange="onKanjiPracticeGradeChange()" style="background: white; border: 2px solid #cbd5e0; border-radius: 12px; padding: 8px 12px; font-size: 0.7rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;">
-              <option value="">読込中...</option>
+              <option value="">読込中（よみこみちゅう）...</option>
           </select>
       </div>
       <div id="kanjiPracticeContentArea" class="kanji-practice-content"></div>
@@ -159,22 +211,22 @@
 
   <div class="container" id="mainContainer" style="display: none;">
       <div id="headerArea">
-          <select id="gradeSelector" onchange="onGradeChange()" style="background: white; border: 2px solid #cbd5e0; border-radius: 12px; padding: 8px 12px; font-size: 0.7rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;"><option value="">学年...</option></select>
-          <select id="unitSelector" onchange="onUnitChange()" style="background: white; border: 2px solid #cbd5e0; border-radius: 12px; padding: 8px 12px; font-size: 0.7rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;"><option value="">単元...</option></select>
+          <select id="gradeSelector" onchange="onGradeChange()" style="background: white; border: 2px solid #cbd5e0; border-radius: 12px; padding: 8px 12px; font-size: 0.7rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;"><option value="">学年（がくねん）...</option></select>
+          <select id="unitSelector" onchange="onUnitChange()" style="background: white; border: 2px solid #cbd5e0; border-radius: 12px; padding: 8px 12px; font-size: 0.7rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;"><option value="">単元（たんげん）...</option></select>
           <select id="rangeSelector" onchange="onRangeChange()" style="background: white; border: 2px solid #cbd5e0; border-radius: 12px; padding: 8px 12px; font-size: 0.7rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;">
               <option value="up-to">まで</option>
               <option value="only" selected>だけ</option>
           </select>
       </div>
-      <div style="color: #e53e3e; font-weight: bold; font-size: 1.5rem; margin-right: 15px; writing-mode: vertical-rl; flex-shrink: 0; white-space: nowrap;">ノートに正しい字を書けるかな？</div>
+      <div style="color: #e53e3e; font-weight: bold; font-size: 1.5rem; margin-right: 15px; writing-mode: vertical-rl; flex-shrink: 0; white-space: nowrap;">ノートに<ruby>正<rt>ただ</rt></ruby>しい<ruby>字<rt>じ</rt></ruby>を<ruby>書<rt>か</rt></ruby>けるかな？</div>
       <div id="cardsArea"></div>
       <div id="writeSentenceDisplay" class="sentence" style="margin-right: 30px; display: none;"></div>
   </div>
 
   <div class="container" id="readingContainer" style="display: none; max-height: 95vh; overflow: hidden;">
       <div id="readHeaderArea">
-          <select id="readGradeSelector" onchange="onReadGradeChange()" style="background: white; border: 2px solid #cbd5e0; border-radius: 12px; padding: 8px 12px; font-size: 0.7rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;"><option value="">学年...</option></select>
-          <select id="readUnitSelector" onchange="onReadUnitChange()" style="background: white; border: 2px solid #cbd5e0; border-radius: 12px; padding: 8px 12px; font-size: 0.7rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;"><option value="">単元...</option></select>
+          <select id="readGradeSelector" onchange="onReadGradeChange()" style="background: white; border: 2px solid #cbd5e0; border-radius: 12px; padding: 8px 12px; font-size: 0.7rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;"><option value="">学年（がくねん）...</option></select>
+          <select id="readUnitSelector" onchange="onReadUnitChange()" style="background: white; border: 2px solid #cbd5e0; border-radius: 12px; padding: 8px 12px; font-size: 0.7rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;"><option value="">単元（たんげん）...</option></select>
           <select id="readRangeSelector" onchange="onReadRangeChange()" style="display: none;"><option value="only" selected>だけ</option></select>
       </div>
       <div style="display: flex; flex-direction: row; gap: 15px; margin-right: 20px; align-items: center; flex-shrink: 0;">
@@ -186,45 +238,45 @@
       <div id="readTimeSelectArea" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; margin: auto; padding: 20px; flex-grow: 1;">
           <div style="font-size: 1.4rem; font-weight: bold; color: #2d3748; writing-mode: vertical-rl; margin-bottom: 10px;">じかんをえらんでスタート！</div>
           <div style="display: flex; flex-direction: row; gap: 20px; writing-mode: vertical-rl;">
-              <button onclick="startReadingGame(180)" style="padding: 25px 12px; font-size: 1.3rem; font-weight: bold; background: #ed8936; color: white; border-radius: 15px; border: none; cursor: pointer; box-shadow: 0 4px 10px rgba(237, 137, 54, 0.3); transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">三分間</button>
-              <button onclick="startReadingGame(300)" style="padding: 25px 12px; font-size: 1.3rem; font-weight: bold; background: #4299e1; color: white; border-radius: 15px; border: none; cursor: pointer; box-shadow: 0 4px 10px rgba(66, 153, 225, 0.3); transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">五分間</button>
-              <button onclick="startReadingGame(null)" style="padding: 25px 12px; font-size: 1.3rem; font-weight: bold; background: #48bb78; color: white; border-radius: 15px; border: none; cursor: pointer; box-shadow: 0 4px 10px rgba(72, 187, 120, 0.3); transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">無制限</button>
+              <button onclick="startReadingGame(180)" style="padding: 25px 12px; font-size: 1.3rem; font-weight: bold; background: #ed8936; color: white; border-radius: 15px; border: none; cursor: pointer; box-shadow: 0 4px 10px rgba(237, 137, 54, 0.3); transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'"><ruby>三分間<rt>さんぷんかん</rt></ruby></button>
+              <button onclick="startReadingGame(300)" style="padding: 25px 12px; font-size: 1.3rem; font-weight: bold; background: #4299e1; color: white; border-radius: 15px; border: none; cursor: pointer; box-shadow: 0 4px 10px rgba(66, 153, 225, 0.3); transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'"><ruby>五分間<rt>ごふんかん</rt></ruby></button>
+              <button onclick="startReadingGame(null)" style="padding: 25px 12px; font-size: 1.3rem; font-weight: bold; background: #48bb78; color: white; border-radius: 15px; border: none; cursor: pointer; box-shadow: 0 4px 10px rgba(72, 187, 120, 0.3); transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'"><ruby>無制限<rt>むせいげん</rt></ruby></button>
           </div>
       </div>
 
       <div id="readGameArea" style="display: none; flex-direction: row; align-items: center; justify-content: center; height: 100%; max-height: 100%; gap: 15px; flex-shrink: 0;">
           <div id="readCardsArea" style="display: flex; align-items: center; justify-content: center; height: 100%; max-height: 100%;"></div>
           <div class="controls" style="gap: 15px; margin-right: 5px; padding-top: 0; flex-shrink: 0;">
-              <button onclick="prevReadingProblem()" style="padding: 15px 8px; font-size: 1rem; font-weight: bold; background: #e2e8f0; color: #4a5568; border-radius: 12px; border: none; cursor: pointer; writing-mode: vertical-rl;">前へ</button>
-              <button onclick="nextReadingProblem()" style="padding: 15px 8px; font-size: 1rem; font-weight: bold; background: #48bb78; color: white; border-radius: 12px; border: none; cursor: pointer; writing-mode: vertical-rl;">次へ</button>
+              <button onclick="prevReadingProblem()" style="padding: 15px 8px; font-size: 1rem; font-weight: bold; background: #e2e8f0; color: #4a5568; border-radius: 12px; border: none; cursor: pointer; writing-mode: vertical-rl;"><ruby>前<rt>まえ</rt></ruby>へ</button>
+              <button onclick="nextReadingProblem()" style="padding: 15px 8px; font-size: 1rem; font-weight: bold; background: #48bb78; color: white; border-radius: 12px; border: none; cursor: pointer; writing-mode: vertical-rl;"><ruby>次<rt>つぎ</rt></ruby>へ</button>
           </div>
       </div>
   </div>
 
   <div id="flashcardPage" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:#dcfce7; z-index:3000; flex-direction:column; align-items:center; justify-content:center; writing-mode:vertical-rl; text-orientation:upright;">
       <div style="position: absolute; top: 20px; left: 20px;">
-          <button onclick="goToTopMode()" style="background: #718096; color: white; border: none; padding: 22px 15px; border-radius: 15px; font-size: 1.5rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;">トップへ戻る</button>
+          <button onclick="goToTopMode()" style="background: #718096; color: white; border: none; padding: 22px 15px; border-radius: 15px; font-size: 1.5rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;">トップへ<ruby>戻<rt>もど</rt></ruby>る</button>
       </div>
       <div style="position: absolute; top: 20px; right: 20px; display: flex; flex-direction: row; gap: 10px;">
-          <select id="fcGradeSelector" onchange="onFcGradeChange()" style="background: white; border: 2px solid #cbd5e0; border-radius: 10px; padding: 10px 8px; font-size: 1rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;"><option value="">学年...</option></select>
-          <select id="fcUnitSelector" onchange="onFcUnitChange()" style="background: white; border: 2px solid #cbd5e0; border-radius: 10px; padding: 10px 8px; font-size: 1rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;"><option value="">単元...</option></select>
+          <select id="fcGradeSelector" onchange="onFcGradeChange()" style="background: white; border: 2px solid #cbd5e0; border-radius: 10px; padding: 10px 8px; font-size: 1rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;"><option value="">学年（がくねん）...</option></select>
+          <select id="fcUnitSelector" onchange="onFcUnitChange()" style="background: white; border: 2px solid #cbd5e0; border-radius: 10px; padding: 10px 8px; font-size: 1rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;"><option value="">単元（たんげん）...</option></select>
           <select id="fcRangeSelector" onchange="onFcRangeChange()" style="background: white; border: 2px solid #cbd5e0; border-radius: 10px; padding: 10px 8px; font-size: 1rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;"><option value="up-to">まで</option><option value="only" selected>だけ</option></select>
       </div>
       <div style="margin-right: 40px; margin-left: 20px;">
           <h1 style="display: inline-block; font-size: 2rem; font-weight: bold; color: #2d3748; margin: 0; vertical-align: middle;">フラッシュカード</h1>
-          <button id="fcModeBtn" onclick="toggleFcMode()" style="display: inline-block; vertical-align: middle; margin-left: 20px; margin-top: 0; background: white; color: #e53e3e; border: 2px solid #e53e3e; border-radius: 10px; padding: 10px 8px; font-size: 1.2rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;">読み</button>
-          <button id="fcAutoBtn" onclick="toggleFcAuto()" style="display: inline-block; vertical-align: middle; margin-left: 20px; margin-top: 0; background: white; color: #38a169; border: 2px solid #38a169; border-radius: 10px; padding: 10px 8px; font-size: 1.2rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;">自動：切</button>
+          <button id="fcModeBtn" onclick="toggleFcMode()" style="display: inline-block; vertical-align: middle; margin-left: 20px; margin-top: 0; background: white; color: #e53e3e; border: 2px solid #e53e3e; border-radius: 10px; padding: 10px 8px; font-size: 1.2rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;"><ruby>読<rt>よ</rt></ruby>み</button>
+          <button id="fcAutoBtn" onclick="toggleFcAuto()" style="display: inline-block; vertical-align: middle; margin-left: 20px; margin-top: 0; background: white; color: #38a169; border: 2px solid #38a169; border-radius: 10px; padding: 10px 8px; font-size: 1.2rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;"><ruby>自動<rt>じどう</rt></ruby>：<ruby>切<rt>き</rt></ruby>る</button>
       </div>
       <div id="fcProgress" style="font-size: 1.2rem; color: #4a5568; font-weight: bold; margin-right: 20px;">0 / 0</div>
       <div class="fc-card-container">
           <div id="fcCardInner" class="fc-card-inner">
-              <div id="fcFrontText" style="font-size: 3rem; font-family: 'UD デジタル 教科書体 N-R', 'UD Digi Kyokasho N-R', 'Klee One', '教科書体', serif; width: 100%; display: flex; justify-content: center;"></div>
+              <div id="fcFrontText" style="font-size: 3rem; font-family: var(--kyokasho-font); width: 100%; display: flex; justify-content: center;"></div>
           </div>
       </div>
-      <div style="color: #6b7280; font-size: 1rem; margin-right: 20px; margin-left: 20px;">「次へ」かキーボードのキーを押して答えを確認</div>
+      <div style="color: #6b7280; font-size: 1rem; margin-right: 20px; margin-left: 20px;">「<ruby>次<rt>つぎ</rt></ruby>へ」かキーボードのキーを<ruby>押<rt>お</rt></ruby>して<ruby>答<rt>こた</rt></ruby>えを<ruby>確認<rt>かくにん</rt></ruby></div>
       <div style="display: flex; flex-direction: row; gap: 40px; margin-right: 20px; margin-left: 20px;">
-          <button class="btn-blue" style="writing-mode: vertical-rl; padding: 20px 10px; font-size: 1.2rem;" onclick="prevFlashcard()">前へ</button>
-          <button class="btn-blue" style="writing-mode: vertical-rl; padding: 20px 10px; font-size: 1.2rem; background: #48bb78;" onclick="nextFlashcard()">次へ</button>
+          <button class="btn-blue" style="writing-mode: vertical-rl; padding: 20px 10px; font-size: 1.2rem;" onclick="prevFlashcard()"><ruby>前<rt>まえ</rt></ruby>へ</button>
+          <button class="btn-blue" style="writing-mode: vertical-rl; padding: 20px 10px; font-size: 1.2rem; background: #48bb78;" onclick="nextFlashcard()"><ruby>次<rt>つぎ</rt></ruby>へ</button>
       </div>
   </div>
 
@@ -236,34 +288,34 @@
               <option value="up-to">まで</option>
               <option value="only" selected>だけ</option>
           </select>
-          <button onclick="triggerPrint()" style="background: #8b5cf6; color: white; padding: 8px 20px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">🖨️ 印刷する / PDF保存</button>
-          <button onclick="openPrintWindow()" style="background: #3182ce; color: white; padding: 8px 20px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">↗ 別ウィンドウで開く</button>
-          <button onclick="goToTopFromPrint()" style="background: #718096; color: white; padding: 8px 20px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer;">トップへ戻る</button>
+          <button onclick="triggerPrint()" style="background: #8b5cf6; color: white; padding: 8px 20px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">🖨️ <ruby>印刷<rt>いんさつ</rt></ruby>する / PDF<ruby>保存<rt>ほぞん</rt></ruby></button>
+          <button onclick="openPrintWindow()" style="background: #3182ce; color: white; padding: 8px 20px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">↗ <ruby>別<rt>べつ</rt></ruby>ウィンドウで<ruby>開<rt>ひら</rt></ruby>く</button>
+          <button onclick="goToTopFromPrint()" style="background: #718096; color: white; padding: 8px 20px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer;">トップへ<ruby>戻<rt>もど</rt></ruby>る</button>
       </div>
       <div class="print-hint" style="background: #ebf8ff; color: #2b6cb0; padding: 12px 20px; border-radius: 10px; margin: 0 20px 10px 20px; font-weight: bold; font-size: 1rem; border: 2px solid #90cdf4; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); max-width: 850px; writing-mode: horizontal-tb;">
-          💡 表に問題、裏に解答を印刷するには、印刷設定で「用紙: B4」「向き: 横」「両面印刷（短辺とじ）」を選択してください。
+          💡 <ruby>表<rt>おもて</rt></ruby>に<ruby>問題<rt>もんだい</rt></ruby>、<ruby>裏<rt>うら</rt></ruby>に<ruby>解答<rt>かいとう</rt></ruby>を<ruby>印刷<rt>いんさつ</rt></ruby>するには、<ruby>印刷設定<rt>いんさつせってい</rt></ruby>で「<ruby>用紙<rt>ようし</rt></ruby>: B4」「<ruby>向<rt>む</rt></ruby>き: <ruby>横<rt>よこ</rt></ruby>」「<ruby>両面印刷<rt>りょうめんいんさつ</rt></ruby>（<ruby>短辺<rt>たんぺん</rt></ruby>とじ）」を<ruby>選択<rt>せんたく</rt></ruby>してください。
       </div>
       <div id="printAreaWrapper"></div>
   </div>
 
   <div id="minigameMenuPage" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #fed7e2; z-index: 3000; flex-direction: column; align-items: center; justify-content: flex-start; writing-mode: horizontal-tb; overflow-y: auto; padding: 20px; box-sizing: border-box;">
       <div style="width: 100%; display: flex; justify-content: flex-start; margin-bottom: 20px; flex-shrink: 0;">
-          <button onclick="goToTopMode()" style="background: linear-gradient(135deg, #718096, #4a5568); color: white; border: none; padding: 10px 15px; border-radius: 10px; font-size: 1rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.2);">トップへ戻る</button>
+          <button onclick="goToTopMode()" style="background: linear-gradient(135deg, #718096, #4a5568); color: white; border: none; padding: 10px 15px; border-radius: 10px; font-size: 1rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.2);">トップへ<ruby>戻<rt>もど</rt></ruby>る</button>
       </div>
       <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; flex-grow: 1; width: 100%; padding-bottom: 20px;">
           <h1 style="font-size: 2.5rem; color: #b83280; margin-top: 0; margin-bottom: 10px; font-weight: bold; text-align: center; line-height: 1.3;">ミニゲームをえらぼう！</h1>
           <div id="minigameRemainingPlays" style="font-size: 1.5rem; color: #e53e3e; font-weight: bold; margin-bottom: 30px; text-align: center;"></div>
           <div style="display: flex; flex-direction: column; gap: 30px; width: 100%; max-width: 600px;">
               <div style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
-                  <button onclick="startMinigame('bushu')" style="width: 100%; padding: 20px 15px; font-size: 1.6rem; border-radius: 20px; background: white; color: #3182ce; border: 5px solid #3182ce; cursor: pointer; font-weight: bold; box-shadow: 0 8px 15px rgba(0,0,0,0.1);">部首の名前当てゲーム</button>
+                  <button onclick="startMinigame('bushu')" style="width: 100%; padding: 20px 15px; font-size: 1.6rem; border-radius: 20px; background: white; color: #3182ce; border: 5px solid #3182ce; cursor: pointer; font-weight: bold; box-shadow: 0 8px 15px rgba(0,0,0,0.1);"><ruby>部首<rt>ぶしゅ</rt></ruby>の<ruby>名前<rt>なまえ</rt></ruby><ruby>当<rt>あ</rt></ruby>てゲーム</button>
                   <div id="bestScoreBushu" style="font-size: 1.1rem; color: #4a5568; font-weight: bold; text-align: center;"></div>
               </div>
               <div style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
-                  <button onclick="startMinigame('naritachi')" style="width: 100%; padding: 20px 15px; font-size: 1.6rem; border-radius: 20px; background: white; color: #38a169; border: 5px solid #38a169; cursor: pointer; font-weight: bold; box-shadow: 0 8px 15px rgba(0,0,0,0.1);">漢字の成り立ち当てゲーム</button>
+                  <button onclick="startMinigame('naritachi')" style="width: 100%; padding: 20px 15px; font-size: 1.6rem; border-radius: 20px; background: white; color: #38a169; border: 5px solid #38a169; cursor: pointer; font-weight: bold; box-shadow: 0 8px 15px rgba(0,0,0,0.1);"><ruby>漢字<rt>かんじ</rt></ruby>の<ruby>成<rt>な</rt></ruby>り<ruby>立<rt>た</rt></ruby>ち<ruby>当<rt>あ</rt></ruby>てゲーム</button>
                   <div id="bestScoreNaritachi" style="font-size: 1.1rem; color: #4a5568; font-weight: bold; text-align: center;"></div>
               </div>
               <div style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
-                  <button onclick="startMinigame('keisan')" style="width: 100%; padding: 20px 15px; font-size: 1.6rem; border-radius: 20px; background: white; color: #dd6b20; border: 5px solid #dd6b20; cursor: pointer; font-weight: bold; box-shadow: 0 8px 15px rgba(0,0,0,0.1);">漢字計算ゲーム</button>
+                  <button onclick="startMinigame('keisan')" style="width: 100%; padding: 20px 15px; font-size: 1.6rem; border-radius: 20px; background: white; color: #dd6b20; border: 5px solid #dd6b20; cursor: pointer; font-weight: bold; box-shadow: 0 8px 15px rgba(0,0,0,0.1);"><ruby>漢字<rt>かんじ</rt></ruby><ruby>計算<rt>けいさん</rt></ruby>ゲーム</button>
                   <div id="bestScoreKeisan" style="font-size: 1.1rem; color: #4a5568; font-weight: bold; text-align: center;"></div>
               </div>
               <div id="mgKotowazaContainer" style="display: flex; flex-direction: column; gap: 30px; width: 100%;"></div>
@@ -296,11 +348,11 @@
 
   <div id="kanjiDetailModal" class="dialog-overlay" onclick="if(event.target === this) closeKanjiDetailModal()">
       <div class="dialog-content" style="max-height: 95vh; overflow-y: auto;">
-          <h2 id="kdKanjiTitle" style="font-size: 4rem; margin: 10px 0; font-family: 'Klee One', serif; line-height: 1;"></h2>
+          <h2 id="kdKanjiTitle" style="font-size: 4rem; margin: 10px 0; font-family: var(--kyokasho-font); line-height: 1;"></h2>
           
           <div style="text-align: left; width: 100%; background: #f7fafc; padding: 10px 15px; border-radius: 10px; border: 1px solid #e2e8f0; margin-bottom: 15px; box-sizing: border-box;">
-              <p style="margin: 5px 0;"><strong>音読み：</strong> <span id="kdOnReading"></span></p>
-              <p style="margin: 5px 0;"><strong>訓読み：</strong> <span id="kdKunReading"></span></p>
+              <p style="margin: 5px 0;"><strong><ruby>音読<rt>おんよ</rt></ruby>み：</strong> <span id="kdOnReading"></span></p>
+              <p style="margin: 5px 0;"><strong><ruby>訓読<rt>くんよ</rt></ruby>み：</strong> <span id="kdKunReading"></span></p>
               <div id="kdSentencesArea" style="margin-top: 10px; border-top: 1px dashed #cbd5e0; padding-top: 10px;">
                   <strong style="color: #4a5568;">【<ruby>例<rt>れい</rt>文<rt>ぶん</rt></ruby>】</strong>
                   <ul id="kdSentencesList" style="margin: 10px 0 0 0; padding-left: 1.5em; font-size: 1.1rem; color: #2d3748; list-style-position: outside;"></ul>
@@ -310,8 +362,8 @@
           <div id="kdAnimationArea" style="width: 200px; height: 200px; border: 2px dashed #cbd5e0; border-radius: 10px; margin-bottom: 15px; background: white; display: flex; align-items: center; justify-content: center; flex-shrink: 0;"></div>
           
           <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; justify-content: center;">
-              <button id="kdAssembleBtn" class="btn-blue" style="background: #ed8936; padding: 8px 16px;">▶ 組み立て</button>
-              <button id="kdReplayBtn" class="btn-blue" style="padding: 8px 16px;">▶ 書き順</button>
+              <button id="kdAssembleBtn" class="btn-blue" style="background: #ed8936; padding: 8px 16px;">▶ <ruby>組<rt>く</rt></ruby>み<ruby>立<rt>た</rt></ruby>て</button>
+              <button id="kdReplayBtn" class="btn-blue" style="padding: 8px 16px;">▶ <ruby>書<rt>か</rt></ruby>き<ruby>順<rt>じゅん</rt></ruby></button>
           </div>
 
           <div id="kdYColumnDataArea" style="width: 100%; text-align: left; font-size: 1.1rem; color: #2d3748; background: #fff5f5; padding: 15px; border-radius: 10px; border: 2px solid #fed7d7; box-sizing: border-box; line-height: 1.5; font-weight: bold; margin-bottom: 15px; display: none;">
@@ -323,7 +375,7 @@
               <div id="kdKakijunBody"></div>
           </div>
 
-          <button id="kdYonkomaBtn" style="display: none; margin-top: 15px; margin-right: 10px; background: #805ad5; color: white; border: none; padding: 10px 30px; border-radius: 20px; cursor: pointer; font-weight: bold;">🎁 四コマ漫画を見る</button>
+          <button id="kdYonkomaBtn" style="display: none; margin-top: 15px; margin-right: 10px; background: #805ad5; color: white; border: none; padding: 10px 30px; border-radius: 20px; cursor: pointer; font-weight: bold;">🎁 <ruby>四<rt>よん</rt></ruby>コマ<ruby>漫画<rt>まんが</rt></ruby>を<ruby>見<rt>み</rt></ruby>る</button>
           <button onclick="closeKanjiDetailModal()" style="margin-top: 15px; background: #e2e8f0; color:#4a5568; border: none; padding: 10px 30px; border-radius: 20px; cursor: pointer; font-weight: bold;">とじる</button>
       </div>
   </div>
@@ -449,6 +501,7 @@
 
         window.showAnswer = function(input, answer) {
             if (input.disabled) return;
+            if (window.noteReviewKanji && input.dataset.kanji) window.noteReviewKanji(input.dataset.kanji, 'よみ答え');
             
             // 既存タイマーの解除
             if (input.dataset.clearTimer) {
@@ -583,9 +636,9 @@
                 { fcMode: fcMode, fcAutoSec: fcAutoSec, fcIdx: fcIdx });
         };
         window.applyFcSettingLabels = function() {
-            document.getElementById('fcModeBtn').textContent = fcMode === 'read' ? '読み' : '書き';
+            document.getElementById('fcModeBtn').innerHTML = fcMode === 'read' ? '<ruby>読<rt>よ</rt></ruby>み' : '<ruby>書<rt>か</rt></ruby>き';
             document.getElementById('fcAutoBtn').textContent =
-                fcAutoSec === 0 ? '自動：切' : fcAutoSec === 1.5 ? '自動：はやい' : fcAutoSec === 3 ? '自動：ふつう' : '自動：ゆっくり';
+                fcAutoSec === 0 ? '<ruby>自動<rt>じどう</rt></ruby>：<ruby>切<rt>き</rt></ruby>る' : fcAutoSec === 1.5 ? '自動：はやい' : fcAutoSec === 3 ? '自動：ふつう' : '自動：ゆっくり';
         };
 
         window.saveProgressToStorage = function() {
@@ -667,7 +720,7 @@
                     btn.disabled = false;
                     btn.style.opacity = '1';
                     btn.style.cursor = 'pointer';
-                    btn.innerHTML = `<span>ミニゲーム</span><span style="margin-top: 25px; font-size: 1.2rem; font-weight: bold; writing-mode: horizontal-tb;">あと${plays}回</span>`;
+                    btn.innerHTML = `<span>ミニゲーム</span><span style="margin-top: 25px; font-size: 1.2rem; font-weight: bold; writing-mode: horizontal-tb;">あと${plays}<ruby>回<rt>かい</rt></ruby></span>`;
                 } else {
                     const remaining = 30 - balance;
                     btn.disabled = true;
@@ -697,22 +750,22 @@
             };
             const bRecord = mgBestRecords.bushu || { score: 0, time: null };
             const bushuEl = document.getElementById('bestScoreBushu');
-            if(bushuEl) bushuEl.textContent = `最高正解数: ${bRecord.score}問` + (bRecord.time !== null ? ` (最速全問正解: ${formatTime(bRecord.time)})` : '');
+            if(bushuEl) bushuEl.innerHTML = `<ruby>最高正解数<rt>さいこうせいかいすう</rt></ruby>: ${bRecord.score}<ruby>問<rt>もん</rt></ruby>` + (bRecord.time !== null ? ` (<ruby>最速全問正解<rt>さいそくぜんもんせいかい</rt></ruby>: ${formatTime(bRecord.time)})` : '');
 
             const nRecord = mgBestRecords.naritachi || { score: 0, time: null };
             const naritachiEl = document.getElementById('bestScoreNaritachi');
-            if(naritachiEl) naritachiEl.textContent = `最高正解数: ${nRecord.score}問` + (nRecord.time !== null ? ` (最速全問正解: ${formatTime(nRecord.time)})` : '');
+            if(naritachiEl) naritachiEl.innerHTML = `<ruby>最高正解数<rt>さいこうせいかいすう</rt></ruby>: ${nRecord.score}<ruby>問<rt>もん</rt></ruby>` + (nRecord.time !== null ? ` (<ruby>最速全問正解<rt>さいそくぜんもんせいかい</rt></ruby>: ${formatTime(nRecord.time)})` : '');
 
             const kRecord = mgBestRecords.keisan || { score: 0, time: null };
             const keisanEl = document.getElementById('bestScoreKeisan');
-            if(keisanEl) keisanEl.textContent = `最高正解数: ${kRecord.score}問` + (kRecord.time !== null ? ` (最速全問正解: ${formatTime(kRecord.time)})` : '');
+            if(keisanEl) keisanEl.innerHTML = `<ruby>最高正解数<rt>さいこうせいかいすう</rt></ruby>: ${kRecord.score}<ruby>問<rt>もん</rt></ruby>` + (kRecord.time !== null ? ` (<ruby>最速全問正解<rt>さいそくぜんもんせいかい</rt></ruby>: ${formatTime(kRecord.time)})` : '');
 
             Object.keys(mgKotowazaCategories).forEach(cat => {
                 const key = `kotowaza_${cat}`;
                 const record = mgBestRecords[key] || { score: 0, time: null };
                 const el = document.getElementById(`bestScoreKotowaza_${window.getHash(cat)}`);
                 if (el) {
-                    el.textContent = `最高正解数: ${record.score}問` + (record.time !== null ? ` (最速全問正解: ${formatTime(record.time)})` : '');
+                    el.innerHTML = `<ruby>最高正解数<rt>さいこうせいかいすう</rt></ruby>: ${record.score}<ruby>問<rt>もん</rt></ruby>` + (record.time !== null ? ` (<ruby>最速全問正解<rt>さいそくぜんもんせいかい</rt></ruby>: ${formatTime(record.time)})` : '');
                 }
             });
         }
@@ -736,6 +789,7 @@
             document.getElementById('topPage').style.display = 'flex';
             document.querySelectorAll('.container, #flashcardPage, #minigameMenuPage, #minigamePlayPage, #printPage').forEach(el => el.style.display = 'none');
             document.getElementById('backToTopBtnMain').style.display = 'none';
+            if (window.updateTopTrivia) window.updateTopTrivia();
         }
 
         window.processFurigana = async function(text) {
@@ -777,7 +831,7 @@
                 const el = document.getElementById(id);
                 if (el) {
                     const currentVal = el.value;
-                    el.innerHTML = '<option value="">学年...</option>';
+                    el.innerHTML = '<option value="">学年（がくねん）...</option>';
                     grades.forEach(g => el.innerHTML += `<option value="${g}">${g}</option>`);
                     if (grades.includes(currentVal)) el.value = currentVal;
                 }
@@ -798,7 +852,7 @@
             ['unitSelector', 'readUnitSelector', 'fcUnitSelector', 'printUnitSelector'].forEach(id => {
                 const sel = document.getElementById(id);
                 if (sel) {
-                    sel.innerHTML = '<option value="">単元...</option><option value="all">すべて</option>';
+                    sel.innerHTML = '<option value="">単元（たんげん）...</option><option value="all">すべて</option>';
                     units.forEach(u => sel.innerHTML += `<option value="${u}">${u}</option>`);
                 }
             });
@@ -826,7 +880,7 @@
         window.loadKanjiPracticeData = async function() {
             if (kanjiPracticeDataLoaded) return;
             const selector = document.getElementById('kanjiPracticeSelector');
-            selector.innerHTML = '<option value="">読込中...</option>';
+            selector.innerHTML = '<option value="">読込中（よみこみちゅう）...</option>';
             if (await window.loadFallbackData()) {
                 kanjiPracticeRawData = window.FALLBACK_KANJI_PRACTICE.map(cols => {
                     const r = new Array(26).fill('');
@@ -834,11 +888,11 @@
                     return r;
                 });
                 const grades = [...new Set(kanjiPracticeRawData.slice(1).map(r => r[0]?.trim()).filter(v => v))];
-                selector.innerHTML = '<option value="">学年を選択...</option>';
+                selector.innerHTML = '<option value="">学年（がくねん）を選択（せんたく）...</option>';
                 grades.forEach(g => selector.innerHTML += `<option value="${g}">${g}</option>`);
                 kanjiPracticeDataLoaded = true;
             } else {
-                selector.innerHTML = '<option value="">失敗</option>';
+                selector.innerHTML = '<option value="">失敗（しっぱい）</option>';
             }
         };
 
@@ -1086,10 +1140,10 @@
                 let owned = [];
                 try { owned = JSON.parse(localStorage.getItem("kanjiYonkomaCollection") || "{}").owned || []; } catch(e) {}
                 if (owned.includes(YONKOMA_MAP[kanji])) {
-                    yBtn.textContent = '🎁 四コマ漫画を見る';
+                    yBtn.innerHTML = '🎁 <ruby>四<rt>よん</rt></ruby>コマ<ruby>漫画<rt>まんが</rt></ruby>を<ruby>見<rt>み</rt></ruby>る';
                     yBtn.onclick = () => { location.href = 'yonkoma.html#' + YONKOMA_MAP[kanji]; };
                 } else {
-                    yBtn.textContent = '🎁 四コマ漫画コレクションへ';
+                    yBtn.innerHTML = '🎁 <ruby>四<rt>よん</rt></ruby>コマ<ruby>漫画<rt>まんが</rt></ruby>コレクションへ';
                     yBtn.onclick = () => { location.href = 'yonkoma.html'; };
                 }
                 yBtn.style.display = 'inline-block';
@@ -1286,9 +1340,9 @@ function kkJudgeStroke(traceRaw,samples){
 }
 
 const KK_MODES=[
-  {id:'practice', title:'① なぞり練習', desc:'あおい画を なぞってね', bg:'#ebf8ff', border:'#90cdf4', head:'#2a4365'},
-  {id:'check',    title:'② チェック',   desc:'うすい字を見て、書き順どおりに なぞってね', bg:'#f0fff4', border:'#9ae6b4', head:'#276749'},
-  {id:'final',    title:'③ 最終チェック', desc:'字は見えないよ。1画目がある場所を なぞってね', bg:'#fff5f5', border:'#feb2b2', head:'#9b2c2c'}
+  {id:'practice', title:'① なぞり<ruby>練習<rt>れんしゅう</rt></ruby>', desc:'あおい<ruby>画<rt>かく</rt></ruby>を なぞってね', bg:'#ebf8ff', border:'#90cdf4', head:'#2a4365'},
+  {id:'check',    title:'② チェック',   desc:'うすい<ruby>字<rt>じ</rt></ruby>を<ruby>見<rt>み</rt></ruby>て、<ruby>書<rt>か</rt></ruby>き<ruby>順<rt>じゅん</rt></ruby>どおりに なぞってね', bg:'#f0fff4', border:'#9ae6b4', head:'#276749'},
+  {id:'final',    title:'③ <ruby>最終<rt>さいしゅう</rt></ruby>チェック', desc:'<ruby>字<rt>じ</rt></ruby>は<ruby>見<rt>み</rt></ruby>えないよ。1<ruby>画目<rt>かくめ</rt></ruby>がある<ruby>場所<rt>ばしょ</rt></ruby>を なぞってね', bg:'#fff5f5', border:'#feb2b2', head:'#9b2c2c'}
 ];
 
 // container の中に3つのマスを作る。hooks: fetchPaths(kanji), isDone(kanji,mode), award(kanji,mode)->初回ならtrue, getSoundOn(), setSoundOn(on)
@@ -1319,17 +1373,17 @@ function kkCreatePanel(container,kanji,hooks){
   const head=document.createElement('div');
   head.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;';
   const headTitle=document.createElement('div');
-  headTitle.textContent='✏️ 書き順チェック「'+kanji+'」';
+  headTitle.innerHTML='✏️ <ruby>書<rt>か</rt></ruby>き<ruby>順<rt>じゅん</rt></ruby>チェック「'+kanji+'」';
   headTitle.style.cssText='font-size:1.25rem;font-weight:bold;color:#276749;';
   const soundBtn=document.createElement('button');
-  soundBtn.textContent=soundOn?'🔊 音 オン':'🔇 音 オフ';
+  soundBtn.innerHTML=soundOn?'🔊 <ruby>音<rt>おと</rt></ruby> オン':'🔇 <ruby>音<rt>おと</rt></ruby> オフ';
   soundBtn.style.cssText='border:none;border-radius:20px;padding:7px 16px;font-size:0.95rem;font-weight:bold;cursor:pointer;background:#e2e8f0;color:#2d3748;';
-  soundBtn.onclick=()=>{ soundOn=!soundOn; soundBtn.textContent=soundOn?'🔊 音 オン':'🔇 音 オフ'; try{ if(hooks.setSoundOn) hooks.setSoundOn(soundOn); }catch(e){} };
+  soundBtn.onclick=()=>{ soundOn=!soundOn; soundBtn.innerHTML=soundOn?'🔊 <ruby>音<rt>おと</rt></ruby> オン':'🔇 <ruby>音<rt>おと</rt></ruby> オフ'; try{ if(hooks.setSoundOn) hooks.setSoundOn(soundOn); }catch(e){} };
   head.appendChild(headTitle); head.appendChild(soundBtn);
   container.appendChild(head);
 
   const loading=document.createElement('div');
-  loading.textContent='読み込み中…';
+  loading.innerHTML='<ruby>読<rt>よ</rt></ruby>み<ruby>込<rt>こ</rt></ruby>み<ruby>中<rt>ちゅう</rt></ruby>…';
   loading.style.cssText='text-align:center;font-weight:bold;color:#718096;padding:18px 0;';
   container.appendChild(loading);
 
@@ -1342,14 +1396,14 @@ function kkCreatePanel(container,kanji,hooks){
     const titleRow=document.createElement('div');
     titleRow.style.cssText='display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;';
     const h=document.createElement('div');
-    h.textContent=mode.title;
+    h.innerHTML=mode.title;
     h.style.cssText='font-size:1.3rem;font-weight:bold;color:'+mode.head+';';
     const badge=document.createElement('span');
     badge.style.cssText='font-size:0.85rem;font-weight:bold;border-radius:14px;padding:3px 12px;background:#fff;color:#b7791f;border:2px solid #fbd38d;';
     titleRow.appendChild(h); titleRow.appendChild(badge);
     card.appendChild(titleRow);
     const desc=document.createElement('div');
-    desc.textContent=mode.desc;
+    desc.innerHTML=mode.desc;
     desc.style.cssText='font-size:0.95rem;color:#4a5568;margin:2px 0;';
     card.appendChild(desc);
     const prog=document.createElement('div');
@@ -1395,7 +1449,7 @@ function kkCreatePanel(container,kanji,hooks){
     svg.appendChild(traceEl);
     masu.appendChild(svg);
 
-    const st={mode,step:0,drawing:false,trace:[],masu,msg,prog,dots,badge,strokeEls,traceEl};
+    const st={mode,step:0,drawing:false,trace:[],masu,msg,prog,dots,badge,strokeEls,traceEl,fails:0};
     states[mode.id]=st;
 
     function refreshBadge(){
@@ -1412,8 +1466,8 @@ function kkCreatePanel(container,kanji,hooks){
         else if(mode.id==='practice'&&i===st.step){ p.setAttribute('stroke','#3182ce'); p.setAttribute('stroke-width','5.2'); p.setAttribute('opacity','1'); }
         else { p.setAttribute('stroke','#cbd5e0'); p.setAttribute('stroke-width','4.6'); p.setAttribute('opacity','1'); }
       });
-      if(st.step>=paths.length) prog.textContent='ぜんぶ できたよ！（'+paths.length+'画）';
-      else prog.textContent=(st.step+1)+'画目 ／ '+paths.length+'画';
+      if(st.step>=paths.length) prog.innerHTML='ぜんぶ できたよ！（'+paths.length+'<ruby>画<rt>かく</rt></ruby>）';
+      else prog.innerHTML=(st.step+1)+'<ruby>画目<rt>かくめ</rt></ruby> ／ '+paths.length+'<ruby>画<rt>かく</rt></ruby>';
       dots.textContent='●'.repeat(st.step)+'○'.repeat(Math.max(0,paths.length-st.step));
     }
     st.paint=paint;
@@ -1422,7 +1476,7 @@ function kkCreatePanel(container,kanji,hooks){
       st.step=0; st.trace=[]; st.drawing=false;
       traceEl.setAttribute('points',''); traceEl.setAttribute('opacity','0.75');
       paint(); refreshBadge();
-      msg.textContent= mode.id==='final' ? '1画目がある場所を なぞってみてね' : '1画目から なぞってみてね';
+      msg.innerHTML= mode.id==='final' ? '1<ruby>画目<rt>かくめ</rt></ruby>がある<ruby>場所<rt>ばしょ</rt></ruby>を なぞってみてね' : '1<ruby>画目<rt>かくめ</rt></ruby>から なぞってみてね';
       msg.style.color='#2d3748';
     }
     st.reset=reset;
@@ -1471,16 +1525,18 @@ function kkCreatePanel(container,kanji,hooks){
           }
         }else{
           soundOk();
-          msg.textContent='いいね！つぎは '+(st.step+1)+'画目だよ';
+          msg.innerHTML='いいね！つぎは '+(st.step+1)+'<ruby>画目<rt>かくめ</rt></ruby>だよ';
           msg.style.color='#276749';
         }
       }else{
         let other=-1;
         for(let i=st.step+1;i<paths.length;i++){ if(kkJudgeStroke(doneTrace,samplesList[i]).ok){ other=i; break; } }
-        if(other>=0) msg.textContent='その画は '+(other+1)+'画目だよ。まずは '+(st.step+1)+'画目を なぞってみてね';
-        else if(r.coverage>=0.45) msg.textContent='おしい！'+(st.step+1)+'画目を さいごまで なぞってみてね';
-        else msg.textContent='もういちど、'+(st.step+1)+'画目を なぞってみてね';
+        if(other>=0) msg.innerHTML='その<ruby>画<rt>かく</rt></ruby>は '+(other+1)+'<ruby>画目<rt>かくめ</rt></ruby>だよ。まずは '+(st.step+1)+'<ruby>画目<rt>かくめ</rt></ruby>を なぞってみてね';
+        else if(r.coverage>=0.45) msg.innerHTML='おしい！'+(st.step+1)+'<ruby>画目<rt>かくめ</rt></ruby>を さいごまで なぞってみてね';
+        else msg.innerHTML='もういちど、'+(st.step+1)+'<ruby>画目<rt>かくめ</rt></ruby>を なぞってみてね';
         msg.style.color='#b7791f';
+        st.fails=(st.fails||0)+1;
+        if(st.fails>=3 && hooks.onFail){ try{ hooks.onFail(kanji,mode.id); }catch(e){} st.fails=0; }
         traceEl.setAttribute('opacity','0.25');
         setTimeout(()=>{ traceEl.setAttribute('points',''); traceEl.setAttribute('opacity','0.75'); },450);
       }
@@ -1498,7 +1554,7 @@ function kkCreatePanel(container,kanji,hooks){
     loading.remove();
     if(!paths.length){
       const err=document.createElement('div');
-      err.textContent='画のデータが読み込めませんでした。もういちど開いてみてね。';
+      err.innerHTML='<ruby>画<rt>かく</rt></ruby>のデータが<ruby>読<rt>よ</rt></ruby>み<ruby>込<rt>こ</rt></ruby>めませんでした。もういちど<ruby>開<rt>ひら</rt></ruby>いてみてね。';
       err.style.cssText='text-align:center;font-weight:bold;color:#c53030;padding:14px 0;';
       container.appendChild(err);
       return;
@@ -1582,6 +1638,7 @@ function kkCreatePanel(container,kanji,hooks){
                 },
                 isDone: window.isKakijunDone,
                 award: window.awardKakijunPoint,
+                onFail: (k) => { if (window.noteReviewKanji) window.noteReviewKanji(k, 'なぞり'); },
                 getSoundOn: window.loadKakijunSoundOn,
                 setSoundOn: window.saveKakijunSoundOn
             });
@@ -1746,7 +1803,7 @@ function kkCreatePanel(container,kanji,hooks){
             }
 
             const ansBtn = document.createElement('button');
-            ansBtn.textContent = '答え';
+            ansBtn.innerHTML = '<ruby>答<rt>こた</rt></ruby>え';
             ansBtn.style.cssText = 'width: 100%; min-width: 60px; background:white; border:2px solid #cbd5e0; border-radius:6px; padding:5px 0; font-weight:bold; cursor:pointer; font-size: 0.9rem; color: #4a5568; box-sizing: border-box; text-align: center; writing-mode: horizontal-tb;';
 
             let currentLocalAnimId = 0;
@@ -1786,7 +1843,7 @@ function kkCreatePanel(container,kanji,hooks){
                         }
                     }
                 } else {
-                    item.el.innerHTML = `<span style="font-size: ${size * 0.6}px; color: #3182ce; font-family: 'Klee One', serif;">${item.char}</span>`;
+                    item.el.innerHTML = `<span style="font-size: ${size * 0.6}px; color: #3182ce; font-family: var(--kyokasho-font);">${item.char}</span>`;
                 }
             }
             // 漢字の枠を押したら、その漢字の書き順をすぐ表示
@@ -1811,7 +1868,7 @@ function kkCreatePanel(container,kanji,hooks){
                         });
                     }
                 } else {
-                    item.el.innerHTML = `<span style="font-size: ${size * 0.6}px; color: #3182ce; font-family: 'Klee One', serif;">${item.char}</span>`;
+                    item.el.innerHTML = `<span style="font-size: ${size * 0.6}px; color: #3182ce; font-family: var(--kyokasho-font);">${item.char}</span>`;
                 }
                 item.el.style.background = '#ebf8ff';
                 item.el.style.borderColor = '#63b3ed';
@@ -1906,7 +1963,7 @@ function kkCreatePanel(container,kanji,hooks){
                 }, 1000);
             } else {
                 readRemainingTime = null;
-                document.getElementById('readTimerDisplay').textContent = '無制限';
+                document.getElementById('readTimerDisplay').innerHTML = '<ruby>無制限<rt>むせいげん</rt></ruby>';
             }
             
             window.renderReadCards();
@@ -1916,7 +1973,7 @@ function kkCreatePanel(container,kanji,hooks){
             const timerEl = document.getElementById('readTimerDisplay');
             if (!timerEl) return;
             if (readRemainingTime === null) {
-                timerEl.textContent = '無制限';
+                timerEl.innerHTML = '<ruby>無制限<rt>むせいげん</rt></ruby>';
             } else {
                 const m = Math.floor(readRemainingTime / 60);
                 const s = readRemainingTime % 60;
@@ -1978,7 +2035,7 @@ function kkCreatePanel(container,kanji,hooks){
                         <span class="reading-input-wrapper" style="display: inline-flex; flex-direction: column; align-items: center; justify-content: center; writing-mode: horizontal-tb; vertical-align: middle; margin: 0 3px;">
                             <span style="position: relative; display: inline-flex; align-items: center; justify-content: center; writing-mode: vertical-rl; height: ${boxHeight};">
                                 <span style="font-size: 1rem;">（</span>
-                                <input type="text" class="reading-input" data-answer="${yomi}" style="height: ${inputHeight}; font-size: 1.15rem; padding: 4px 0;" oninput="window.checkReading(this, '${yomi}')" onkeydown="window.handleReadingKeydown(event, this, '${yomi}')">
+                                <input type="text" class="reading-input" data-answer="${yomi}" data-kanji="${kanji}" style="height: ${inputHeight}; font-size: 1.15rem; padding: 4px 0;" oninput="window.checkReading(this, '${yomi}')" onkeydown="window.handleReadingKeydown(event, this, '${yomi}')">
                                 <span style="font-size: 1rem;">）</span>
                             </span>
                             <button onclick="window.showAnswer(this.previousElementSibling.querySelector('input'), '${yomi}')" tabindex="-1" style="font-size: 0.65rem; padding: 2px 5px; border: 1px solid #cbd5e0; border-radius: 4px; background: white; cursor: pointer; color: #4a5568; line-height: 1.2; margin-top: 3px; white-space: nowrap;">答え</button>
@@ -2260,7 +2317,7 @@ function kkCreatePanel(container,kanji,hooks){
         window.toggleFcAuto = () => {
             // 切 → はやい(1.5秒) → ふつう(3秒) → ゆっくり(5秒) → 切
             fcAutoSec = (fcAutoSec === 0) ? 1.5 : (fcAutoSec === 1.5) ? 3 : (fcAutoSec === 3) ? 5 : 0;
-            const label = fcAutoSec === 0 ? '自動：切' : fcAutoSec === 1.5 ? '自動：はやい' : fcAutoSec === 3 ? '自動：ふつう' : '自動：ゆっくり';
+            const label = fcAutoSec === 0 ? '<ruby>自動<rt>じどう</rt></ruby>：<ruby>切<rt>き</rt></ruby>る' : fcAutoSec === 1.5 ? '自動：はやい' : fcAutoSec === 3 ? '自動：ふつう' : '自動：ゆっくり';
             document.getElementById('fcAutoBtn').textContent = label;
             window.restartFcAuto();
             window.rememberFlashcard();
@@ -2268,7 +2325,7 @@ function kkCreatePanel(container,kanji,hooks){
 
         window.toggleFcMode = () => {
             fcMode = fcMode === 'read' ? 'write' : 'read';
-            document.getElementById('fcModeBtn').textContent = fcMode === 'read' ? '読み' : '書き';
+            document.getElementById('fcModeBtn').innerHTML = fcMode === 'read' ? '<ruby>読<rt>よ</rt></ruby>み' : '<ruby>書<rt>か</rt></ruby>き';
             window.showFc();
             window.rememberFlashcard();
         };
@@ -2296,7 +2353,7 @@ function kkCreatePanel(container,kanji,hooks){
                 }
             });
 
-            const fontStyle = "font-family: 'UD デジタル 教科書体 N-R', 'UD Digi Kyokasho N-R', 'Klee One', '教科書体', serif;";
+            const fontStyle = "font-family: var(--kyokasho-font);";
 
             const answerHtml = answers.join('　');
             document.getElementById('fcFrontText').innerHTML = `
@@ -2905,14 +2962,14 @@ function kkCreatePanel(container,kanji,hooks){
             window.checkAndSaveMgRecord(recordKey, currentMgScore, currentMgData.length, diffInSec);
             
             document.getElementById('mgEndOverlay').style.display = 'flex';
-            document.getElementById('mgFinalScore').innerHTML = `${currentMgData.length}問中 ${currentMgScore}問 正解！<br><span style="font-size:2rem;color:#718096;">タイム：${Math.floor(diffInSec/60)>0?Math.floor(diffInSec/60)+'分':''}${diffInSec%60}秒</span>`;
+            document.getElementById('mgFinalScore').innerHTML = `${currentMgData.length}<ruby>問<rt>もん</rt></ruby><ruby>中<rt>ちゅう</rt></ruby> ${currentMgScore}<ruby>問<rt>もん</rt></ruby> <ruby>正解<rt>せいかい</rt></ruby>！<br><span style="font-size:2rem;color:#718096;">タイム：${Math.floor(diffInSec/60)>0?Math.floor(diffInSec/60)+'<ruby>分<rt>ふん</rt></ruby>':''}${diffInSec%60}<ruby>秒<rt>びょう</rt></ruby></span>`;
             
             const plays = Math.floor(window.getPointBalance() / 30);
             const btnContainer = document.getElementById('mgEndButtons');
             if (plays > 0) {
-                btnContainer.innerHTML = `<div style="display:flex;gap:20px;"><button class="btn-blue" onclick="goToMinigameMenu()" style="font-size:1.8rem;background:#48bb78;">別のゲーム</button><button class="btn-blue" onclick="startMinigame('${currentMgType}', '${currentMgCategory || ''}')" style="font-size:1.8rem;">もう１回</button></div>`;
+                btnContainer.innerHTML = `<div style="display:flex;gap:20px;"><button class="btn-blue" onclick="goToMinigameMenu()" style="font-size:1.8rem;background:#48bb78;"><ruby>別<rt>べつ</rt></ruby>のゲーム</button><button class="btn-blue" onclick="startMinigame('${currentMgType}', '${currentMgCategory || ''}')" style="font-size:1.8rem;">もう１<ruby>回<rt>かい</rt></ruby></button></div>`;
             } else {
-                btnContainer.innerHTML = `<div style="font-size:1.5rem;color:#e53e3e;font-weight:bold;margin-bottom:20px;">あそべる回数がなくなりました。</div><button class="btn-blue" onclick="goToTopMode()" style="font-size:1.8rem;background:#718096;">トップへ</button>`;
+                btnContainer.innerHTML = `<div style="font-size:1.5rem;color:#e53e3e;font-weight:bold;margin-bottom:20px;">あそべる<ruby>回数<rt>かいすう</rt></ruby>がなくなりました。</div><button class="btn-blue" onclick="goToTopMode()" style="font-size:1.8rem;background:#718096;">トップへ</button>`;
             }
         };
 
@@ -2982,8 +3039,534 @@ function kkCreatePanel(container,kanji,hooks){
             }
         });
 
+
+        // ===== 今までの復習・似ている漢字の見分け・漢字トリビア =====
+        // 復習の対象は、正しく読めるかな？で「答え」を押した漢字と、
+        // 漢字練習のなぞりで何度もやり直しになった漢字だけ。
+        // 対象が足りない時は、今までに取り組んだ字、学年の字の順に補い、必ず問題を出す。
+        // 見分けクイズにはポイントを付けない。新しい記録は専用キーに入れる。
+        const SIMILAR_PAIRS = [
+            ['未','末','□来（みらい）','週□（しゅうまつ）','「未」は下の横画が長く、「末」は上の横画が長いよ'],
+            ['土','士','□（つち）で あそぶ','武□（ぶし）','「土」は下の横画が長く、「士」は上の横画が長いよ'],
+            ['日','目','□（ひ）が のぼる','□（め）が さめる','「日」は中の横画が1本、「目」は2本だよ'],
+            ['白','自','□い（しろい） ゆき','□分（じぶん）で やる','「自」は上に短い画が付いているよ'],
+            ['大','太','□きい（おおきい） 木','□い（ふとい） えだ','「太」には点が付いているよ'],
+            ['小','少','□さい（ちいさい） 犬','□ない（すくない） 人','「少」には下に点と払いがあるよ'],
+            ['木','本','□（き）に のぼる','□（ほん）を よむ','「本」は下に横画が1本多いよ'],
+            ['人','入','□（ひと）が いる','へやに □る（はいる）','「入」は右の画が左の画より上に突き出るよ'],
+            ['力','刀','□（ちから）を こめる','□（かたな）で きる','「刀」は2画目の折れ方がちがうよ'],
+            ['手','毛','□（て）を あらう','□（け）が ぬける','「毛」は下の画がはねるよ'],
+            ['牛','午','□（うし）が いる','□前（ごぜん）9時','「牛」は縦画が上に突き出るよ'],
+            ['貝','見','□（かい）を ひろう','山を □る（みる）','「見」は下が「人」の形、「貝」は下に点が2つあるよ'],
+            ['右','石','□（みぎ）に まがる','□（いし）を ひろう','「右」と「石」は、上の画の付き方がちがうよ'],
+            ['鳥','島','□（とり）が とぶ','□（しま）へ わたる','「島」の下は「山」、「鳥」の下は点々だよ'],
+            ['晴','清','空が □れる（はれる）','□い（きよい） 水','「晴」は日へん、「清」はさんずいだよ'],
+            ['池','地','□（いけ）に さかな','□面（じめん）に おく','「池」はさんずい、「地」はつちへんだよ'],
+            ['枝','技','木の □（えだ）','□（わざ）を みがく','「枝」はきへん、「技」はてへんだよ'],
+            ['待','持','友だちを □つ（まつ）','にもつを □つ（もつ）','「待」はぎょうにんべん、「持」はてへんだよ'],
+            ['開','聞','ドアを □ける（あける）','音を □く（きく）','「開」の中は横画、「聞」の中は「耳」だよ'],
+            ['買','売','本を □う（かう）','花を □る（うる）','「買」の下は「貝」、「売」の下は「儿」の形だよ'],
+            ['話','語','友だちと □す（はなす）','日本□（にほんご）','「話」は舌、「語」は五と口だよ'],
+            ['読','続','本を □む（よむ）','話が □く（つづく）','「読」はごんべん、「続」は糸へんだよ'],
+            ['遠','園','□い（とおい） 町','公□（こうえん）で あそぶ','「遠」はしんにょう、「園」はくにがまえだよ'],
+            ['暑','者','□い（あつい） 夏','□（もの）が いる','「暑」は上に「日」が付いているよ'],
+            ['弱','強','□い（よわい） 風','□い（つよい） 力','「弱」は弓が2つ、「強」は弓と虫だよ'],
+            ['勉','免','□強（べんきょう）する','□許（めんきょ）を とる','「勉」は力、「免」は下の形がちがうよ'],
+            ['天','夫','□（てん）まで とどく','工□（くふう）する','「夫」は縦画が上の横画より上にはみ出るよ'],
+            ['王','玉','□さま（おうさま）','□（たま）を ひろう','「玉」には右下に点があるよ'],
+            ['弓','引','□（ゆみ）を ひく','ドアを □く（ひく）','「引」は弓に縦画が付いているよ'],
+            ['母','毎','□（はは）と 話す','□日（まいにち） 読む','「毎」は上に画が付いているよ'],
+            ['先','光','□（さき）へ 進む','□（ひかり）が さす','「先」と「光」は、上の部分の形がちがうよ'],
+            ['学','字','□校（がっこう）へ 行く','漢□（かんじ）を 書く','「学」は上に点々、「字」はうかんむりだよ'],
+            ['汽','気','□車（きしゃ）に 乗る','元□（げんき）に あそぶ','「汽」はさんずいが付いているよ'],
+            ['元','兄','□気（げんき）な 声','□（あに）と あそぶ','「元」は横画、「兄」は口があるよ'],
+            ['書','昼','字を □く（かく）','□（ひる）ごはんを 食べる','「書」は日、「昼」は尺に点があるよ'],
+            ['住','往','町に □む（すむ）','□復（おうふく）する','「住」はにんべん、「往」はぎょうにんべんだよ'],
+            ['注','柱','水を □ぐ（そそぐ）','□（はしら）を 立てる','「注」はさんずい、「柱」はきへんだよ'],
+            ['泳','永','プールで □ぐ（およぐ）','□遠（えいえん）に 残る','「泳」はさんずいが付いているよ'],
+            ['洋','羊','□服（ようふく）を 着る','□（ひつじ）が いる','「洋」はさんずいが付いているよ'],
+            ['味','未','□（あじ）を みる','□来（みらい）を 考える','「味」は口へんが付いているよ'],
+            ['命','令','□（いのち）を 大事にする','命□（めいれい）を 聞く','「命」には口があるよ'],
+            ['品','晶','□物（しなもの）を 並べる','水□（すいしょう）が 光る','「品」は口が3つ、「晶」は日が3つだよ'],
+            ['由','申','理□（りゆう）を 話す','□しこむ（もうしこむ）','「申」は縦画が上下にはみ出るよ'],
+            ['有','右','お金が □る（ある）','□（みぎ）へ 曲がる','「有」は月、「右」は口だよ'],
+            ['陽','場','太□（たいよう）が のぼる','広□（ひろば）で あそぶ','「陽」はこざとへん、「場」はつちへんだよ'],
+            ['旅','族','□（たび）に 出る','家□（かぞく）と 話す','「旅」と「族」は、右下の形がちがうよ'],
+            ['両','雨','□手（りょうて）で 持つ','□（あめ）が 降る','「雨」には点々があるよ'],
+            ['緑','録','□（みどり）の 葉','記□（きろく）を 書く','「緑」は糸へん、「録」は金へんだよ'],
+            ['礼','札','お□（れい）を 言う','名□（なふだ）を 付ける','「礼」はしめすへん、「札」はきへんだよ']
+        ];
+        // 「まちがいの字」と正しい字を見分けるクイズ。
+        // mask は正しい字から消す部分、add は余分に足す画（[x1,y1,x2,y2]）。
+        const WRONG_GLYPH_QUESTIONS = [
+            ['牛','うし','「牛」は縦画が上の横画より上にはみ出るよ',[[46,4,9,20]],[]],
+            ['午','ごぜんの「ご」','「午」は縦画が上にはみ出さないよ',[],[[50,8,50,28]]],
+            ['央','ちゅうおうの「おう」','「央」は縦画が下にはみ出るよ',[[44,70,13,28]],[]],
+            ['申','もうす','「申」は縦画が上下にはみ出るよ',[[44,0,13,24],[44,76,13,24]],[]],
+            ['由','りゆうの「ゆう」','「由」は縦画が上にはみ出るよ',[[44,0,13,26]],[]],
+            ['甲','こうら','「甲」は縦画が下にはみ出るよ',[[44,72,13,26]],[]],
+            ['車','くるま','「車」は縦画が上下にはみ出るよ',[[44,0,13,24],[44,76,13,24]],[]],
+            ['東','ひがし','「東」は縦画が上下にはみ出るよ',[[44,0,13,22],[44,78,13,22]],[]],
+            ['山','やま','「山」は真ん中の縦画が上にはみ出るよ',[[46,8,9,22]],[]],
+            ['天','てん','「天」は縦画が上にはみ出さないよ',[],[[50,6,50,24]]],
+            ['夫','くふうの「ふ」','「夫」は縦画が上にはみ出るよ',[[46,4,9,20]],[]],
+            ['主','ぬし','「主」は上に点があるよ',[[42,2,18,20]],[]],
+            ['玉','たま','「玉」は右下に点があるよ',[[58,50,30,24]],[]],
+            ['太','ふとい','「太」は下に点があるよ',[[40,62,21,22]],[]],
+            ['犬','いぬ','「犬」は右上に点があるよ',[[60,12,26,26]],[]],
+            ['日','ひ','「日」は中に横画が1本あるよ',[[28,45,44,9]],[]],
+            ['目','め','「目」は中に横画が2本あるよ',[[29,35,42,8]],[]],
+            ['白','しろい','「白」は上に短い画があるよ',[[20,5,37,20]],[]],
+            ['千','せん','「千」は上に斜めの画があるよ',[[14,0,70,29]],[]],
+            ['矢','や','「矢」は上に斜めの画があるよ',[[8,0,84,31],[8,31,24,10]],[]],
+            ['小','ちいさい','「小」は左右に点があるよ',[[9,41,38,30],[53,41,43,30]],[]],
+            ['少','すくない','「少」は下に点があるよ',[[43,71,25,23]],[]],
+            ['氷','こおり','「氷」は左に点があるよ',[[5,25,29,32]],[]],
+            ['永','ながい','「永」は上に点があるよ',[[43,6,16,21]],[]],
+            ['衣','ころも','「衣」は上に点があるよ',[[43,6,16,21]],[]],
+            ['冬','ふゆ','「冬」は下に点が2つあるよ',[[22,71,56,17]],[]],
+            ['寒','さむい','「寒」は下に点が2つあるよ',[[12,68,76,28]],[]],
+            ['昼','ひる','「昼」は下に点があるよ',[[60,63,26,24]],[]],
+            ['専','せんもんの「せん」','「専」は下に点があるよ',[[68,56,20,17]],[]],
+            ['住','すむ','「住」の右側「主」には点があるよ',[[58,6,30,23]],[]],
+            ['注','そそぐ','「注」の右側「主」には点があるよ',[[56,6,30,23]],[]],
+            ['柱','はしら','「柱」の右側「主」には点があるよ',[[48,0,52,29]],[]],
+            ['泳','およぐ','「泳」の右側「永」には点があるよ',[[55,0,40,32]],[]],
+            ['人','ひと','「人」に横画はないよ',[],[[29,58,71,58]]],
+            ['大','おおきい','「大」は横画があるよ',[[15,44,70,14]],[]],
+            ['十','じゅう','「十」に点はないよ',[],[[63,30,72,41]]],
+            ['田','た','「田」は真ん中に縦画があるよ',[[46,23,9,54]],[]],
+            ['正','ただしい','「正」は下に横画があるよ',[[15,73,29,19],[56,73,29,19]],[]],
+            ['下','した','「下」は点があるよ',[[51,49,30,30]],[]],
+            ['王','おうさま','「王」に点はないよ',[],[[68,60,77,70]]],
+            ['口','くち','「口」の中に横画はないよ',[],[[31,50,69,50]]],
+            ['木','き','「木」の下に横画はないよ',[],[[29,74,71,74]]],
+            ['弓','ゆみ','「弓」に縦画はないよ',[],[[72,18,72,82]]]
+        ];
+        const KANJI_TRIVIA = [
+            '「日」という漢字は、太陽の形からできたと言われているよ。',
+            '「月」という漢字は、三日月の形からできたと言われているよ。',
+            '「山」という漢字は、山の峰の形からできたと言われているよ。',
+            '「川」という漢字は、水が流れる形からできたと言われているよ。',
+            '「木」が2つで「林」、3つで「森」になるよ。木が多い感じがするね。',
+            '「休」は、人が木のそばで休む形からできたと言われているよ。',
+            '「明」は「日」と「月」で、明るいことを表しているよ。',
+            '「晶」は「日」が3つで、きらきら光る感じを表しているよ。',
+            '「品」は「口」が3つ集まった字だよ。',
+            '「耳」は耳の形、「目」は目の形からできたと言われているよ。',
+            '「本」は木の根もとに印を付けた字で、もとの意味があったらしいよ。',
+            '「末」は木の先に印を付けた字で、はしの意味があったらしいよ。',
+            '「上」と「下」は、線の上か下かで意味を表しているよ。',
+            '「中」は、真ん中を通る線で「まんなか」を表しているよ。',
+            'さんずいのある漢字は、水に関係する字が多いよ。海・池・泳・洗などだね。',
+            'きへんのある漢字は、木や木で作った物に関係する字が多いよ。枝・柱・板などだね。',
+            'てへんのある漢字は、手の動きに関係する字が多いよ。持つ・拾う・打つなどだね。',
+            'ごんべんのある漢字は、言葉に関係する字が多いよ。話す・語る・読むなどだね。',
+            '糸へんのある漢字は、糸や布に関係する字が多いよ。線・紙・絵などだね。',
+            '金へんのある漢字は、金属に関係する字が多いよ。銀・鉄・銅などだね。',
+            '虫へんのある漢字は、虫に関係する字が多いよ。蚊・蜂・蝶などだね。',
+            '魚へんのある漢字は、魚に関係する字が多いよ。',
+            '馬へんのある漢字は、馬に関係する字が多いよ。駅・駐・騎などだね。',
+            '車へんのある漢字は、車や回ることに関係する字が多いよ。転・輪などだね。',
+            'あめかんむりのある漢字は、天気に関係する字が多いよ。雪・雲・電などだね。',
+            '日へんのある漢字は、太陽や天気、時間に関係する字が多いよ。晴・暗・曜などだね。',
+            'にくづきのある漢字は、体に関係する字が多いよ。腹・腕・脚などだね。',
+            '心の部分がある漢字は、気持ちに関係する字が多いよ。思う・悲しい・忘れるなどだね。',
+            'りっしんべんのある漢字は、気持ちに関係する字が多いよ。情・忙などだね。',
+            'くさかんむりのある漢字は、植物に関係する字が多いよ。花・葉・薬などだね。',
+            'たけかんむりのある漢字は、竹に関係する字が多いよ。笛・筆・箱などだね。',
+            'うかんむりのある漢字は、家や屋根に関係する字が多いよ。家・室・宿などだね。',
+            'くにがまえのある漢字は、囲まれた場所に関係する字が多いよ。国・園・図などだね。',
+            'もんがまえのある漢字は、門に関係する字が多いよ。開く・聞く・間などだね。',
+            'しんにょうのある漢字は、進むことや道に関係する字が多いよ。道・遠い・進むなどだね。',
+            'にんべんのある漢字は、人に関係する字が多いよ。休む・住む・体などだね。',
+            '貝の部分がある漢字は、お金に関係する字が多いよ。昔は貝がお金の代わりだったらしいよ。',
+            '米へんのある漢字は、米や粉に関係する字が多いよ。粉・粒・精などだね。',
+            'ころもへんのある漢字は、服に関係する字が多いよ。袖・被るなどだね。',
+            '食へんのある漢字は、食べ物に関係する字が多いよ。飯・飲む・館などだね。',
+            '頁の部分がある漢字は、頭に関係する字が多いよ。顔・頭・題などだね。',
+            '「安」は、屋根の下に女の人がいる形からできたと言われているよ。',
+            '「字」は、屋根の下に子どもがいる形からできたと言われているよ。',
+            '「男」は「田」と「力」で、田で働く力を表したと言われているよ。',
+            '「聞」は、門のところで耳をすます形からできたと言われているよ。',
+            '「問」は、門のところで口でたずねる形からできたと言われているよ。',
+            '「働」は日本で作られた漢字で、人が動くことを表しているよ。',
+            '「畑」は日本で作られた漢字で、火で焼いた田を表しているよ。',
+            '「一」「二」「三」は、線の数で数を表しているよ。'
+        ];
+        // ボタン・見出し・説明文の漢字にふりがなを付ける（クイズの答えになる漢字には使わない）
+        const UI_FURIGANA = {
+            '日連続':'にちれんぞく','今まで':'いままで','取り組んだ':'とりくんだ','やり直し':'やりなおし',
+            '間違えても':'まちがえても','大丈夫':'だいじょうぶ','もう一度':'もういちど','詳しい':'くわしい',
+            '読み方':'よみかた','見分け':'みわけ','似ている':'にている','正しい':'ただしい','横画':'おうかく',
+            '縦画':'じゅうかく','画目':'かくめ','突き出る':'つきでる','折れ方':'おれかた','点々':'てんてん',
+            '糸へん':'いとへん','金へん':'かねへん','太陽':'たいよう','三日月':'みかづき','真ん中':'まんなか',
+            '関係':'かんけい','食べ物':'たべもの','気持ち':'きもち','植物':'しょくぶつ','屋根':'やね',
+            '囲まれた':'かこまれた','代わり':'かわり','子ども':'こども','日本':'にほん','焼いた':'やいた',
+            '連続':'れんぞく','今日':'きょう','明日':'あした','楽しもう':'たのしもう','漢字':'かんじ',
+            '練習':'れんしゅう','復習':'ふくしゅう','問題':'もんだい','答え':'こたえ','学年':'がくねん',
+            '画面':'がめん','挑戦':'ちょうせん','覚えている':'おぼえている','正解':'せいかい','場所':'ばしょ',
+            '最終':'さいしゅう','意味':'いみ','言葉':'ことば','金属':'きんぞく','天気':'てんき','時間':'じかん',
+            '表して':'あらわして','作られた':'つくられた','作った':'つくった','動き':'うごき','多い':'おおい',
+            '明るい':'あかるい','光る':'ひかる','根もと':'ねもと','昔':'むかし','来て':'きて','数':'かず',
+            '形':'かたち','峰':'みね','水':'みず','印':'しるし','線':'せん','海':'うみ','池':'いけ',
+            '泳':'およ','洗':'あら','枝':'えだ','柱':'はしら','板':'いた','持':'も','拾':'ひろ','打':'う',
+            '話':'はな','読':'よ','紙':'かみ','絵':'え','銀':'ぎん','鉄':'てつ','銅':'どう','蚊':'か',
+            '蜂':'はち','蝶':'ちょう','駅':'えき','駐':'ちゅう','騎':'き','転':'てん','輪':'わ','雪':'ゆき',
+            '雲':'くも','電':'でん','晴':'は','暗':'くら','曜':'よう','腹':'はら','腕':'うで','脚':'あし',
+            '思':'おも','悲':'かな','忘':'わす','情':'じょう','忙':'いそが','花':'はな','葉':'は','薬':'くすり',
+            '笛':'ふえ','筆':'ふで','箱':'はこ','家':'いえ','室':'しつ','宿':'やど','国':'くに','園':'えん',
+            '図':'ず','開':'あ','聞':'き','道':'みち','遠':'とお','進':'すす','住':'す','体':'からだ',
+            '貝':'かい','粉':'こな','粒':'つぶ','精':'せい','袖':'そで','被':'かぶ','飯':'めし','飲':'の',
+            '館':'かん','顔':'かお','頭':'あたま','題':'だい','安':'やす','男':'おとこ','田':'た','力':'ちから',
+            '門':'もん','問':'と','働':'はたら','畑':'はたけ','人':'ひと','動':'うご','火':'ひ','女':'おんな',
+            '字':'じ','画':'かく','音':'おと','問':'もん','今':'いま','見':'み','書':'か','順':'じゅん',
+            '読':'よ','込':'こ','中':'ちゅう','上':'うえ','下':'した','長':'なが','短':'みじか','点':'てん',
+            '払い':'はらい','違う':'ちがう','口':'くち','鳥':'とり','島':'しま','山':'やま','木':'き',
+            '手':'て','耳':'みみ','舌':'した','五':'ご','糸':'いと','弓':'ゆみ','虫':'むし','右':'みぎ',
+            '左':'ひだり','未':'み','末':'まつ','土':'つち','士':'し','日':'ひ','目':'め','白':'しろ',
+            '自':'じ','大':'おお','太':'ふと','小':'ちい','少':'すく','本':'ほん','入':'はい','刀':'かたな',
+            '毛':'け','牛':'うし','午':'ご','石':'いし','清':'きよ','地':'ち','技':'わざ','待':'ま',
+            '買':'か','売':'う','語':'ご','続':'つづ','暑':'あつ','者':'もの','弱':'よわ','強':'つよ',
+            '勉':'べん','免':'めん','天':'てん','夫':'ふ','王':'おう','玉':'たま','引':'ひ','母':'はは',
+            '毎':'まい','先':'さき','光':'ひかり','学':'がく','汽':'き','気':'き','元':'げん','兄':'あに',
+            '昼':'ひる','往':'おう','注':'そそ','永':'えい','洋':'よう','羊':'ひつじ','味':'あじ','命':'いのち',
+            '令':'れい','品':'しな','晶':'しょう','由':'ゆう','申':'もう','有':'あ','陽':'よう','場':'ば',
+            '旅':'たび','族':'ぞく','両':'りょう','雨':'あめ','緑':'みどり','録':'ろく','礼':'れい','札':'ふだ',
+            '食へん':'しょくへん','魚へん':'さかなへん','馬へん':'うまへん','車へん':'くるまへん','米へん':'こめへん','虫へん':'むしへん',
+            '感じ':'かんじ','付けた':'つけた','付き方':'つきかた','右側':'みぎがわ','部分':'ぶぶん','お金':'おかね',
+            '言':'い','流':'なが','集':'あつ','通':'とお','物':'もの','布':'ぬの','魚':'さかな','馬':'うま',
+            '車':'くるま','回':'まわ','心':'こころ','竹':'たけ','間':'ま','金':'かね','米':'こめ','服':'ふく',
+            '頁':'おおがい','表':'あらわ','一':'いち','二':'に','三':'さん','付':'つ','儿':'ひとあし','出':'で',
+            '尺':'しゃく','央':'おう','甲':'こう','東':'ひがし','主':'ぬし','犬':'いぬ','千':'せん','斜':'ななめ',
+            '矢':'や','氷':'こおり','衣':'ころも','冬':'ふゆ','寒':'さむ','専':'せん','十':'じゅう','正':'ただ',
+            '林':'はやし','森':'もり','休':'やす','明':'あか','月':'つき','川':'かわ','全':'ぜん','押':'お'
+        };
+        window.addUiFurigana = function(text) {
+            const words = Object.keys(UI_FURIGANA).sort((a,b) => b.length - a.length);
+            let out = '', i = 0;
+            const src = String(text);
+            while (i < src.length) {
+                const w = words.find(word => src.startsWith(word, i));
+                if (w) { out += '<ruby>' + w + '<rt>' + UI_FURIGANA[w] + '</rt></ruby>'; i += w.length; }
+                else { out += src[i]; i++; }
+            }
+            return out;
+        };
+        const REVIEW_SOURCES = ['よみ答え', 'なぞり', '書き順'];
+        window.loadReviewRecord = function() {
+            try {
+                const d = JSON.parse(localStorage.getItem('kanjiReviewList') || '{}');
+                if (d && typeof d === 'object' && !Array.isArray(d)) {
+                    if (!d.items || typeof d.items !== 'object' || Array.isArray(d.items)) d.items = {};
+                    if (!Array.isArray(d.cleared)) d.cleared = [];
+                    if (!Array.isArray(d.quizDone)) d.quizDone = [];
+                    return d;
+                }
+            } catch(e) {}
+            return { version: 1, items: {}, cleared: [], quizDone: [], seeded: false };
+        };
+        window.saveReviewRecord = function(rec) {
+            try { localStorage.setItem('kanjiReviewList', JSON.stringify(rec)); return true; } catch(e) { return false; }
+        };
+        window.noteReviewKanji = function(kanji, source) {
+            if (!kanji || !REVIEW_SOURCES.includes(source)) return false;
+            const rec = window.loadReviewRecord();
+            for (const ch of String(kanji)) {
+                if (!/[一-龠々]/.test(ch)) continue;
+                const it = rec.items[ch] || { count: 0, sources: [] };
+                if (!Array.isArray(it.sources)) it.sources = [];
+                it.count = (it.count || 0) + 1;
+                it.last = Date.now();
+                if (!it.sources.includes(source)) it.sources.push(source);
+                rec.items[ch] = it;
+                rec.cleared = rec.cleared.filter(c => c !== ch);
+            }
+            window.saveReviewRecord(rec);
+            window.updateReviewBadge();
+            return true;
+        };
+        window.clearReviewKanji = function(kanji) {
+            const rec = window.loadReviewRecord();
+            delete rec.items[kanji];
+            if (!rec.cleared.includes(kanji)) rec.cleared.push(kanji);
+            window.saveReviewRecord(rec);
+            window.updateReviewBadge();
+        };
+        window.reviewKanjiList = function() {
+            const rec = window.loadReviewRecord();
+            return Object.keys(rec.items)
+                .filter(k => (rec.items[k].sources || []).some(s => REVIEW_SOURCES.includes(s)))
+                .sort((a,b) => (rec.items[b].count||0) - (rec.items[a].count||0) || (rec.items[b].last||0) - (rec.items[a].last||0));
+        };
+        window.attemptedKanjiList = function() {
+            const set = new Set();
+            try {
+                completedKanjis.forEach(k => set.add(k));
+                [...answeredProblems, ...attemptedProblems].forEach(sentence => {
+                    const ms = String(sentence).matchAll(/\{(.+?)\|.+?\}/g);
+                    for (const m of ms) for (const ch of m[1]) if (/[一-龠々]/.test(ch)) set.add(ch);
+                });
+                const kk = window.loadKakijunRecord ? window.loadKakijunRecord() : { done: {} };
+                Object.keys(kk.done || {}).forEach(k => set.add(k));
+                window.loadReviewRecord().cleared.forEach(k => set.add(k));
+            } catch(e) {}
+            return [...set].filter(k => /[一-龠々]/.test(k));
+        };
+        window.gradeKanjiList = function() {
+            const grades = new Map();
+            try {
+                kanjiPracticeRawData.slice(1).forEach(r => {
+                    const grade = (r[0] || '').trim();
+                    if (!grade) return;
+                    if (!grades.has(grade)) grades.set(grade, new Set());
+                    for (const ch of (r[23] || '')) if (/[一-龠々]/.test(ch)) grades.get(grade).add(ch);
+                });
+            } catch(e) {}
+            let preferred = '';
+            try { preferred = (window.loadResumeSettings().kanjiPractice || {}).grade || ''; } catch(e) {}
+            if (preferred && grades.has(preferred)) return [...grades.get(preferred)];
+            const first = [...grades.keys()].sort()[0];
+            return first ? [...grades.get(first)] : [];
+        };
+        window.reviewQuestionKanjiList = function(limit) {
+            const n = limit || 5;
+            const priority = window.reviewKanjiList();
+            const chosen = priority.slice(0, n).map(k => ({ kanji: k, priority: true }));
+            const used = new Set(chosen.map(x => x.kanji));
+            const shuffle = arr => [...arr].sort(() => Math.random() - 0.5);
+            const pools = [shuffle(window.attemptedKanjiList()), shuffle(window.gradeKanjiList()),
+                ['木','日','月','山','川','人','大','小','上','下']];
+            for (const pool of pools) {
+                for (const k of pool) {
+                    if (chosen.length >= n) break;
+                    if (!used.has(k)) { used.add(k); chosen.push({ kanji: k, priority: false }); }
+                }
+                if (chosen.length >= n) break;
+            }
+            return chosen;
+        };
+        window.seedReviewFromRecords = function() { /* 対象を絞ったため、既存記録からの自動追加はしない */ };
+        window.updateReviewBadge = function() {
+            const el = document.getElementById('topReviewInfo');
+            if (el) { const n = window.reviewKanjiList().length; el.innerHTML = n ? '<ruby>復習<rt>ふくしゅう</rt></ruby>' + n + '<ruby>字<rt>じ</rt></ruby>' : ''; }
+        };
+        window.kanjiExampleMap = function() {
+            const map = {};
+            allProblems.forEach(p => {
+                const ms = String(p.sentence).matchAll(/\{(.+?)\|(.+?)\}/g);
+                for (const m of ms) for (const ch of m[1]) {
+                    if (!map[ch]) map[ch] = { sentence: p.sentence, word: m[1], yomi: m[2] };
+                }
+            });
+            return map;
+        };
+        // 連続アクセスと漢字トリビア（トップページ、毎時間変化）
+        window.accessDateKey = function(date) {
+            const d = date || new Date();
+            return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+        };
+        let accessStreakCache = null;
+        window.recordAccessStreak = function(now) {
+            const today = window.accessDateKey(now);
+            if (accessStreakCache && accessStreakCache.date === today) return accessStreakCache.streak;
+            let rec = {};
+            try { rec = JSON.parse(localStorage.getItem('kanjiAccessStreak') || '{}') || {}; } catch(e) { rec = {}; }
+            if (typeof rec !== 'object' || Array.isArray(rec)) rec = {};
+            const yesterday = window.accessDateKey(new Date((now || new Date()).getFullYear(), (now || new Date()).getMonth(), (now || new Date()).getDate() - 1));
+            let streak = 1;
+            if (rec.lastDate === today && Number.isFinite(rec.streak) && rec.streak >= 1) streak = Math.floor(rec.streak);
+            else if (rec.lastDate === yesterday && Number.isFinite(rec.streak) && rec.streak >= 1) streak = Math.floor(rec.streak) + 1;
+            const best = Math.max(Number.isFinite(rec.best) ? Math.floor(rec.best) : 0, streak);
+            try { localStorage.setItem('kanjiAccessStreak', JSON.stringify({ version: 1, lastDate: today, streak, best })); } catch(e) {}
+            accessStreakCache = { date: today, streak };
+            return streak;
+        };
+        window.topTriviaMessage = function(now, streak) {
+            const hourIndex = Math.floor((now || new Date()).getTime() / 3600000);
+            if (hourIndex % 6 === 5) {
+                return streak >= 2
+                    ? { title: 'すごいね！', text: streak + '日連続で来てくれてありがとう！すごいね！今日も漢字を楽しもう。' }
+                    : { title: 'ありがとう！', text: '来てくれてありがとう！今日も漢字を楽しもう。明日も来たら2日連続だよ。' };
+            }
+            return { title: '漢字トリビア', text: KANJI_TRIVIA[hourIndex % KANJI_TRIVIA.length] };
+        };
+        window.updateTopTrivia = function() {
+            const titleEl = document.getElementById('topTriviaTitle');
+            const textEl = document.getElementById('topTriviaText');
+            if (!titleEl || !textEl) return;
+            const now = new Date();
+            const msg = window.topTriviaMessage(now, window.recordAccessStreak(now));
+            titleEl.innerHTML = window.addUiFurigana(msg.title);
+            textEl.innerHTML = window.addUiFurigana(msg.text);
+        };
+        let challengeTab = 'review';
+        let reviewSession = null;
+        let similarSession = null;
+        let wrongGlyphSeq = 0;
+        window.goToChallengeMode = async function(tab) {
+            window.goToTopMode();
+            document.getElementById('topPage').style.display = 'none';
+            document.getElementById('challengeContainer').style.display = 'block';
+            document.getElementById('backToTopBtnMain').style.display = 'block';
+            await window.ensureProblemsLoaded();
+            if (!kanjiPracticeDataLoaded) await window.loadKanjiPracticeData();
+            window.showChallengeTab(tab || 'review');
+        };
+        window.showChallengeTab = function(tab) {
+            if (!['review','similar'].includes(tab)) tab = 'review';
+            challengeTab = tab;
+            ['review','similar'].forEach(t => {
+                document.getElementById('challengeTab-' + t).classList.toggle('active', t === tab);
+                document.getElementById('challengePane-' + t).style.display = t === tab ? 'block' : 'none';
+            });
+            if (tab === 'review') window.renderReviewPane();
+            if (tab === 'similar') window.renderSimilarPane();
+        };
+        window.renderReviewPane = function() {
+            const pane = document.getElementById('challengePane-review');
+            const list = window.reviewKanjiList();
+            if (reviewSession && reviewSession.idx < reviewSession.questions.length) { window.renderReviewQuestion(); return; }
+            const rec = window.loadReviewRecord();
+            const label = s => s === 'よみ答え' ? '<ruby>読<rt>よ</rt></ruby>めるかな？の<ruby>答<rt>こた</rt></ruby>え' : 'なぞり';
+            const chips = list.map(k => `<button class="ch-kanji-chip" onclick="window.showKanjiDetail('${k}')">${k}<small>${(rec.items[k].sources||[]).filter(s => REVIEW_SOURCES.includes(s)).map(label).join('・')}</small></button>`).join('');
+            const leadText = '今までに取り組んだ字の中から問題を出すよ。' + (list.length ? '答えを見た字や、なぞりでやり直しになった字が ' + list.length + '字 あるよ。' : 'まずは取り組んだ字や学年の字から出すね。') + 'まちがえても大丈夫。もう一度やってみよう！';
+            pane.innerHTML = `<div class="ch-lead">${window.addUiFurigana(leadText)}</div>
+                ${chips ? `<div class="ch-chips">${chips}</div>` : ''}
+                <button class="ch-main-btn" onclick="window.startReview()">${window.addUiFurigana('今までの復習をはじめる（5問）')}</button>
+                <div class="ch-note">${window.addUiFurigana('漢字を押すと、漢字練習のくわしい画面が開くよ。')}</div>`;
+        };
+        window.startReview = function() {
+            const targets = window.reviewQuestionKanjiList(5);
+            const ex = window.kanjiExampleMap();
+            const pool = Object.keys(ex);
+            reviewSession = { idx: 0, correct: 0, questions: targets.map(t => {
+                const k = t.kanji;
+                const e = ex[k];
+                const sentence = e ? e.sentence.replace(/\{(.+?)\|.+?\}/g, (m, w) => w.includes(k) ? '□' : w) : '';
+                const choices = [k];
+                const sim = SIMILAR_PAIRS.find(p => p[0] === k || p[1] === k);
+                if (sim) choices.push(sim[0] === k ? sim[1] : sim[0]);
+                while (choices.length < 4 && pool.length) { const c = pool[Math.floor(Math.random()*pool.length)]; if (!choices.includes(c)) choices.push(c); }
+                const fallback = ['木','日','月','山','川','人','大','小'];
+                while (choices.length < 4) { const c = fallback[choices.length]; if (!choices.includes(c)) choices.push(c); else break; }
+                choices.sort(() => Math.random() - 0.5);
+                return { kanji: k, priority: t.priority, sentence, yomi: e ? e.yomi : '', choices, answered: false };
+            })};
+            window.renderReviewQuestion();
+        };
+        window.renderReviewQuestion = function() {
+            const pane = document.getElementById('challengePane-review');
+            const s = reviewSession;
+            if (!s || s.idx >= s.questions.length) {
+                pane.innerHTML = `<div class="ch-empty">${window.addUiFurigana('今までの復習 おわり！')} ${s ? s.correct : 0}${window.addUiFurigana('問')} できたね🎉<br><span>${window.addUiFurigana('またいつでも挑戦してね。')}</span></div>
+                    <button class="ch-main-btn" onclick="reviewSession=null;window.renderReviewPane()">${window.addUiFurigana('今までの復習にもどる')}</button>`;
+                reviewSession = null;
+                return;
+            }
+            const q = s.questions[s.idx];
+            pane.innerHTML = `<div class="ch-progress">${window.addUiFurigana('今までの復習')} ${s.idx+1} / ${s.questions.length}${window.addUiFurigana('問')}</div>
+                <div class="ch-question">${window.addUiFurigana(q.sentence ? '□に入る漢字は どれかな？' : 'この漢字を おぼえているかな？')}</div>
+                ${q.sentence ? `<div class="ch-sentence">${q.sentence}</div>` : `<div class="ch-sentence">${q.kanji}</div>`}
+                ${q.yomi ? `<div class="ch-note">${window.addUiFurigana('読み方')}：${q.yomi}</div>` : ''}
+                <div class="ch-choices">${q.choices.map(c => `<button class="ch-choice" onclick="window.answerReview('${c}')">${c}</button>`).join('')}</div>
+                <div id="reviewMsg" class="ch-msg"></div>`;
+        };
+        window.answerReview = function(choice) {
+            const s = reviewSession; if (!s) return;
+            const q = s.questions[s.idx]; if (q.answered) return; q.answered = true;
+            const msg = document.getElementById('reviewMsg');
+            document.querySelectorAll('#challengePane-review .ch-choice').forEach(b => {
+                b.disabled = true;
+                if (b.textContent === q.kanji) b.classList.add('correct');
+                else if (b.textContent === choice) b.classList.add('wrong');
+            });
+            if (choice === q.kanji) {
+                s.correct++;
+                if (q.priority) window.clearReviewKanji(q.kanji);
+                window.playCorrectSound();
+                msg.innerHTML = `できたね！🎉 <button class="ch-next-btn" onclick="reviewSession.idx++;window.renderReviewQuestion()">つぎへ</button>`;
+            } else {
+                msg.innerHTML = `${window.addUiFurigana('大丈夫、正しいのは')}「${q.kanji}」だよ。${window.addUiFurigana('もう一度おぼえて、また挑戦しよう。')} <button class="ch-next-btn" onclick="reviewSession.idx++;window.renderReviewQuestion()">つぎへ</button>`;
+            }
+        };
+        window.similarQuestionTotal = function() { return SIMILAR_PAIRS.length * 2 + WRONG_GLYPH_QUESTIONS.length; };
+        window.wrongGlyphSvg = function(q, isWrong) {
+            const id = 'wgMask' + (++wrongGlyphSeq);
+            const masks = isWrong ? q.mask.map(m => `<rect x="${m[0]}" y="${m[1]}" width="${m[2]}" height="${m[3]}" fill="black"/>`).join('') : '';
+            const adds = isWrong ? q.add.map(a => `<line x1="${a[0]}" y1="${a[1]}" x2="${a[2]}" y2="${a[3]}" stroke="#2a4365" stroke-width="7" stroke-linecap="round"/>`).join('') : '';
+            return `<svg viewBox="0 0 100 100" class="ch-glyph-svg" aria-hidden="true"><defs><mask id="${id}"><rect x="0" y="0" width="100" height="100" fill="white"/>${masks}</mask></defs><text x="50" y="80" text-anchor="middle" font-size="78" fill="#2a4365" mask="url(#${id})">${q.kanji}</text>${adds}</svg>`;
+        };
+        window.renderSimilarPane = function() {
+            const pane = document.getElementById('challengePane-similar');
+            if (similarSession && similarSession.idx < similarSession.questions.length) { window.renderSimilarQuestion(); return; }
+            pane.innerHTML = `<div class="ch-lead">${window.addUiFurigana('形が似ている漢字と、まちがいの字、見分けられるかな？ 全' + window.similarQuestionTotal() + '問あるよ。まちがえても大丈夫！')}</div>
+                <button class="ch-main-btn" onclick="window.startSimilar()">${window.addUiFurigana('見分けクイズをはじめる（5問）')}</button>`;
+        };
+        window.startSimilar = function() {
+            const shuffle = arr => [...arr].sort(() => Math.random() - 0.5);
+            const pairQs = shuffle(SIMILAR_PAIRS).slice(0, 3).map(p => {
+                const side = Math.random() < 0.5 ? 0 : 1;
+                return { type: 'pair', pair: p, answerId: p[side], answer: p[side], text: p[2+side], point: p[4], answered: false };
+            });
+            const glyphQs = shuffle(WRONG_GLYPH_QUESTIONS).slice(0, 2).map(w => ({
+                type: 'glyph', kanji: w[0], word: w[1], point: w[2], mask: w[3], add: w[4],
+                answerId: 'correct', answer: w[0], answered: false
+            }));
+            similarSession = { idx: 0, correct: 0, questions: shuffle([...pairQs, ...glyphQs]) };
+            window.renderSimilarQuestion();
+        };
+        window.renderSimilarQuestion = function() {
+            const pane = document.getElementById('challengePane-similar');
+            const s = similarSession;
+            if (!s || s.idx >= s.questions.length) {
+                pane.innerHTML = `<div class="ch-empty">${window.addUiFurigana('見分けクイズ おわり！')} ${s ? s.correct : 0} / ${s ? s.questions.length : 5}${window.addUiFurigana('問')} できたね🎉</div>
+                    <button class="ch-main-btn" onclick="similarSession=null;window.renderSimilarPane()">${window.addUiFurigana('もう一度やる')}</button>`;
+                similarSession = null;
+                return;
+            }
+            const q = s.questions[s.idx];
+            if (q.type === 'glyph') {
+                const choices = [{ id: 'correct', wrong: false }, { id: 'wrong', wrong: true }].sort(() => Math.random() - 0.5);
+                pane.innerHTML = `<div class="ch-progress">${window.addUiFurigana('見分けクイズ')} ${s.idx+1} / ${s.questions.length}${window.addUiFurigana('問')}</div>
+                    <div class="ch-question">「${q.word}」の${window.addUiFurigana('正しい字')}は どっちかな？</div>
+                    <div class="ch-choices big">${choices.map(c => `<button class="ch-choice ch-glyph-choice" data-choice="${c.id}" onclick="window.answerSimilar('${c.id}')">${window.wrongGlyphSvg(q, c.wrong)}<small class="ch-glyph-label"></small></button>`).join('')}</div>
+                    <div id="similarMsg" class="ch-msg"></div>`;
+                return;
+            }
+            const choices = [q.pair[0], q.pair[1]].sort(() => Math.random() - 0.5);
+            pane.innerHTML = `<div class="ch-progress">${window.addUiFurigana('見分けクイズ')} ${s.idx+1} / ${s.questions.length}${window.addUiFurigana('問')}</div>
+                <div class="ch-question">${window.addUiFurigana('□に入る漢字は どれかな？')}</div>
+                <div class="ch-sentence">${q.text}</div>
+                <div class="ch-choices big">${choices.map(c => `<button class="ch-choice" data-choice="${c}" onclick="window.answerSimilar('${c}')">${c}</button>`).join('')}</div>
+                <div id="similarMsg" class="ch-msg"></div>`;
+        };
+        window.answerSimilar = function(choice) {
+            const s = similarSession; if (!s) return;
+            const q = s.questions[s.idx]; if (q.answered) return; q.answered = true;
+            const msg = document.getElementById('similarMsg');
+            document.querySelectorAll('#challengePane-similar .ch-choice').forEach(b => {
+                b.disabled = true;
+                const id = b.dataset.choice || b.textContent;
+                if (id === q.answerId) b.classList.add('correct');
+                else if (id === choice) b.classList.add('wrong');
+                const label = b.querySelector('.ch-glyph-label');
+                if (label) label.innerHTML = id === 'correct' ? window.addUiFurigana('正しい字') : window.addUiFurigana('まちがいの字');
+            });
+            if (choice === q.answerId) {
+                s.correct++;
+                window.playCorrectSound();
+                msg.innerHTML = `せいかい！🎉<br>${window.addUiFurigana(q.point)} <button class="ch-next-btn" onclick="similarSession.idx++;window.renderSimilarQuestion()">つぎへ</button>`;
+            } else {
+                msg.innerHTML = `${window.addUiFurigana('大丈夫、正しいのは')}「${q.answer}」だよ。<br>${window.addUiFurigana(q.point)} <button class="ch-next-btn" onclick="similarSession.idx++;window.renderSimilarQuestion()">つぎへ</button>`;
+            }
+        };
+
         window.addEventListener('DOMContentLoaded', () => {
             window.loadProgressFromStorage();
+            window.updateReviewBadge();
+            window.updateTopTrivia();
+            setInterval(() => window.updateTopTrivia(), 60000);
             window.fetchProblems();
             const km = location.hash.match(/^#kanji=(.+)$/);
             if (km) {
