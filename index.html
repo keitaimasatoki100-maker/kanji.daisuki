@@ -319,6 +319,10 @@
               <div id="kdYColumnText"></div>
           </div>
 
+          <div id="kdKakijunPanel" style="width: 100%; border: 3px solid #9ae6b4; border-radius: 16px; padding: 14px 12px; background: #f0fff4; box-sizing: border-box; margin-bottom: 15px;">
+              <div id="kdKakijunBody"></div>
+          </div>
+
           <button id="kdYonkomaBtn" style="display: none; margin-top: 15px; margin-right: 10px; background: #805ad5; color: white; border: none; padding: 10px 30px; border-radius: 20px; cursor: pointer; font-weight: bold;">🎁 四コマ漫画を見る</button>
           <button onclick="closeKanjiDetailModal()" style="margin-top: 15px; background: #e2e8f0; color:#4a5568; border: none; padding: 10px 30px; border-radius: 20px; cursor: pointer; font-weight: bold;">とじる</button>
       </div>
@@ -1092,8 +1096,9 @@
             } else {
                 yBtn.style.display = 'none';
             }
-            document.getElementById('kdReplayBtn').onclick = () => window.playKanjiAnimation(kanji, area);
-            document.getElementById('kdAssembleBtn').onclick = () => window.playAssembleAnimation(kanji, area);
+            document.getElementById('kdReplayBtn').onclick = () => { window.playKanjiAnimation(kanji, area); };
+            document.getElementById('kdAssembleBtn').onclick = () => { window.playAssembleAnimation(kanji, area); };
+            window.openKakijunCheck(kanji);
             
             try {
                 let data = null;
@@ -1191,6 +1196,396 @@
 
             window.kdCurrentKanji = kanji;
         }
+
+// ===== 書き順チェック（3つのマス）共通コード ここから =====
+// 座標は KanjiVG の 109×109。trace=なぞった点の列、samples=画の経路上の点の列
+function kkDistPtSeg(p,a,b){
+  const vx=b.x-a.x, vy=b.y-a.y, wx=p.x-a.x, wy=p.y-a.y;
+  const c1=vx*vx+vy*vy; let t=c1? (wx*vx+wy*vy)/c1 : 0; t=Math.max(0,Math.min(1,t));
+  return Math.hypot(p.x-(a.x+t*vx), p.y-(a.y+t*vy));
+}
+function kkDistToPolyline(p,line){
+  if(line.length===1) return Math.hypot(p.x-line[0].x,p.y-line[0].y);
+  let best=1e9; for(let i=0;i<line.length-1;i++) best=Math.min(best,kkDistPtSeg(p,line[i],line[i+1]));
+  return best;
+}
+function kkPolyLen(line){
+  let len=0; for(let i=0;i<line.length-1;i++) len+=Math.hypot(line[i+1].x-line[i].x,line[i+1].y-line[i].y);
+  return len;
+}
+// 点の列を一定間隔に取り直す（速くなぞっても遅くなぞっても同じ判定にするため）
+function kkResample(points,step){
+  if(points.length<2) return points.slice();
+  const out=[points[0]]; let acc=0;
+  for(let i=1;i<points.length;i++){
+    let a=points[i-1], b=points[i];
+    let seg=Math.hypot(b.x-a.x,b.y-a.y);
+    while(acc+seg>=step && seg>0){
+      const t=(step-acc)/seg;
+      const np={x:a.x+(b.x-a.x)*t, y:a.y+(b.y-a.y)*t};
+      out.push(np); a=np; seg=Math.hypot(b.x-a.x,b.y-a.y); acc=0;
+    }
+    acc+=seg;
+  }
+  const last=points[points.length-1], lo=out[out.length-1];
+  if(Math.hypot(last.x-lo.x,last.y-lo.y)>0.5) out.push(last);
+  return out;
+}
+function kkSharpTurns(line){
+  const pts=kkResample(line,3.2);
+  let turns=0;
+  for(let i=1;i<pts.length-1;i++){
+    const v1={x:pts[i].x-pts[i-1].x,y:pts[i].y-pts[i-1].y};
+    const v2={x:pts[i+1].x-pts[i].x,y:pts[i+1].y-pts[i].y};
+    const m1=Math.hypot(v1.x,v1.y), m2=Math.hypot(v2.x,v2.y);
+    if(m1<0.5||m2<0.5) continue;
+    const cos=Math.max(-1,Math.min(1,(v1.x*v2.x+v1.y*v2.y)/(m1*m2)));
+    if(Math.acos(cos)>1.31) turns++; // 約75度より急な方向転換
+  }
+  return turns;
+}
+function kkJudgeStroke(traceRaw,samples){
+  const fail={ok:false,coverage:0,onPath:0};
+  if(!traceRaw||traceRaw.length<3||!samples||samples.length<2) return fail;
+  const len=kkPolyLen(samples);
+  // 手の細かい震えで長さや方向転換が増えすぎないよう、軽く平滑化して判定する
+  const raw2=kkResample(traceRaw,2.0);
+  const trace=raw2.map((p,i)=>{
+    const a=raw2[Math.max(0,i-1)], b=raw2[Math.min(raw2.length-1,i+1)];
+    return {x:(a.x+p.x*2+b.x)/4, y:(a.y+p.y*2+b.y)/4};
+  });
+  const traceLen=kkPolyLen(trace);
+  if(traceLen<3.5) return fail; // 点だけのタップ
+  const COVER_R=Math.min(10.5,Math.max(5.5,len*0.45)), ON_R=13;
+  let covered=0; for(const s of samples) if(kkDistToPolyline(s,trace)<=COVER_R) covered++;
+  const coverage=covered/samples.length;
+  const dists=trace.map(t=>kkDistToPolyline(t,samples)).sort((a,b)=>a-b);
+  const onPath=dists.filter(d=>d<=ON_R).length/trace.length;
+  const p90=dists[Math.min(dists.length-1,Math.floor(dists.length*0.9))];
+  const startDist=Math.hypot(trace[0].x-samples[0].x,trace[0].y-samples[0].y);
+  const endS=samples[samples.length-1], endT=trace[trace.length-1];
+  const endDist=Math.hypot(endT.x-endS.x,endT.y-endS.y);
+  // 向きと往復: なぞりの各点が画の何割の位置に対応するか
+  const nearIdx=t=>{let bi=0,bd=1e9;samples.forEach((s,i)=>{const d=Math.hypot(t.x-s.x,t.y-s.y);if(d<bd){bd=d;bi=i;}});return bi/(samples.length-1);};
+  const prog=trace.map(nearIdx);
+  const q=Math.max(1,Math.floor(trace.length/4));
+  const med=a=>a.slice().sort((x,y)=>x-y)[Math.floor(a.length/2)];
+  const firstMed=med(prog.slice(0,q)), lastMed=med(prog.slice(-q));
+  const dirOk = len<14 ? true : (lastMed-firstMed)>0.28;
+  let pos=0,neg=0;
+  for(let i=1;i<prog.length;i++){ const d=prog[i]-prog[i-1]; if(d>0)pos+=d; else neg-=d; }
+  const backRatio=(pos+neg)>0? neg/(pos+neg) : 0;
+  const lenRatio=traceLen/Math.max(len,1);
+  const lenOk = len<14 ? (lenRatio>=0.48&&lenRatio<=2.8) : (lenRatio>=0.55&&lenRatio<=1.85);
+  const turnsOk = kkSharpTurns(trace) <= kkSharpTurns(samples)+3;
+  const ok = coverage>=0.82 && onPath>=0.72 && p90<=13 && dirOk && backRatio<=0.32 &&
+             lenOk && turnsOk &&
+             startDist<=(len<14?Math.max(9,len*0.45):Math.min(14,Math.max(12.5,len*0.30))) &&
+             (endDist<=(len<14?Math.max(9,len*0.40):Math.min(15,Math.max(14.5,len*0.28))) || (len>=14&&coverage>=0.95));
+  return {ok,coverage,onPath,p90,startDist,endDist,dirOk,backRatio,lenRatio,len,traceLen};
+}
+
+const KK_MODES=[
+  {id:'practice', title:'① なぞり練習', desc:'あおい画を なぞってね', bg:'#ebf8ff', border:'#90cdf4', head:'#2a4365'},
+  {id:'check',    title:'② チェック',   desc:'うすい字を見て、書き順どおりに なぞってね', bg:'#f0fff4', border:'#9ae6b4', head:'#276749'},
+  {id:'final',    title:'③ 最終チェック', desc:'字は見えないよ。1画目がある場所を なぞってね', bg:'#fff5f5', border:'#feb2b2', head:'#9b2c2c'}
+];
+
+// container の中に3つのマスを作る。hooks: fetchPaths(kanji), isDone(kanji,mode), award(kanji,mode)->初回ならtrue, getSoundOn(), setSoundOn(on)
+function kkCreatePanel(container,kanji,hooks){
+  const myToken=(container._kkToken=(container._kkToken||0)+1);
+  container.innerHTML='';
+  container.style.writingMode='horizontal-tb';
+  let soundOn=true;
+  try{ if(hooks.getSoundOn) soundOn=hooks.getSoundOn()!==false; }catch(e){}
+  let AC=null;
+  function tone(freq,t0,dur,vol){
+    if(!soundOn) return;
+    try{
+      if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)();
+      if(AC.state==='suspended') AC.resume();
+      const o=AC.createOscillator(), g=AC.createGain(), t=AC.currentTime+t0;
+      o.type='sine'; o.frequency.value=freq;
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(vol||0.22,t+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+      o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+dur+0.05);
+    }catch(e){}
+  }
+  // 正しい画は いつも同じ音（ソ）。完成した時だけ高い音。
+  function soundOk(){ tone(784,0,0.22); tone(1568,0.02,0.12,0.05); }
+  function soundDone(){ tone(1319,0,0.28); tone(1568,0.16,0.45); }
+
+  const head=document.createElement('div');
+  head.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;';
+  const headTitle=document.createElement('div');
+  headTitle.textContent='✏️ 書き順チェック「'+kanji+'」';
+  headTitle.style.cssText='font-size:1.25rem;font-weight:bold;color:#276749;';
+  const soundBtn=document.createElement('button');
+  soundBtn.textContent=soundOn?'🔊 音 オン':'🔇 音 オフ';
+  soundBtn.style.cssText='border:none;border-radius:20px;padding:7px 16px;font-size:0.95rem;font-weight:bold;cursor:pointer;background:#e2e8f0;color:#2d3748;';
+  soundBtn.onclick=()=>{ soundOn=!soundOn; soundBtn.textContent=soundOn?'🔊 音 オン':'🔇 音 オフ'; try{ if(hooks.setSoundOn) hooks.setSoundOn(soundOn); }catch(e){} };
+  head.appendChild(headTitle); head.appendChild(soundBtn);
+  container.appendChild(head);
+
+  const loading=document.createElement('div');
+  loading.textContent='読み込み中…';
+  loading.style.cssText='text-align:center;font-weight:bold;color:#718096;padding:18px 0;';
+  container.appendChild(loading);
+
+  let paths=[], samplesList=[];
+  const states={};
+
+  function buildMasu(mode){
+    const card=document.createElement('div');
+    card.style.cssText='border:3px solid '+mode.border+';border-radius:16px;padding:12px 10px 14px;background:'+mode.bg+';margin-bottom:14px;text-align:center;';
+    const titleRow=document.createElement('div');
+    titleRow.style.cssText='display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;';
+    const h=document.createElement('div');
+    h.textContent=mode.title;
+    h.style.cssText='font-size:1.3rem;font-weight:bold;color:'+mode.head+';';
+    const badge=document.createElement('span');
+    badge.style.cssText='font-size:0.85rem;font-weight:bold;border-radius:14px;padding:3px 12px;background:#fff;color:#b7791f;border:2px solid #fbd38d;';
+    titleRow.appendChild(h); titleRow.appendChild(badge);
+    card.appendChild(titleRow);
+    const desc=document.createElement('div');
+    desc.textContent=mode.desc;
+    desc.style.cssText='font-size:0.95rem;color:#4a5568;margin:2px 0;';
+    card.appendChild(desc);
+    const prog=document.createElement('div');
+    prog.style.cssText='font-size:1.1rem;font-weight:bold;margin:2px 0;';
+    card.appendChild(prog);
+    const dots=document.createElement('div');
+    dots.style.cssText='font-size:0.9rem;letter-spacing:3px;color:#38a169;min-height:20px;word-break:break-all;';
+    card.appendChild(dots);
+    const masu=document.createElement('div');
+    masu.style.cssText='position:relative;width:min(80vw,340px);aspect-ratio:1;margin:6px auto;background:#fff;border:3px solid #4a5568;border-radius:6px;touch-action:none;cursor:crosshair;overflow:hidden;';
+    card.appendChild(masu);
+    const msg=document.createElement('div');
+    msg.style.cssText='min-height:32px;font-size:1.1rem;font-weight:bold;margin:4px 0;';
+    card.appendChild(msg);
+    const controls=document.createElement('div');
+    const resetBtn=document.createElement('button');
+    resetBtn.textContent='さいしょから';
+    resetBtn.style.cssText='border:none;border-radius:20px;padding:8px 22px;font-size:1rem;font-weight:bold;cursor:pointer;background:#e2e8f0;color:#2d3748;';
+    controls.appendChild(resetBtn);
+    card.appendChild(controls);
+    container.appendChild(card);
+
+    const NS='http://www.w3.org/2000/svg';
+    const svg=document.createElementNS(NS,'svg');
+    svg.setAttribute('viewBox','0 0 109 109');
+    svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;';
+    [[54.5,0,54.5,109],[0,54.5,109,54.5]].forEach(([x1,y1,x2,y2])=>{
+      const l=document.createElementNS(NS,'line');
+      l.setAttribute('x1',x1);l.setAttribute('y1',y1);l.setAttribute('x2',x2);l.setAttribute('y2',y2);
+      l.setAttribute('stroke','#bee3f8');l.setAttribute('stroke-width','0.7');l.setAttribute('stroke-dasharray','3 3');
+      svg.appendChild(l);
+    });
+    const strokeEls=paths.map(d=>{
+      const p=document.createElementNS(NS,'path');
+      p.setAttribute('d',d);
+      p.setAttribute('fill','none');p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');
+      svg.appendChild(p); return p;
+    });
+    const traceEl=document.createElementNS(NS,'polyline');
+    traceEl.setAttribute('fill','none');traceEl.setAttribute('stroke','#dd6b20');
+    traceEl.setAttribute('stroke-width','3.4');traceEl.setAttribute('stroke-linecap','round');traceEl.setAttribute('stroke-linejoin','round');
+    traceEl.setAttribute('opacity','0.75');
+    svg.appendChild(traceEl);
+    masu.appendChild(svg);
+
+    const st={mode,step:0,drawing:false,trace:[],masu,msg,prog,dots,badge,strokeEls,traceEl};
+    states[mode.id]=st;
+
+    function refreshBadge(){
+      let done=false; try{ done=!!hooks.isDone(kanji,mode.id); }catch(e){}
+      if(done){ badge.textContent='⭐ できた！'; badge.style.color='#276749'; badge.style.borderColor='#9ae6b4'; badge.style.display=''; }
+      else { badge.textContent=''; badge.style.display='none'; }
+    }
+    st.refreshBadge=refreshBadge;
+
+    function paint(){
+      strokeEls.forEach((p,i)=>{
+        if(i<st.step){ p.setAttribute('stroke','#1a365d'); p.setAttribute('stroke-width','4.6'); p.setAttribute('opacity','1'); }
+        else if(mode.id==='final'){ p.setAttribute('stroke','#1a365d'); p.setAttribute('stroke-width','4.6'); p.setAttribute('opacity','0'); }
+        else if(mode.id==='practice'&&i===st.step){ p.setAttribute('stroke','#3182ce'); p.setAttribute('stroke-width','5.2'); p.setAttribute('opacity','1'); }
+        else { p.setAttribute('stroke','#cbd5e0'); p.setAttribute('stroke-width','4.6'); p.setAttribute('opacity','1'); }
+      });
+      if(st.step>=paths.length) prog.textContent='ぜんぶ できたよ！（'+paths.length+'画）';
+      else prog.textContent=(st.step+1)+'画目 ／ '+paths.length+'画';
+      dots.textContent='●'.repeat(st.step)+'○'.repeat(Math.max(0,paths.length-st.step));
+    }
+    st.paint=paint;
+
+    function reset(){
+      st.step=0; st.trace=[]; st.drawing=false;
+      traceEl.setAttribute('points',''); traceEl.setAttribute('opacity','0.75');
+      paint(); refreshBadge();
+      msg.textContent= mode.id==='final' ? '1画目がある場所を なぞってみてね' : '1画目から なぞってみてね';
+      msg.style.color='#2d3748';
+    }
+    st.reset=reset;
+    resetBtn.onclick=reset;
+
+    function toSvg(e){
+      const r=masu.getBoundingClientRect();
+      return {x:(e.clientX-r.left)*109/r.width, y:(e.clientY-r.top)*109/r.height};
+    }
+    masu.addEventListener('pointerdown',e=>{
+      if(st.step>=paths.length) return;
+      e.preventDefault();
+      try{ masu.setPointerCapture(e.pointerId); }catch(err){}
+      st.drawing=true; st.trace=[toSvg(e)];
+      traceEl.setAttribute('points',st.trace.map(p=>p.x+','+p.y).join(' '));
+    });
+    masu.addEventListener('pointermove',e=>{
+      if(!st.drawing) return;
+      e.preventDefault();
+      const p=toSvg(e), last=st.trace[st.trace.length-1];
+      if(Math.hypot(p.x-last.x,p.y-last.y)<0.8) return;
+      st.trace.push(p);
+      traceEl.setAttribute('points',st.trace.map(q=>q.x+','+q.y).join(' '));
+    });
+    function endTrace(){
+      if(!st.drawing) return; st.drawing=false;
+      const doneTrace=st.trace; st.trace=[];
+      if(doneTrace.length<3){ traceEl.setAttribute('points',''); return; }
+      const r=kkJudgeStroke(doneTrace,samplesList[st.step]);
+      if(r.ok){
+        st.step++;
+        traceEl.setAttribute('points','');
+        paint();
+        if(st.step>=paths.length){
+          soundDone();
+          try{ hooks.award(kanji,mode.id); }catch(e){}
+          refreshBadge();
+          msg.textContent='できた！すごいね！🎉';
+          msg.style.color='#276749';
+          for(let i=0;i<8;i++){
+            const s=document.createElement('div'); s.textContent='⭐';
+            s.style.cssText='position:absolute;font-size:26px;pointer-events:none;left:'+(10+Math.random()*80)+'%;top:'+(55+Math.random()*30)+'%;transition:all 1s ease-out;opacity:1;';
+            masu.appendChild(s);
+            requestAnimationFrame(()=>{ s.style.transform='translateY(-70px) scale(1.4) rotate(30deg)'; s.style.opacity='0'; });
+            setTimeout(()=>s.remove(),1050);
+          }
+        }else{
+          soundOk();
+          msg.textContent='いいね！つぎは '+(st.step+1)+'画目だよ';
+          msg.style.color='#276749';
+        }
+      }else{
+        let other=-1;
+        for(let i=st.step+1;i<paths.length;i++){ if(kkJudgeStroke(doneTrace,samplesList[i]).ok){ other=i; break; } }
+        if(other>=0) msg.textContent='その画は '+(other+1)+'画目だよ。まずは '+(st.step+1)+'画目を なぞってみてね';
+        else if(r.coverage>=0.45) msg.textContent='おしい！'+(st.step+1)+'画目を さいごまで なぞってみてね';
+        else msg.textContent='もういちど、'+(st.step+1)+'画目を なぞってみてね';
+        msg.style.color='#b7791f';
+        traceEl.setAttribute('opacity','0.25');
+        setTimeout(()=>{ traceEl.setAttribute('points',''); traceEl.setAttribute('opacity','0.75'); },450);
+      }
+    }
+    masu.addEventListener('pointerup',endTrace);
+    masu.addEventListener('pointercancel',endTrace);
+    reset();
+    return st;
+  }
+
+  (async()=>{
+    try{ paths=await hooks.fetchPaths(kanji); }
+    catch(e){ paths=[]; }
+    if(myToken!==container._kkToken) return; // 別の漢字に切り替わっていたら古い結果は出さない
+    loading.remove();
+    if(!paths.length){
+      const err=document.createElement('div');
+      err.textContent='画のデータが読み込めませんでした。もういちど開いてみてね。';
+      err.style.cssText='text-align:center;font-weight:bold;color:#c53030;padding:14px 0;';
+      container.appendChild(err);
+      return;
+    }
+    // 画の経路上の点を取る（判定用）。一時的なSVGで測る
+    const NS='http://www.w3.org/2000/svg';
+    const tmp=document.createElementNS(NS,'svg');
+    tmp.setAttribute('viewBox','0 0 109 109');
+    tmp.style.cssText='position:absolute;width:0;height:0;overflow:hidden;';
+    container.appendChild(tmp);
+    samplesList=paths.map(d=>{
+      const p=document.createElementNS(NS,'path');
+      p.setAttribute('d',d); tmp.appendChild(p);
+      const len=p.getTotalLength(), n=Math.max(6,Math.min(70,Math.round(len/1.8))), arr=[];
+      for(let i=0;i<=n;i++){ const pt=p.getPointAtLength(len*i/n); arr.push({x:pt.x,y:pt.y}); }
+      return arr;
+    });
+    tmp.remove();
+    KK_MODES.forEach(buildMasu);
+  })();
+}
+// ===== 書き順チェック（3つのマス）共通コード ここまで =====
+
+
+        // ===== 書き順チェック（3つのマス）のポイントと記録 =====
+        // 記録は専用キー kanjiKakijunCheck に入れる（既存の保存を上書きしない）。
+        // ポイントは漢字練習のポイント（kanjiPracticeScore）に1マス1pt、初めて完成した時だけ付く。
+        window.loadKakijunRecord = function() {
+            try {
+                const data = JSON.parse(localStorage.getItem("kanjiKakijunCheck") || "{}");
+                if (data && typeof data === 'object' && !Array.isArray(data) &&
+                    data.done && typeof data.done === 'object' && !Array.isArray(data.done)) return data;
+            } catch(e) {}
+            return { version: 1, done: {} };
+        };
+        window.isKakijunDone = function(kanji, mode) {
+            const rec = window.loadKakijunRecord();
+            return !!(rec.done[kanji] && rec.done[kanji][mode]);
+        };
+        window.awardKakijunPoint = function(kanji, mode) {
+            const rec = window.loadKakijunRecord();
+            if (rec.done[kanji] && rec.done[kanji][mode]) return false;
+            if (!rec.done[kanji] || typeof rec.done[kanji] !== 'object') rec.done[kanji] = {};
+            rec.done[kanji][mode] = 1;
+            try { localStorage.setItem("kanjiKakijunCheck", JSON.stringify(rec)); } catch(e) { return false; }
+            // 別のタブで増えたポイントを上書きしないよう、保存済みの値と大きい方に合わせる
+            try {
+                const stored = JSON.parse(localStorage.getItem("kanjiNaviSaveData") || "{}");
+                if (typeof stored.kanjiPracticeScore === 'number') kanjiPracticeScore = Math.max(kanjiPracticeScore, stored.kanjiPracticeScore);
+                if (typeof stored.readScore === 'number') readScore = Math.max(readScore, stored.readScore);
+            } catch(e) {}
+            kanjiPracticeScore += 1;
+            window.updateScoreDisplay();
+            return true;
+        };
+        // 音 オン／オフの設定は専用キーに保存し、他の漢字・開き直しでも連動させる
+        window.loadKakijunSoundOn = function() {
+            try {
+                const data = JSON.parse(localStorage.getItem("kanjiKakijunSettings") || "{}");
+                if (data && typeof data.soundOn === 'boolean') return data.soundOn;
+            } catch(e) {}
+            return true;
+        };
+        window.saveKakijunSoundOn = function(on) {
+            try {
+                let data = {};
+                try { data = JSON.parse(localStorage.getItem("kanjiKakijunSettings") || "{}") || {}; } catch(e) {}
+                if (typeof data !== 'object' || Array.isArray(data)) data = {};
+                data.soundOn = !!on;
+                localStorage.setItem("kanjiKakijunSettings", JSON.stringify(data));
+            } catch(e) {}
+        };
+        window.openKakijunCheck = function(kanji) {
+            const body = document.getElementById('kdKakijunBody');
+            if (!body) return;
+            kkCreatePanel(body, kanji, {
+                fetchPaths: async (k) => {
+                    const svgText = await window.fetchKanjiSvg(k);
+                    const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+                    return Array.from(doc.querySelectorAll('path')).map(p => p.getAttribute('d')).filter(Boolean);
+                },
+                isDone: window.isKakijunDone,
+                award: window.awardKakijunPoint,
+                getSoundOn: window.loadKakijunSoundOn,
+                setSoundOn: window.saveKakijunSoundOn
+            });
+        };
 
         window.closeKanjiDetailModal = () => { currentAnimId++; kdDetailToken++; document.getElementById('kanjiDetailModal').style.display = 'none'; };
 
