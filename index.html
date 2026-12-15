@@ -74,7 +74,7 @@
         .ch-sentence { text-align: center; font-size: 1.8rem; font-weight: bold; margin: 14px 0; line-height: 1.6; }
         .ch-choices { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin: 14px 0; }
         .ch-choice { font-size: 2.4rem; width: 88px; height: 88px; border-radius: 16px; border: 3px solid #4299e1; background: white; color: #2a4365; cursor: pointer; }
-        .ch-choices.big .ch-choice { width: 120px; height: 120px; font-size: 3.4rem; }
+        .ch-choices.big .ch-choice { width: 150px; height: 150px; font-size: 4.6rem; }
         .ch-choice.correct { background: #c6f6d5; border-color: #276749; }
         .ch-choice.wrong { background: #fed7d7; border-color: #c53030; }
         .ch-msg { text-align: center; font-size: 1.1rem; font-weight: bold; line-height: 1.8; margin: 12px 0; min-height: 2em; }
@@ -82,7 +82,7 @@
         .top-trivia-title { font-size: 1.05rem; font-weight: bold; color: #b7791f; margin-bottom: 18px; line-height: 1.4; }
         .top-trivia-text { font-size: 1.02rem; font-weight: bold; line-height: 1.75; }
         .ch-glyph-choice { position: relative; padding: 6px; }
-        .ch-glyph-svg { width: 88px; height: 88px; display: block; margin: 0 auto; font-family: 'UD デジタル 教科書体 N-R', 'UD Digi Kyokasho N-R', '教科書体', 'BIZ UDPGothic', sans-serif; }
+        .ch-glyph-svg { width: 130px; height: 130px; display: block; margin: 0 auto; font-family: 'UD デジタル 教科書体 N-R', 'UD Digi Kyokasho N-R', '教科書体', 'BIZ UDPGothic', sans-serif; }
         .ch-glyph-label { display: block; font-size: 0.85rem; font-weight: bold; min-height: 1.2em; }
         .ch-next-btn { font-size: 1rem; font-weight: bold; padding: 8px 20px; border: none; border-radius: 999px; background: #4299e1; color: white; cursor: pointer; margin-left: 8px; }
 
@@ -2927,7 +2927,7 @@ function kkCreatePanel(container,kanji,hooks){
         // 「まちがいの字」と正しい字を見分けるクイズ。
         // mask は正しい字から消す部分、add は余分に足す画（[x1,y1,x2,y2]）。
         const WRONG_GLYPH_QUESTIONS = [
-            ['牛','うし','「牛」は縦画が上の横画より上にはみ出るよ',[[46,4,9,20]],[]],
+            ['牛','うし','「牛」は縦画が上の横画より上にはみ出るよ',[[43,0,15,25]],[]],
             ['午','ごぜんの「ご」','「午」は縦画が上にはみ出さないよ',[],[[50,8,50,28]]],
             ['央','ちゅうおうの「おう」','「央」は縦画が下にはみ出るよ',[[44,70,13,28]],[]],
             ['申','もうす','「申」は縦画が上下にはみ出るよ',[[44,0,13,24],[44,76,13,24]],[]],
@@ -2935,10 +2935,10 @@ function kkCreatePanel(container,kanji,hooks){
             ['甲','こうら','「甲」は縦画が下にはみ出るよ',[[44,72,13,26]],[]],
             ['車','くるま','「車」は縦画が上下にはみ出るよ',[[44,0,13,24],[44,76,13,24]],[]],
             ['東','ひがし','「東」は縦画が上下にはみ出るよ',[[44,0,13,22],[44,78,13,22]],[]],
-            ['山','やま','「山」は真ん中の縦画が上にはみ出るよ',[[46,8,9,22]],[]],
+            ['山','やま','「山」は真ん中の縦画が上にはみ出るよ',[[43,0,15,28]],[]],
             ['天','てん','「天」は縦画が上にはみ出さないよ',[],[[50,6,50,24]]],
-            ['夫','くふうの「ふ」','「夫」は縦画が上にはみ出るよ',[[46,4,9,20]],[]],
-            ['主','ぬし','「主」は上に点があるよ',[[40,0,34,21]],[]],
+            ['夫','くふうの「ふ」','「夫」は縦画が上にはみ出るよ',[[43,0,15,25]],[]],
+            ['主','ぬし','「主」は上に点があるよ',[[36,0,42,28]],[]],
             ['玉','たま','「玉」は右下に点があるよ',[[58,50,30,24]],[]],
             ['太','ふとい','「太」は下に点があるよ',[[40,62,21,22]],[]],
             ['犬','いぬ','「犬」は右上に点があるよ',[[60,12,26,26]],[]],
@@ -2947,26 +2947,20 @@ function kkCreatePanel(container,kanji,hooks){
             ['白','しろい','「白」は上に短い画があるよ',[[20,5,37,20]],[]],
             ['千','せん','「千」は上に斜めの画があるよ',[[14,0,70,29]],[]],
             ['矢','や','「矢」は上に斜めの画があるよ',[[8,0,84,31],[8,28,32,18]],[]],
-            ['小','ちいさい','「小」は左右に点があるよ',[[6,36,42,38],[53,36,47,38]],[]],
-            ['少','すくない','「少」は下に点があるよ',[[40,68,30,26]],[]],
+            ['小','ちいさい','「小」は左右に点があるよ',[[0,30,45,48],[55,30,45,48]],[]],
+            ['少','すくない','「少」は下に点があるよ',[[34,62,42,36]],[]],
             ['氷','こおり','「氷」は左に点があるよ',[[2,18,40,38]],[]],
-            ['永','ながい','「永」は上に点があるよ',[[40,0,40,24]],[]],
-            ['衣','ころも','「衣」は上に点があるよ',[[40,0,28,24]],[]],
+            ['永','ながい','「永」は上に点があるよ',[[34,0,50,29]],[]],
+            ['衣','ころも','「衣」は上に点があるよ',[[34,0,38,29]],[]],
             ['冬','ふゆ','「冬」は下に点が2つあるよ',[[22,71,56,17]],[]],
-            ['寒','さむい','「寒」は下に点が2つあるよ',[[12,68,76,28]],[]],
-            ['昼','ひる','「昼」は下に点があるよ',[[58,60,36,27]],[]],
-            ['専','せんもんの「せん」','「専」は下に点があるよ',[[68,56,20,17]],[]],
-            ['住','すむ','「住」の右側「主」には点があるよ',[[56,0,38,25]],[]],
-            ['注','そそぐ','「注」の右側「主」には点があるよ',[[54,0,40,25]],[]],
-            ['柱','はしら','「柱」の右側「主」には点があるよ',[[48,0,52,29]],[]],
-            ['泳','およぐ','「泳」の右側「永」には点があるよ',[[53,0,47,30]],[]],
+            ['昼','ひる','「昼」は下に点があるよ',[[52,54,46,40]],[]],
             ['人','ひと','「人」に横画はないよ',[],[[29,58,71,58]]],
             ['大','おおきい','「大」は横画があるよ',[[15,44,70,14]],[]],
-            ['十','じゅう','「十」に点はないよ',[],[[63,30,72,41]]],
-            ['田','た','「田」は真ん中に縦画があるよ',[[46,23,9,54]],[]],
+            ['十','じゅう','「十」に点はないよ',[],[[60,24,78,46]]],
+            ['田','た','「田」は真ん中に縦画があるよ',[[43,18,15,64]],[]],
             ['正','ただしい','「正」は下に横画があるよ',[[15,76,36,24],[49,76,36,24]],[]],
-            ['下','した','「下」は点があるよ',[[51,49,30,30]],[]],
-            ['王','おうさま','「王」に点はないよ',[],[[68,60,77,70]]],
+            ['下','した','「下」は点があるよ',[[52,42,44,42]],[]],
+            ['王','おうさま','「王」に点はないよ',[],[[63,54,81,74]]],
             ['口','くち','「口」の中に横画はないよ',[],[[31,50,69,50]]],
             ['木','き','「木」の下に横画はないよ',[],[[29,74,71,74]]],
             ['弓','ゆみ','「弓」に縦画はないよ',[],[[72,18,72,82]]]
@@ -3430,7 +3424,7 @@ function kkCreatePanel(container,kanji,hooks){
         window.wrongGlyphSvg = function(q, isWrong) {
             const id = 'wgMask' + (++wrongGlyphSeq);
             const masks = isWrong ? q.mask.map(m => `<rect x="${m[0]}" y="${m[1]}" width="${m[2]}" height="${m[3]}" fill="black"/>`).join('') : '';
-            const adds = isWrong ? q.add.map(a => `<line x1="${a[0]}" y1="${a[1]}" x2="${a[2]}" y2="${a[3]}" stroke="#2a4365" stroke-width="7" stroke-linecap="round"/>`).join('') : '';
+            const adds = isWrong ? q.add.map(a => `<line x1="${a[0]}" y1="${a[1]}" x2="${a[2]}" y2="${a[3]}" stroke="#2a4365" stroke-width="10" stroke-linecap="round"/>`).join('') : '';
             return `<svg viewBox="0 0 100 100" class="ch-glyph-svg" aria-hidden="true"><defs><mask id="${id}"><rect x="0" y="0" width="100" height="100" fill="white"/>${masks}</mask></defs><text x="50" y="80" text-anchor="middle" font-size="78" fill="#2a4365" mask="url(#${id})">${q.kanji}</text>${adds}</svg>`;
         };
         window.renderSimilarPane = function() {
