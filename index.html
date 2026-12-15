@@ -199,7 +199,7 @@
               <span>ミニゲーム</span>
           </button>
           <button class="top-menu-btn btn-challenge" onclick="goToChallengeMode()">
-              <span><ruby>今<rt>いま</rt></ruby>までの<ruby>復習<rt>ふくしゅう</rt></ruby>・<ruby>見分<rt>みわ</rt></ruby>け</span>
+              <span><ruby>復習<rt>ふくしゅう</rt></ruby>・クイズ</span>
               <span id="topReviewInfo" class="point-score" data-digits="1"></span>
           </button>
           <button class="top-menu-btn btn-yonkoma" onclick="location.href='yonkoma.html'">
@@ -3434,10 +3434,8 @@ function kkCreatePanel(container,kanji,hooks){
             return `<svg viewBox="0 0 100 100" class="ch-glyph-svg" aria-hidden="true"><defs><mask id="${id}"><rect x="0" y="0" width="100" height="100" fill="white"/>${masks}</mask></defs><text x="50" y="80" text-anchor="middle" font-size="78" fill="#2a4365" mask="url(#${id})">${q.kanji}</text>${adds}</svg>`;
         };
         window.renderSimilarPane = function() {
-            const pane = document.getElementById('challengePane-similar');
             if (similarSession && similarSession.idx < similarSession.questions.length) { window.renderSimilarQuestion(); return; }
-            pane.innerHTML = `<div class="ch-lead">${window.addUiFurigana('形が似ている漢字と、まちがいの字、見分けられるかな？ 全' + window.similarQuestionTotal() + '問あるよ。まちがえても大丈夫！')}</div>
-                <button class="ch-main-btn" onclick="window.startSimilar()">${window.addUiFurigana('見分けクイズをはじめる（5問）')}</button>`;
+            window.startSimilar();
         };
         window.startSimilar = function() {
             const picked = window.pickSimilarQuestions();
