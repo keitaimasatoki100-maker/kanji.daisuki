@@ -87,6 +87,15 @@
         .ch-review-card-wrap { display: flex; justify-content: center; margin: 10px 0; }
         .ch-review-trace { max-width: 520px; margin: 0 auto; text-align: left; }
         .ch-next-btn { font-size: 1rem; font-weight: bold; padding: 8px 20px; border: none; border-radius: 999px; background: #4299e1; color: white; cursor: pointer; margin-left: 8px; }
+        .ch-review-bar { text-align: center; margin: 6px 0 2px; }
+        .ch-list-btn { font-size: 1.05rem; font-weight: bold; padding: 9px 22px; border-radius: 999px; border: 3px solid #2f855a; background: white; color: #2f855a; cursor: pointer; }
+        .ch-review-list { max-width: 640px; margin: 10px auto; background: #f0fff4; border: 3px solid #9ae6b4; border-radius: 16px; padding: 14px 16px; text-align: left; box-sizing: border-box; }
+        .ch-review-list-title { font-size: 1.2rem; font-weight: bold; color: #276749; text-align: center; margin-bottom: 10px; }
+        .ch-review-list-item { background: white; border: 2px solid #c6f6d5; border-radius: 12px; padding: 9px 12px; margin: 8px 0; font-size: 1.05rem; line-height: 1.6; }
+        .ch-review-list-status { display: inline-block; font-size: 0.85rem; font-weight: bold; border-radius: 999px; padding: 2px 10px; margin-right: 8px; background: #e2e8f0; color: #2d3748; white-space: nowrap; }
+        .ch-review-list-status.now { background: #fed7d7; color: #9b2c2c; }
+        .ch-review-list-status.done { background: #c6f6d5; color: #276749; }
+        .ch-review-list-back { display: block; margin: 12px auto 2px; }
 
 
         .kanji-practice-unit-section { display: flex; flex-direction: column; align-items: flex-start; gap: 15px; margin-left: 40px; }
@@ -3019,6 +3028,47 @@ function kkCreatePanel(container,kanji,hooks){
         window.saveReviewRecord = function(rec) {
             try { localStorage.setItem('kanjiReviewList', JSON.stringify(rec)); return true; } catch(e) { return false; }
         };
+        // ===== 復習のポイント: 1問3pt、その日の最初の5問だけ（1日最大15pt） =====
+        // 受け取り記録は専用キー kanjiReviewPoints に { date, count } で保存する。
+        // 日付が変われば count は 0 から数え直す。途中でやめて同日に再開しても、
+        // その日に受け取った問題数（count）を引き継ぎ、合計5問分まで付く。
+        // 既存の保存キー・ポイント・コレクション記録には触らない。
+        window.REVIEW_POINT_PER_QUESTION = 3;
+        window.REVIEW_POINT_DAILY_LIMIT = 5;
+        window.loadReviewPointRecord = function() {
+            try {
+                const d = JSON.parse(localStorage.getItem('kanjiReviewPoints') || '{}');
+                if (d && typeof d === 'object' && !Array.isArray(d) && typeof d.date === 'string') {
+                    const c = Number.isFinite(d.count) ? Math.floor(d.count) : 0;
+                    return { version: 1, date: d.date, count: Math.max(0, Math.min(window.REVIEW_POINT_DAILY_LIMIT, c)) };
+                }
+            } catch(e) {}
+            return { version: 1, date: '', count: 0 };
+        };
+        window.reviewPointCountToday = function() {
+            const rec = window.loadReviewPointRecord();
+            return rec.date === window.accessDateKey() ? rec.count : 0;
+        };
+        // 復習の1問ができた時に呼ぶ。その日の上限内なら3ptを付け true、上限後なら false を返す。
+        // ポイントは読みのスコア（readScore）に足し、総ポイント（かせいだ／のこり）へ反映する。
+        window.awardReviewPoint = function(q) {
+            if (!q || q.pointAwarded) return false;
+            const today = window.accessDateKey();
+            const rec = window.loadReviewPointRecord();
+            const count = rec.date === today ? rec.count : 0;
+            if (count >= window.REVIEW_POINT_DAILY_LIMIT) return false;
+            try { localStorage.setItem('kanjiReviewPoints', JSON.stringify({ version: 1, date: today, count: count + 1 })); } catch(e) { return false; }
+            q.pointAwarded = true;
+            // 別のタブで増えたポイントを上書きしないよう、保存済みの値と大きい方に合わせる
+            try {
+                const stored = JSON.parse(localStorage.getItem("kanjiNaviSaveData") || "{}");
+                if (typeof stored.readScore === 'number') readScore = Math.max(readScore, stored.readScore);
+                if (typeof stored.kanjiPracticeScore === 'number') kanjiPracticeScore = Math.max(kanjiPracticeScore, stored.kanjiPracticeScore);
+            } catch(e) {}
+            readScore += window.REVIEW_POINT_PER_QUESTION;
+            window.updateScoreDisplay();
+            return true;
+        };
         window.noteReviewKanji = function(kanji, source) {
             if (!kanji || !REVIEW_SOURCES.includes(source)) return false;
             const rec = window.loadReviewRecord();
@@ -3162,7 +3212,7 @@ function kkCreatePanel(container,kanji,hooks){
                 usedIds.add(id);
                 const chars = task.type === 'reading' ? String(task.word || '') : String(task.kanji || '');
                 for (const ch of chars) usedKanji.add(ch);
-                chosen.push(Object.assign({}, task, { priority: !!priority, answered: false, revealed: false }));
+                chosen.push(Object.assign({}, task, { priority: !!priority, answered: false, revealed: false, pointAwarded: false }));
             };
             window.recordedReviewTasks().forEach(t => push(t, true));
             // 課題記録が無い既存の対象字（今までの記録）
@@ -3324,13 +3374,61 @@ function kkCreatePanel(container,kanji,hooks){
         };
         window.startReview = function() {
             reviewSession = { idx: 0, correct: 0, questions: window.reviewTaskList(5) };
+            window.reviewListQuestions = reviewSession.questions;
             window.renderReviewQuestion();
+        };
+        // ===== 復習の問題の一覧（いつでも見られる） =====
+        // 一覧は見るだけ: 課題が解けた扱いにはならず、復習リストからも外れない。
+        // 一覧を閉じると、解いていた問題がそのまま残る（入力も消えない）。
+        window.reviewListBarHtml = function() {
+            return `<div class="ch-review-bar"><button class="ch-list-btn" onclick="window.showReviewList()">📋 <ruby>復習<rt>ふくしゅう</rt></ruby>の<ruby>問題<rt>もんだい</rt></ruby>を みる</button></div><div id="reviewListView" style="display:none;"></div>`;
+        };
+        window.reviewTraceModeLabel = function(mode) {
+            if (mode === 'check') return '② チェック';
+            if (mode === 'final') return '③ 最終チェック';
+            return '① なぞり練習';
+        };
+        window.reviewSentenceText = function(task) {
+            return String(task.sentence || '').replace(/\{(.+?)\|(.+?)\}/g, '$1');
+        };
+        window.showReviewList = function() {
+            const view = document.getElementById('reviewListView');
+            if (!view) return;
+            const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+            const qs = (reviewSession && reviewSession.questions) || window.reviewListQuestions || [];
+            const cur = reviewSession ? reviewSession.idx : -1;
+            const items = qs.map((q, i) => {
+                const status = q.answered
+                    ? '<span class="ch-review-list-status done">できた</span>'
+                    : (i === cur ? '<span class="ch-review-list-status now">いま やっている</span>' : '<span class="ch-review-list-status">まだ</span>');
+                if (q.type === 'trace') {
+                    return `<div class="ch-review-list-item">${status}${i+1}. なぞりの<ruby>問題<rt>もんだい</rt></ruby>：「${esc(q.kanji || '')}」 ${esc(window.reviewTraceModeLabel(q.mode))}</div>`;
+                }
+                return `<div class="ch-review-list-item">${status}${i+1}. <ruby>読<rt>よ</rt></ruby>みの<ruby>問題<rt>もんだい</rt></ruby>：${esc(window.reviewSentenceText(q))}（${esc(q.word || '')}）</div>`;
+            }).join('');
+            view.innerHTML = `<div class="ch-review-list"><div class="ch-review-list-title"><ruby>復習<rt>ふくしゅう</rt></ruby>の<ruby>問題<rt>もんだい</rt></ruby></div>${items}<button class="ch-next-btn ch-review-list-back" onclick="window.hideReviewList()"><ruby>問題<rt>もんだい</rt></ruby>に もどる</button></div>`;
+            view.style.display = 'block';
+        };
+        window.hideReviewList = function() {
+            const view = document.getElementById('reviewListView');
+            if (view) view.style.display = 'none';
+        };
+        // 正解したら、ボタンを押さなくても すぐ次の問題へ進む
+        window.reviewAutoNext = function() {
+            const s = reviewSession; if (!s) return;
+            const at = s.idx;
+            setTimeout(() => {
+                if (reviewSession !== s || s.idx !== at) return;
+                if (!document.getElementById('challengePane-review')) return;
+                s.idx++;
+                window.renderReviewQuestion();
+            }, 600);
         };
         window.reviewNextButton = function(label) {
             return `<button class="ch-next-btn" onclick="reviewSession.idx++;window.renderReviewQuestion()">${label || 'つぎへ'}</button>`;
         };
         // 読めるかな？の課題を、表示されていたカードの形そのままで出す
-        // （ポイントのバッジだけは、復習ではポイントが付かないので出さない）
+        // （本編のポイントのバッジは出さず、復習のポイントは下のメッセージで +3pt と出す）
         window.reviewReadingCardHtml = function(task) {
             let inputsHtml = '<div style="font-size: 1.15rem; line-height: 2.0; margin-top: 0; letter-spacing: 0.05em; white-space: nowrap; margin-left: 8px;">';
             let sentenceHtml = '<div class="sentence" style="margin-top: 0; font-size: 1.15rem; letter-spacing: 0.05em; white-space: nowrap; line-height: 2.0;">';
@@ -3405,15 +3503,24 @@ function kkCreatePanel(container,kanji,hooks){
             const allInputs = Array.from(document.querySelectorAll('#challengePane-review .review-reading-input'));
             if (allInputs.length && allInputs.every(i => i.classList.contains('correct'))) {
                 q.answered = true;
+                // できた1問に3pt（その日の最初の5問まで）。「答え」を見て解けた時も同じく付ける
+                const gotPoint = window.awardReviewPoint(q);
+                const pointText = gotPoint ? ' +3pt' : '';
                 const msg = document.getElementById('reviewMsg');
                 if (q.revealed) {
                     // 答えを見て解けた時は、復習のリストには残して、また挑戦できるようにする
-                    if (msg) msg.innerHTML = `${window.addUiFurigana('答えを見てできたね。もう一度おぼえて、また挑戦しよう。')} ${window.reviewNextButton()}`;
+                    if (msg) msg.innerHTML = `${window.addUiFurigana('答えを見てできたね。もう一度おぼえて、また挑戦しよう。')}${pointText}`;
                 } else {
                     s.correct++;
                     if (q.priority) window.clearReviewTask(q);
-                    if (msg) msg.innerHTML = `できたね！🎉 ${window.reviewNextButton()}`;
+                    if (msg) msg.innerHTML = `できたね！🎉${pointText}`;
                 }
+                // 正しく入力できたら、正解判定して すぐ次の問題へ（ボタンは押さない）
+                window.reviewAutoNext();
+            } else {
+                // 本編と同じく、まだの空欄へ自動で移る
+                const next = allInputs.find(i => !i.classList.contains('correct'));
+                if (next) next.focus();
             }
         };
         window.renderReviewQuestion = function() {
@@ -3421,6 +3528,7 @@ function kkCreatePanel(container,kanji,hooks){
             const s = reviewSession;
             if (!s || s.idx >= s.questions.length) {
                 pane.innerHTML = `<div class="ch-empty">${window.addUiFurigana('今までの復習 おわり！')} ${s ? s.correct : 0}${window.addUiFurigana('問')} できたね🎉<br><span>${window.addUiFurigana('またいつでも挑戦してね。')}</span></div>
+                    ${window.reviewListBarHtml()}
                     <button class="ch-main-btn" onclick="reviewSession=null;window.renderReviewPane()">${window.addUiFurigana('今までの復習にもどる')}</button>`;
                 reviewSession = null;
                 return;
@@ -3429,6 +3537,7 @@ function kkCreatePanel(container,kanji,hooks){
             const head = `<div class="ch-progress">${window.addUiFurigana('今までの復習')} ${s.idx+1} / ${s.questions.length}${window.addUiFurigana('問')}</div>`;
             if (q.type === 'trace') {
                 pane.innerHTML = `${head}
+                    ${window.reviewListBarHtml()}
                     <div class="ch-question">${window.addUiFurigana('漢字練習のなぞりだよ。もう一度やってみよう！')}</div>
                     <div class="ch-review-trace" id="reviewTraceBody"></div>
                     <div id="reviewMsg" class="ch-msg"></div>
@@ -3449,8 +3558,11 @@ function kkCreatePanel(container,kanji,hooks){
                         q.answered = true;
                         s.correct++;
                         if (q.priority) window.clearReviewTask(q);
+                        // できた1問に3pt（その日の最初の5問まで）
+                        const gotPoint = window.awardReviewPoint(q);
                         const msg = document.getElementById('reviewMsg');
-                        if (msg) msg.innerHTML = `できたね！🎉 ${window.reviewNextButton()}`;
+                        if (msg) msg.innerHTML = `できたね！🎉${gotPoint ? ' +3pt' : ''}`;
+                        window.reviewAutoNext();
                     },
                     onFail: () => {},
                     getSoundOn: window.loadKakijunSoundOn,
@@ -3459,6 +3571,7 @@ function kkCreatePanel(container,kanji,hooks){
                 return;
             }
             pane.innerHTML = `${head}
+                ${window.reviewListBarHtml()}
                 <div class="ch-question">${window.addUiFurigana('正しく読めるかな？の課題だよ。もう一度やってみよう！')}</div>
                 ${window.reviewReadingCardHtml(q)}
                 <div id="reviewMsg" class="ch-msg"></div>
