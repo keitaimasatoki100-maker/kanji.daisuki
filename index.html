@@ -979,7 +979,7 @@
                     btn.className = 'kanji-practice-btn' + (completedKanjis.has(k) ? ' completed' : '');
                     btn.textContent = k;
                     btn.dataset.kanji = k;
-                    btn.onclick = () => window.showKanjiDetail(k);
+                    btn.onclick = (e) => window.showKanjiDetail(k, e.currentTarget);
                     grid.appendChild(btn);
                 });
                 sec.appendChild(grid);
@@ -1122,7 +1122,7 @@
 
         const YONKOMA_MAP = {"悪": 1, "安": 2, "暗": 3, "医": 4, "委": 5, "意": 6, "育": 7, "員": 8, "院": 9, "飲": 10, "運": 11, "泳": 12, "駅": 13, "央": 14, "横": 15, "屋": 16, "温": 17, "化": 18, "荷": 19, "界": 20, "開": 21, "階": 22, "寒": 23, "感": 24, "漢": 25, "館": 26, "岸": 27, "起": 28, "期": 29, "客": 30, "究": 31, "急": 32, "級": 33, "宮": 34, "球": 35, "去": 36, "橋": 37, "業": 38, "曲": 39, "局": 40, "銀": 41, "区": 42, "苦": 43, "具": 44, "君": 45, "係": 46, "軽": 47, "血": 48, "決": 49, "研": 50, "県": 51, "庫": 52, "湖": 53, "向": 54, "幸": 55, "港": 56, "号": 57, "根": 58, "祭": 59, "皿": 60, "仕": 61, "死": 62, "使": 63, "始": 64, "指": 65, "歯": 66, "詩": 67, "次": 68, "事": 69, "持": 70, "式": 71, "実": 72, "写": 73, "者": 74, "主": 75, "守": 76, "取": 77, "酒": 78, "受": 79, "州": 80, "拾": 81, "終": 82, "習": 83, "集": 84, "住": 85, "重": 86, "宿": 87, "所": 88, "暑": 89, "助": 90, "昭": 91, "笛": 133, "転": 135, "波": 147, "畑": 151};
         let kdDetailToken = 0;
-        window.showKanjiDetail = async (kanji) => {
+        window.showKanjiDetail = async (kanji, anchorEl) => {
             if (!completedKanjis.has(kanji)) {
                 completedKanjis.add(kanji);
                 kanjiPracticeScore += 3;
@@ -1142,6 +1142,7 @@
 
             document.getElementById('kanjiDetailModal').style.display = 'flex';
             window.kdEnsureOverlayVisible();
+            if (anchorEl) window.kdPlaceNearAnchor(anchorEl);
 
             const area = document.getElementById('kdAnimationArea');
             window.playKanjiAnimation(kanji, area);
@@ -1700,6 +1701,24 @@ function kkCreatePanel(container,kanji,hooks){
                 }
             });
         };
+        // 詳細画面を、押した漢字ボタンの近くに出す（画面の端ではみ出さない範囲で寄せる）
+        window.kdPlaceNearAnchor = (anchorEl) => {
+            const ov = document.getElementById('kanjiDetailModal');
+            const content = ov.querySelector('.dialog-content');
+            const place = () => {
+                if (ov.style.display === 'none' || !anchorEl.isConnected) return;
+                content.style.transform = '';
+                const a = anchorEl.getBoundingClientRect();
+                const c = content.getBoundingClientRect();
+                const margin = 8;
+                // ボタンの中心に詳細画面の中心を合わせつつ、画面の端ではみ出さない範囲に収める
+                const targetLeft = Math.max(margin, Math.min(c.left + ((a.left + a.width / 2) - (c.left + c.width / 2)), window.innerWidth - margin - c.width));
+                const targetTop = Math.max(margin, Math.min(c.top + ((a.top + a.height / 2) - (c.top + c.height / 2)), window.innerHeight - margin - c.height));
+                content.style.transform = `translate(${targetLeft - c.left}px, ${targetTop - c.top}px)`;
+            };
+            requestAnimationFrame(place);
+            setTimeout(place, 350);
+        };
         window.kdRestoreOverlay = () => {
             if (kdOverlaySaved) {
                 document.body.style.overflow = kdOverlaySaved.body;
@@ -1712,6 +1731,8 @@ function kkCreatePanel(container,kanji,hooks){
             ov.style.top = '';
             ov.style.width = '';
             ov.style.height = '';
+            const content = ov.querySelector('.dialog-content');
+            if (content) content.style.transform = '';
         };
 
         window.playCorrectSound = function() {
