@@ -106,7 +106,7 @@
         .kanji-practice-btn.completed { border-color: #3182ce; color: #3182ce; background: #ebf8ff; }
         .kanji-practice-btn.completed:hover { background: #bee3f8; box-shadow: 0 6px 12px rgba(49, 130, 206, 0.2); }
 
-        .dialog-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 5000; align-items: center; justify-content: center; writing-mode: horizontal-tb; }
+        .dialog-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; width: 100dvw; height: 100dvh; background: rgba(0,0,0,0.6); z-index: 5000; align-items: center; justify-content: center; writing-mode: horizontal-tb; }
         .dialog-content { background: white; padding: 25px; border-radius: 20px; max-width: 450px; width: 90%; display: flex; flex-direction: column; align-items: center; max-height: 90vh; overflow-y: auto; }
         .btn-blue { background: #3182ce; color: white; border: none; padding: 10px 20px; border-radius: 25px; cursor: pointer; font-weight: bold; }
         .loading-spinner { width: 16px; height: 16px; border: 2px solid #ffffff; border-top: 2px solid transparent; border-radius: 50%; animation: spin 1s linear infinite; display: inline-block; }
@@ -1141,7 +1141,8 @@
             document.getElementById('kdYColumnText').innerHTML = '';
 
             document.getElementById('kanjiDetailModal').style.display = 'flex';
-            
+            window.kdEnsureOverlayVisible();
+
             const area = document.getElementById('kdAnimationArea');
             window.playKanjiAnimation(kanji, area);
             const yBtn = document.getElementById('kdYonkomaBtn');
@@ -1668,7 +1669,50 @@ function kkCreatePanel(container,kanji,hooks){
             });
         };
 
-        window.closeKanjiDetailModal = () => { currentAnimId++; kdDetailToken++; document.getElementById('kanjiDetailModal').style.display = 'none'; };
+        window.closeKanjiDetailModal = () => { currentAnimId++; kdDetailToken++; document.getElementById('kanjiDetailModal').style.display = 'none'; window.kdRestoreOverlay(); };
+        // スマホでは縦書きレイアウトの影響で、position:fixed の詳細画面が画面の外に
+        // 置かれてしまうことがある。開いた直後に位置を測り、ずれている場合は
+        // 今見えている範囲に合わせて置き直す。開いている間は後ろの画面をスクロールさせない。
+        let kdOverlaySaved = null;
+        window.kdEnsureOverlayVisible = () => {
+            const ov = document.getElementById('kanjiDetailModal');
+            if (!kdOverlaySaved) {
+                kdOverlaySaved = { body: document.body.style.overflow, doc: document.documentElement.style.overflow };
+                document.body.style.overflow = 'hidden';
+                document.documentElement.style.overflow = 'hidden';
+            }
+            ov.style.position = 'fixed';
+            ov.style.left = '0px';
+            ov.style.top = '0px';
+            ov.style.width = '100dvw';
+            ov.style.height = '100dvh';
+            requestAnimationFrame(() => {
+                if (ov.style.display === 'none') return;
+                const r = ov.getBoundingClientRect();
+                const off = Math.abs(r.left) > 2 || Math.abs(r.top) > 2 ||
+                    Math.abs(r.width - window.innerWidth) > 4 || Math.abs(r.height - window.innerHeight) > 4;
+                if (off) {
+                    ov.style.position = 'absolute';
+                    ov.style.left = window.scrollX + 'px';
+                    ov.style.top = window.scrollY + 'px';
+                    ov.style.width = window.innerWidth + 'px';
+                    ov.style.height = window.innerHeight + 'px';
+                }
+            });
+        };
+        window.kdRestoreOverlay = () => {
+            if (kdOverlaySaved) {
+                document.body.style.overflow = kdOverlaySaved.body;
+                document.documentElement.style.overflow = kdOverlaySaved.doc;
+                kdOverlaySaved = null;
+            }
+            const ov = document.getElementById('kanjiDetailModal');
+            ov.style.position = '';
+            ov.style.left = '';
+            ov.style.top = '';
+            ov.style.width = '';
+            ov.style.height = '';
+        };
 
         window.playCorrectSound = function() {
             try {
