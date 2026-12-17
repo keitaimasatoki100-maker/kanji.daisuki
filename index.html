@@ -121,6 +121,9 @@
         @media (max-width: 1150px) { .top-trivia { width: 84px; height: 320px; padding: 18px 8px; } .top-trivia-text { font-size: 0.92rem; } .top-menu-btn { width: 72px; height: 320px; font-size: 1.2rem; padding: 20px 6px; } .top-menu { gap: 14px; margin-right: 4%; } .top-title { font-size: 1.8rem !important; } .point-score[data-digits="4"] { font-size: 1rem; } .point-score[data-digits="5"] { font-size: 1.02rem; } .point-score[data-digits="6"] { font-size: 0.92rem; } .point-score[data-digits="7"] { font-size: 0.76rem; } .point-score[data-digits="8"], .point-score[data-digits="9"] { font-size: 0.66rem; } }
         @media (max-width: 850px) { .top-trivia { width: 72px; height: 280px; padding: 14px 6px; } .top-trivia-text { font-size: 0.85rem; } .top-menu-btn { width: 60px; height: 280px; font-size: 1.05rem; padding: 15px 4px; } .top-menu { gap: 9px; margin-right: 0; } .top-title { font-size: 1.5rem !important; margin-right: 12px !important; } #topPointSummary { font-size: 0.95rem !important; padding: 16px 8px !important; } .point-score { margin-top: 16px; } .point-score[data-digits="1"], .point-score[data-digits="2"], .point-score[data-digits="3"] { font-size: 1.05rem; } .point-score[data-digits="4"] { font-size: 0.92rem; } .point-score[data-digits="5"] { font-size: 0.92rem; } .point-score[data-digits="6"] { font-size: 0.8rem; } .point-score[data-digits="7"] { font-size: 0.64rem; } .point-score[data-digits="8"], .point-score[data-digits="9"] { font-size: 0.58rem; } }
         @media (max-width: 600px) { .container { padding: 20px; margin: 10px; } .sentence { font-size: 1.1rem; } .top-title { position: static; transform: none; font-size: 1.6rem; margin-right: 20px; white-space: nowrap; } .top-menu { margin-right: 0; gap: 10px; flex-direction: column; } .top-menu-btn { width: 60px; height: 280px; font-size: 1.1rem; padding: 15px 5px; } }
+        /* スマホでは漢字の詳細画面を広く使い、なぞりマスが画面からはみ出さないようにする */
+        @media (max-width: 600px) { .dialog-content { width: 94%; max-width: 94vw; padding: 16px 10px; } #kdKakijunPanel { padding: 10px 6px !important; } #kdAnimationArea { width: 170px !important; height: 170px !important; } }
+        .kk-masu, .kk-masu svg, .kk-masu path, .kk-masu polyline, .kk-masu line { touch-action: none; }
 
         #printPage { display: none; background: #e2e8f0; min-height: 100vh; width: 100vw; writing-mode: horizontal-tb; padding: 20px; box-sizing: border-box; overflow-y: auto; flex-direction: column; align-items: center; gap: 20px; }
         .print-controls { background: white; padding: 15px 25px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; width: 100%; max-width: 1000px; box-sizing: border-box; z-index: 10; }
@@ -1419,7 +1422,8 @@ function kkCreatePanel(container,kanji,hooks){
     dots.style.cssText='font-size:0.9rem;letter-spacing:3px;color:#38a169;min-height:20px;word-break:break-all;';
     card.appendChild(dots);
     const masu=document.createElement('div');
-    masu.style.cssText='position:relative;width:min(80vw,340px);aspect-ratio:1;margin:6px auto;background:#fff;border:3px solid #4a5568;border-radius:6px;touch-action:none;cursor:crosshair;overflow:hidden;';
+    masu.className='kk-masu';
+    masu.style.cssText='position:relative;width:min(100%,340px);aspect-ratio:1;margin:6px auto;background:#fff;border:3px solid #4a5568;border-radius:6px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair;overflow:hidden;';
     card.appendChild(masu);
     const msg=document.createElement('div');
     msg.style.cssText='min-height:32px;font-size:1.1rem;font-weight:bold;margin:4px 0;';
@@ -1435,7 +1439,7 @@ function kkCreatePanel(container,kanji,hooks){
     const NS='http://www.w3.org/2000/svg';
     const svg=document.createElementNS(NS,'svg');
     svg.setAttribute('viewBox','0 0 109 109');
-    svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;';
+    svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;';
     [[54.5,0,54.5,109],[0,54.5,109,54.5]].forEach(([x1,y1,x2,y2])=>{
       const l=document.createElementNS(NS,'line');
       l.setAttribute('x1',x1);l.setAttribute('y1',y1);l.setAttribute('x2',x2);l.setAttribute('y2',y2);
@@ -1494,6 +1498,9 @@ function kkCreatePanel(container,kanji,hooks){
     }
     masu.addEventListener('pointerdown',e=>{
       if(st.step>=paths.length) return;
+      if(e.isPrimary===false) return; // 2本目の指では描かない
+      if(e.pointerType==='mouse'&&e.button>0) return; // 右クリック等では描かない
+      if(st.drawing) return;
       e.preventDefault();
       try{ masu.setPointerCapture(e.pointerId); }catch(err){}
       st.drawing=true; st.trace=[toSvg(e)];
@@ -1501,12 +1508,19 @@ function kkCreatePanel(container,kanji,hooks){
     });
     masu.addEventListener('pointermove',e=>{
       if(!st.drawing) return;
+      if(e.isPrimary===false) return;
       e.preventDefault();
-      const p=toSvg(e), last=st.trace[st.trace.length-1];
-      if(Math.hypot(p.x-last.x,p.y-last.y)<0.8) return;
-      st.trace.push(p);
+      // スマホで速くなぞると点が飛ぶので、まとめられた移動イベントも全部拾う
+      const evs=(typeof e.getCoalescedEvents==='function')?e.getCoalescedEvents():null;
+      const list=(evs&&evs.length)?evs:[e];
+      for(const ev of list){
+        const p=toSvg(ev), last=st.trace[st.trace.length-1];
+        if(!last||Math.hypot(p.x-last.x,p.y-last.y)<0.8) continue;
+        st.trace.push(p);
+      }
       traceEl.setAttribute('points',st.trace.map(q=>q.x+','+q.y).join(' '));
     });
+    masu.addEventListener('contextmenu',e=>{ e.preventDefault(); }); // 長押しメニューでなぞりが止まらないように
     function endTrace(){
       if(!st.drawing) return; st.drawing=false;
       const doneTrace=st.trace; st.trace=[];
@@ -1550,6 +1564,7 @@ function kkCreatePanel(container,kanji,hooks){
     }
     masu.addEventListener('pointerup',endTrace);
     masu.addEventListener('pointercancel',endTrace);
+    masu.addEventListener('lostpointercapture',()=>{ if(st.drawing) endTrace(); }); // 割り込みで捕捉が外れても描きっぱなしにしない
     reset();
     return st;
   }
