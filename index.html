@@ -1309,7 +1309,7 @@ function kkSharpTurns(line){
   }
   return turns;
 }
-function kkJudgeStroke(traceRaw,samples){
+function kkJudgeStroke(traceRaw,samples,loose){
   const fail={ok:false,coverage:0,onPath:0};
   if(!traceRaw||traceRaw.length<3||!samples||samples.length<2) return fail;
   const len=kkPolyLen(samples);
@@ -1321,7 +1321,7 @@ function kkJudgeStroke(traceRaw,samples){
   });
   const traceLen=kkPolyLen(trace);
   if(traceLen<3.5) return fail; // 点だけのタップ
-  const COVER_R=Math.min(13,Math.max(7,len*0.55)), ON_R=16.5;
+  const COVER_R=loose?Math.min(13,Math.max(7,len*0.55)):Math.min(10.5,Math.max(5.5,len*0.45)), ON_R=loose?16.5:13;
   let covered=0; for(const s of samples) if(kkDistToPolyline(s,trace)<=COVER_R) covered++;
   const coverage=covered/samples.length;
   const dists=trace.map(t=>kkDistToPolyline(t,samples)).sort((a,b)=>a-b);
@@ -1341,12 +1341,17 @@ function kkJudgeStroke(traceRaw,samples){
   for(let i=1;i<prog.length;i++){ const d=prog[i]-prog[i-1]; if(d>0)pos+=d; else neg-=d; }
   const backRatio=(pos+neg)>0? neg/(pos+neg) : 0;
   const lenRatio=traceLen/Math.max(len,1);
-  const lenOk = len<14 ? (lenRatio>=0.48&&lenRatio<=3.2) : (lenRatio>=0.5&&lenRatio<=2.3);
+  const lenOk = loose ? (len<14 ? (lenRatio>=0.48&&lenRatio<=3.2) : (lenRatio>=0.5&&lenRatio<=2.3))
+                       : (len<14 ? (lenRatio>=0.48&&lenRatio<=2.8) : (lenRatio>=0.55&&lenRatio<=1.85));
   const turnsOk = kkSharpTurns(trace) <= kkSharpTurns(samples)+3;
-  const ok = coverage>=0.78 && onPath>=0.66 && p90<=16.5 && dirOk && backRatio<=0.32 &&
+  const ok = loose ? (coverage>=0.78 && onPath>=0.66 && p90<=16.5 && dirOk && backRatio<=0.32 &&
              lenOk && turnsOk &&
              startDist<=(len<14?Math.max(11,len*0.5):Math.min(17,Math.max(15,len*0.36))) &&
-             (endDist<=(len<14?Math.max(11,len*0.48):Math.min(18,Math.max(17,len*0.34))) || (len>=14&&coverage>=0.95));
+             (endDist<=(len<14?Math.max(11,len*0.48):Math.min(18,Math.max(17,len*0.34))) || (len>=14&&coverage>=0.95)))
+           : (coverage>=0.82 && onPath>=0.72 && p90<=13 && dirOk && backRatio<=0.32 &&
+             lenOk && turnsOk &&
+             startDist<=(len<14?Math.max(9,len*0.45):Math.min(14,Math.max(12.5,len*0.30))) &&
+             (endDist<=(len<14?Math.max(9,len*0.40):Math.min(15,Math.max(14.5,len*0.28))) || (len>=14&&coverage>=0.95)));
   return {ok,coverage,onPath,p90,startDist,endDist,dirOk,backRatio,lenRatio,len,traceLen};
 }
 
@@ -1527,7 +1532,7 @@ function kkCreatePanel(container,kanji,hooks){
       if(!st.drawing) return; st.drawing=false;
       const doneTrace=st.trace; st.trace=[];
       if(doneTrace.length<3){ traceEl.setAttribute('points',''); return; }
-      const r=kkJudgeStroke(doneTrace,samplesList[st.step]);
+      const r=kkJudgeStroke(doneTrace,samplesList[st.step],true);
       if(r.ok){
         st.step++;
         traceEl.setAttribute('points','');
@@ -1553,7 +1558,7 @@ function kkCreatePanel(container,kanji,hooks){
         }
       }else{
         let other=-1;
-        for(let i=st.step+1;i<paths.length;i++){ if(kkJudgeStroke(doneTrace,samplesList[i]).ok){ other=i; break; } }
+        for(let i=st.step+1;i<paths.length;i++){ if(kkJudgeStroke(doneTrace,samplesList[i],true).ok){ other=i; break; } }
         if(other>=0) msg.innerHTML='その<ruby>画<rt>かく</rt></ruby>は '+(other+1)+'<ruby>画目<rt>かくめ</rt></ruby>だよ。まずは '+(st.step+1)+'<ruby>画目<rt>かくめ</rt></ruby>を なぞってみてね';
         else if(r.coverage>=0.45) msg.innerHTML='おしい！'+(st.step+1)+'<ruby>画目<rt>かくめ</rt></ruby>を さいごまで なぞってみてね';
         else msg.innerHTML='もういちど、'+(st.step+1)+'<ruby>画目<rt>かくめ</rt></ruby>を なぞってみてね';
