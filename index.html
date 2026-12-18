@@ -1321,7 +1321,7 @@ function kkJudgeStroke(traceRaw,samples){
   });
   const traceLen=kkPolyLen(trace);
   if(traceLen<3.5) return fail; // 点だけのタップ
-  const COVER_R=Math.min(10.5,Math.max(5.5,len*0.45)), ON_R=13;
+  const COVER_R=Math.min(13,Math.max(7,len*0.55)), ON_R=16.5;
   let covered=0; for(const s of samples) if(kkDistToPolyline(s,trace)<=COVER_R) covered++;
   const coverage=covered/samples.length;
   const dists=trace.map(t=>kkDistToPolyline(t,samples)).sort((a,b)=>a-b);
@@ -1341,12 +1341,12 @@ function kkJudgeStroke(traceRaw,samples){
   for(let i=1;i<prog.length;i++){ const d=prog[i]-prog[i-1]; if(d>0)pos+=d; else neg-=d; }
   const backRatio=(pos+neg)>0? neg/(pos+neg) : 0;
   const lenRatio=traceLen/Math.max(len,1);
-  const lenOk = len<14 ? (lenRatio>=0.48&&lenRatio<=2.8) : (lenRatio>=0.55&&lenRatio<=1.85);
+  const lenOk = len<14 ? (lenRatio>=0.48&&lenRatio<=3.2) : (lenRatio>=0.5&&lenRatio<=2.3);
   const turnsOk = kkSharpTurns(trace) <= kkSharpTurns(samples)+3;
-  const ok = coverage>=0.82 && onPath>=0.72 && p90<=13 && dirOk && backRatio<=0.32 &&
+  const ok = coverage>=0.78 && onPath>=0.66 && p90<=16.5 && dirOk && backRatio<=0.32 &&
              lenOk && turnsOk &&
-             startDist<=(len<14?Math.max(9,len*0.45):Math.min(14,Math.max(12.5,len*0.30))) &&
-             (endDist<=(len<14?Math.max(9,len*0.40):Math.min(15,Math.max(14.5,len*0.28))) || (len>=14&&coverage>=0.95));
+             startDist<=(len<14?Math.max(11,len*0.5):Math.min(17,Math.max(15,len*0.36))) &&
+             (endDist<=(len<14?Math.max(11,len*0.48):Math.min(18,Math.max(17,len*0.34))) || (len>=14&&coverage>=0.95));
   return {ok,coverage,onPath,p90,startDist,endDist,dirOk,backRatio,lenRatio,len,traceLen};
 }
 
