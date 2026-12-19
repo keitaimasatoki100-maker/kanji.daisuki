@@ -272,7 +272,13 @@
               <option value="only" selected>だけ</option>
           </select>
       </div>
-      <div style="color: #e53e3e; font-weight: bold; font-size: 1.5rem; margin-right: 15px; writing-mode: vertical-rl; flex-shrink: 0; white-space: nowrap;">ノートに<ruby>正<rt>ただ</rt></ruby>しい<ruby>字<rt>じ</rt></ruby>を<ruby>書<rt>か</rt></ruby>けるかな？</div>
+      <div id="writeModeTitle" style="color: #e53e3e; font-weight: bold; font-size: 1.5rem; margin-right: 15px; writing-mode: vertical-rl; flex-shrink: 0; white-space: nowrap;">ノートに<ruby>正<rt>ただ</rt></ruby>しい<ruby>字<rt>じ</rt></ruby>を<ruby>書<rt>か</rt></ruby>けるかな？</div>
+      <div id="writeModeSwitch" style="writing-mode: horizontal-tb; display: flex; flex-direction: column; gap: 8px; align-items: stretch; margin-right: 12px; flex-shrink: 0;">
+          <div style="font-weight: bold; color: #2b6cb0; font-size: 0.95rem; text-align: center;">モード</div>
+          <button id="writeModeBtnNote" onclick="window.setWriteMode('note')" style="border: 2px solid #2b6cb0; border-radius: 999px; padding: 8px 14px; font-size: 0.95rem; cursor: pointer; background: #2b6cb0; color: white; font-weight: bold; white-space: nowrap;">📓 ノートに<ruby>手書き<rt>てがき</rt></ruby></button>
+          <button id="writeModeBtnDigital" onclick="window.setWriteMode('digital')" style="border: 2px solid #2b6cb0; border-radius: 999px; padding: 8px 14px; font-size: 0.95rem; cursor: pointer; background: white; color: #2b6cb0; white-space: nowrap;">👆 デジタル</button>
+          <div id="writeProgress" style="font-weight: bold; color: #4a5568; font-size: 0.95rem; text-align: center; white-space: nowrap;"></div>
+      </div>
       <div id="cardsArea"></div>
       <div id="writeSentenceDisplay" class="sentence" style="margin-right: 30px; display: none;"></div>
   </div>
@@ -1431,7 +1437,9 @@ function kkSharpTurns(line){
   }
   return turns;
 }
-function kkJudgeStroke(traceRaw,samples,loose){
+function kkJudgeStroke(traceRaw,samples,loose,easy){
+  // easy=true は「書けるかな？ デジタルモード」専用の、もっと易しい判定。
+  // 漢字練習の書き順チェックは loose のまま変えない。
   const fail={ok:false,coverage:0,onPath:0};
   if(!traceRaw||traceRaw.length<3||!samples||samples.length<2) return fail;
   const len=kkPolyLen(samples);
@@ -1443,7 +1451,7 @@ function kkJudgeStroke(traceRaw,samples,loose){
   });
   const traceLen=kkPolyLen(trace);
   if(traceLen<3.5) return fail; // 点だけのタップ
-  const COVER_R=loose?Math.min(13,Math.max(7,len*0.55)):Math.min(10.5,Math.max(5.5,len*0.45)), ON_R=loose?16.5:13;
+  const COVER_R=easy?Math.min(20,Math.max(12,len*0.85)):(loose?Math.min(13,Math.max(7,len*0.55)):Math.min(10.5,Math.max(5.5,len*0.45))), ON_R=easy?24:(loose?16.5:13);
   let covered=0; for(const s of samples) if(kkDistToPolyline(s,trace)<=COVER_R) covered++;
   const coverage=covered/samples.length;
   const dists=trace.map(t=>kkDistToPolyline(t,samples)).sort((a,b)=>a-b);
@@ -1458,22 +1466,27 @@ function kkJudgeStroke(traceRaw,samples,loose){
   const q=Math.max(1,Math.floor(trace.length/4));
   const med=a=>a.slice().sort((x,y)=>x-y)[Math.floor(a.length/2)];
   const firstMed=med(prog.slice(0,q)), lastMed=med(prog.slice(-q));
-  const dirOk = len<14 ? true : (lastMed-firstMed)>0.28;
+  const dirOk = len<14 ? true : (lastMed-firstMed)>(easy?0.18:0.28);
   let pos=0,neg=0;
   for(let i=1;i<prog.length;i++){ const d=prog[i]-prog[i-1]; if(d>0)pos+=d; else neg-=d; }
   const backRatio=(pos+neg)>0? neg/(pos+neg) : 0;
   const lenRatio=traceLen/Math.max(len,1);
-  const lenOk = loose ? (len<14 ? (lenRatio>=0.48&&lenRatio<=3.2) : (lenRatio>=0.5&&lenRatio<=2.3))
-                       : (len<14 ? (lenRatio>=0.48&&lenRatio<=2.8) : (lenRatio>=0.55&&lenRatio<=1.85));
-  const turnsOk = kkSharpTurns(trace) <= kkSharpTurns(samples)+3;
-  const ok = loose ? (coverage>=0.78 && onPath>=0.66 && p90<=16.5 && dirOk && backRatio<=0.32 &&
+  const lenOk = easy ? (len<14 ? (lenRatio>=0.42&&lenRatio<=3.8) : (lenRatio>=0.45&&lenRatio<=2.8))
+                       : (loose ? (len<14 ? (lenRatio>=0.48&&lenRatio<=3.2) : (lenRatio>=0.5&&lenRatio<=2.3))
+                       : (len<14 ? (lenRatio>=0.48&&lenRatio<=2.8) : (lenRatio>=0.55&&lenRatio<=1.85)));
+  const turnsOk = kkSharpTurns(trace) <= kkSharpTurns(samples)+(easy?6:3);
+  const ok = easy ? (coverage>=0.62 && onPath>=0.5 && p90<=24 && dirOk && backRatio<=0.40 &&
+             lenOk && turnsOk &&
+             startDist<=(len<14?Math.max(17,len*0.75):Math.min(26,Math.max(21,len*0.5))) &&
+             (endDist<=(len<14?Math.max(17,len*0.7):Math.min(27,Math.max(22,len*0.48))) || (len>=14&&coverage>=0.95)))
+           : (loose ? (coverage>=0.78 && onPath>=0.66 && p90<=16.5 && dirOk && backRatio<=0.32 &&
              lenOk && turnsOk &&
              startDist<=(len<14?Math.max(11,len*0.5):Math.min(17,Math.max(15,len*0.36))) &&
              (endDist<=(len<14?Math.max(11,len*0.48):Math.min(18,Math.max(17,len*0.34))) || (len>=14&&coverage>=0.95)))
            : (coverage>=0.82 && onPath>=0.72 && p90<=13 && dirOk && backRatio<=0.32 &&
              lenOk && turnsOk &&
              startDist<=(len<14?Math.max(9,len*0.45):Math.min(14,Math.max(12.5,len*0.30))) &&
-             (endDist<=(len<14?Math.max(9,len*0.40):Math.min(15,Math.max(14.5,len*0.28))) || (len>=14&&coverage>=0.95)));
+             (endDist<=(len<14?Math.max(9,len*0.40):Math.min(15,Math.max(14.5,len*0.28))) || (len>=14&&coverage>=0.95))));
   return {ok,coverage,onPath,p90,startDist,endDist,dirOk,backRatio,lenRatio,len,traceLen};
 }
 
@@ -1507,18 +1520,23 @@ function kkCreatePanel(container,kanji,hooks){
   // 正しい画は いつも同じ音（ソ）。完成した時だけ高い音。
   function soundOk(){ tone(784,0,0.22); tone(1568,0.02,0.12,0.05); }
   function soundDone(){ tone(1319,0,0.28); tone(1568,0.16,0.45); }
+  // 「書けるかな？ デジタルモード」専用の指定（hooks.judgeEasy / hooks.minimal）。
+  // 漢字練習の書き順チェックでは指定しないので、今までどおりの判定・表示のまま。
+  const judgeEasy=!!(hooks&&hooks.judgeEasy);
+  const minimal=!!(hooks&&hooks.minimal);
+  const judgeStroke=(t,s)=>kkJudgeStroke(t,s,true,judgeEasy);
 
   const head=document.createElement('div');
   head.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;';
   const headTitle=document.createElement('div');
-  headTitle.innerHTML='✏️ <ruby>書<rt>か</rt></ruby>き<ruby>順<rt>じゅん</rt></ruby>チェック「'+kanji+'」';
+  headTitle.innerHTML=hooks.titleHtml || ('✏️ <ruby>書<rt>か</rt></ruby>き<ruby>順<rt>じゅん</rt></ruby>チェック「'+kanji+'」');
   headTitle.style.cssText='font-size:1.25rem;font-weight:bold;color:#276749;';
   const soundBtn=document.createElement('button');
   soundBtn.innerHTML=soundOn?'🔊 <ruby>音<rt>おと</rt></ruby> オン':'🔇 <ruby>音<rt>おと</rt></ruby> オフ';
   soundBtn.style.cssText='border:none;border-radius:20px;padding:7px 16px;font-size:0.95rem;font-weight:bold;cursor:pointer;background:#e2e8f0;color:#2d3748;';
   soundBtn.onclick=()=>{ soundOn=!soundOn; soundBtn.innerHTML=soundOn?'🔊 <ruby>音<rt>おと</rt></ruby> オン':'🔇 <ruby>音<rt>おと</rt></ruby> オフ'; try{ if(hooks.setSoundOn) hooks.setSoundOn(soundOn); }catch(e){} };
   head.appendChild(headTitle); head.appendChild(soundBtn);
-  container.appendChild(head);
+  if(!minimal) container.appendChild(head); // デジタルモードではパネルの見出しと音ボタンは出さない
 
   const loading=document.createElement('div');
   loading.innerHTML='<ruby>読<rt>よ</rt></ruby>み<ruby>込<rt>こ</rt></ruby>み<ruby>中<rt>ちゅう</rt></ruby>…';
@@ -1539,20 +1557,20 @@ function kkCreatePanel(container,kanji,hooks){
     const badge=document.createElement('span');
     badge.style.cssText='font-size:0.85rem;font-weight:bold;border-radius:14px;padding:3px 12px;background:#fff;color:#b7791f;border:2px solid #fbd38d;';
     titleRow.appendChild(h); titleRow.appendChild(badge);
-    card.appendChild(titleRow);
+    if(!minimal) card.appendChild(titleRow); // デジタルモードではマスのタイトル・バッジは出さない
     const desc=document.createElement('div');
     desc.innerHTML=mode.desc;
     desc.style.cssText='font-size:0.95rem;color:#4a5568;margin:2px 0;';
-    card.appendChild(desc);
+    if(!minimal) card.appendChild(desc); // デジタルモードでは説明文は出さない
     const prog=document.createElement('div');
     prog.style.cssText='font-size:1.1rem;font-weight:bold;margin:2px 0;';
-    card.appendChild(prog);
+    if(!minimal) card.appendChild(prog); // デジタルモードでは画数の進み具合は出さない
     const dots=document.createElement('div');
     dots.style.cssText='font-size:0.9rem;letter-spacing:3px;color:#38a169;min-height:20px;word-break:break-all;';
-    card.appendChild(dots);
+    if(!minimal) card.appendChild(dots);
     const masu=document.createElement('div');
     masu.className='kk-masu';
-    masu.style.cssText='position:relative;width:min(100%,340px);aspect-ratio:1;margin:6px auto;background:#fff;border:3px solid #4a5568;border-radius:6px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair;overflow:hidden;';
+    masu.style.cssText='position:relative;width:min(100%,'+(hooks.masuMax||340)+'px);aspect-ratio:1;margin:6px auto;background:#fff;border:3px solid #4a5568;border-radius:6px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair;overflow:hidden;';
     card.appendChild(masu);
     const msg=document.createElement('div');
     msg.style.cssText='min-height:32px;font-size:1.1rem;font-weight:bold;margin:4px 0;';
@@ -1562,7 +1580,7 @@ function kkCreatePanel(container,kanji,hooks){
     resetBtn.textContent='さいしょから';
     resetBtn.style.cssText='border:none;border-radius:20px;padding:8px 22px;font-size:1rem;font-weight:bold;cursor:pointer;background:#e2e8f0;color:#2d3748;';
     controls.appendChild(resetBtn);
-    card.appendChild(controls);
+    if(!minimal) card.appendChild(controls); // デジタルモードでは「さいしょから」ボタンは出さない
     container.appendChild(card);
 
     const NS='http://www.w3.org/2000/svg';
@@ -1654,7 +1672,7 @@ function kkCreatePanel(container,kanji,hooks){
       if(!st.drawing) return; st.drawing=false;
       const doneTrace=st.trace; st.trace=[];
       if(doneTrace.length<3){ traceEl.setAttribute('points',''); return; }
-      const r=kkJudgeStroke(doneTrace,samplesList[st.step],true);
+      const r=judgeStroke(doneTrace,samplesList[st.step]);
       if(r.ok){
         st.step++;
         traceEl.setAttribute('points','');
@@ -1680,7 +1698,7 @@ function kkCreatePanel(container,kanji,hooks){
         }
       }else{
         let other=-1;
-        for(let i=st.step+1;i<paths.length;i++){ if(kkJudgeStroke(doneTrace,samplesList[i],true).ok){ other=i; break; } }
+        for(let i=st.step+1;i<paths.length;i++){ if(judgeStroke(doneTrace,samplesList[i]).ok){ other=i; break; } }
         if(other>=0) msg.innerHTML='その<ruby>画<rt>かく</rt></ruby>は '+(other+1)+'<ruby>画目<rt>かくめ</rt></ruby>だよ。まずは '+(st.step+1)+'<ruby>画目<rt>かくめ</rt></ruby>を なぞってみてね';
         else if(r.coverage>=0.45) msg.innerHTML='おしい！'+(st.step+1)+'<ruby>画目<rt>かくめ</rt></ruby>を さいごまで なぞってみてね';
         else msg.innerHTML='もういちど、'+(st.step+1)+'<ruby>画目<rt>かくめ</rt></ruby>を なぞってみてね';
@@ -1884,6 +1902,184 @@ function kkCreatePanel(container,kanji,hooks){
             } catch(e) {}
         };
 
+        // ===== 書けるかな？のモード（ノートに手書き／デジタル） =====
+        // モードの選択は新しい保存キー kanjiWriteMode にだけ入れる。
+        // デジタルモードの完成記録は新しい保存キー kanjiWriteDigital にだけ入れる。
+        // 既存のポイント・記録・保存キーには触らない。
+        window.getWriteMode = function() {
+            try { return localStorage.getItem("kanjiWriteMode") === 'digital' ? 'digital' : 'note'; } catch(e) { return 'note'; }
+        };
+        window.setWriteMode = function(mode) {
+            try { localStorage.setItem("kanjiWriteMode", mode === 'digital' ? 'digital' : 'note'); } catch(e) {}
+            window.refreshWriteModeUI();
+            window.filterByUnitWrite();
+        };
+        window.refreshWriteModeUI = function() {
+            const mode = window.getWriteMode();
+            [['writeModeBtnNote', 'note'], ['writeModeBtnDigital', 'digital']].forEach(([id, m]) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const active = mode === m;
+                el.style.background = active ? '#2b6cb0' : 'white';
+                el.style.color = active ? 'white' : '#2b6cb0';
+                el.style.fontWeight = active ? 'bold' : 'normal';
+            });
+            const title = document.getElementById('writeModeTitle');
+            if (title) title.innerHTML = (mode === 'digital' ? 'ゆびで' : 'ノートに') + '<ruby>正<rt>ただ</rt></ruby>しい<ruby>字<rt>じ</rt></ruby>を<ruby>書<rt>か</rt></ruby>けるかな？';
+            const prog = document.getElementById('writeProgress');
+            if (prog && mode !== 'digital') prog.textContent = '';
+        };
+        window.addEventListener('DOMContentLoaded', () => window.refreshWriteModeUI());
+
+        // デジタルモードの完成記録（語ごと）。形式は書き順チェックの記録と同じ考え方。
+        window.loadWriteDigitalRecord = function() {
+            try {
+                const data = JSON.parse(localStorage.getItem("kanjiWriteDigital") || "{}");
+                if (data && typeof data === 'object' && !Array.isArray(data) &&
+                    data.done && typeof data.done === 'object' && !Array.isArray(data.done)) return data;
+            } catch(e) {}
+            return { version: 1, done: {} };
+        };
+        window.saveWriteDigitalRecord = function(rec) {
+            try { localStorage.setItem("kanjiWriteDigital", JSON.stringify(rec)); } catch(e) {}
+        };
+        window.isWriteDigitalWordDone = function(wordKey) {
+            return !!window.loadWriteDigitalRecord().done[wordKey];
+        };
+
+        // デジタルモード表示中の進み具合（完成した漢字の数）
+        let digitalSession = null;
+        window.updateDigitalProgress = function() {
+            const el = document.getElementById('writeProgress');
+            if (!el) return;
+            if (!digitalSession || !digitalSession.totalChars) { el.textContent = ''; return; }
+            el.textContent = digitalSession.completedChars.size + ' / ' + digitalSession.totalChars + ' 漢字';
+        };
+
+        // 問題1件分の文脈。ポイント・記録の扱いは読めるかな？と同じ:
+        // 初めて解く問題は1語3pt、解いたことのある問題は1語1pt（ポイントは writeScore へ）。
+        // 語を完成させたら attempted、問題の語が全部そろったら answered に記録する。
+        window.beginDigitalProblem = function(p) {
+            const probKey = p.sentence;
+            const words = [];
+            String(p.sentence).split(/(\{.+?\|.+?\})/).forEach(part => {
+                if (part.startsWith('{') && part.endsWith('}')) words.push(part.slice(1, -1).split('|')[0]);
+            });
+            return {
+                probKey,
+                solvedBefore: answeredProblems.has(probKey) || attemptedProblems.has(probKey),
+                wordTotal: words.length,
+                wordKeys: words.map((w, i) => probKey + '|' + i + '|' + w)
+            };
+        };
+
+        // デジタルモードの答えのマス: 書き順チェック③最終チェックと同じマスを、答えの漢字1字ごとに置く。
+        // 最初は字が見えず、正しくなぞれた画だけが現れる（kkCreatePanel の 'final' モード）。
+        window.createDigitalWordBox = function(word, reading, ctx, wordIndex) {
+            const probKey = ctx ? ctx.probKey : '';
+            const wordKey = ctx ? ctx.wordKeys[wordIndex] : ('|' + wordIndex + '|' + word);
+            const chars = Array.from(word);
+            const recordedDone = window.isWriteDigitalWordDone(wordKey);
+            const state = { doneChars: 0, peeked: false, awarded: false, complete: false };
+
+            const block = document.createElement('div');
+            block.style.cssText = 'display:flex; flex-direction:column; align-items:center; gap:12px; writing-mode: horizontal-tb; margin-bottom: 10px;';
+
+            const label = document.createElement('div');
+            label.style.cssText = 'font-size:1.05rem; font-weight:bold; color:#2b6cb0; text-align:center;';
+            label.innerHTML = '「' + reading + '」の <ruby>字<rt>じ</rt></ruby>を かいてね';
+            block.appendChild(label);
+
+            const markCharDone = (ci) => {
+                if (digitalSession) {
+                    digitalSession.completedChars.add(wordKey + '#' + ci);
+                    window.updateDigitalProgress();
+                }
+            };
+            // 記録済みの語は、はじめから完成した字として数える
+            if (recordedDone) chars.forEach((_, ci) => markCharDone(ci));
+
+            const finishWord = () => {
+                if (state.complete) return;
+                state.complete = true;
+                // 答えを見た語は、正解のポイント・記録にはしない（今の方式で「答え」を押した時の扱いに合わせる）
+                if (state.peeked || !ctx) return;
+                if (recordedDone) {
+                    // 解いたことのある語を もう一度できた時: 1pt（読めるかな？の くり返しと同じ）
+                    if (!state.awarded) { state.awarded = true; writeScore += 1; }
+                } else {
+                    const rec = window.loadWriteDigitalRecord();
+                    rec.done[wordKey] = 1;
+                    window.saveWriteDigitalRecord(rec);
+                    if (!state.awarded) { state.awarded = true; writeScore += ctx.solvedBefore ? 1 : 3; }
+                    if (!attemptedProblems.has(probKey)) attemptedProblems.add(probKey);
+                    // その問題の語が全部そろったら、解けた問題として記録する
+                    if (ctx.wordKeys.every(k => window.isWriteDigitalWordDone(k))) answeredProblems.add(probKey);
+                }
+                window.updateScoreDisplay();
+                window.saveProgressToStorage();
+            };
+
+            const panelsWrap = document.createElement('div');
+            panelsWrap.style.cssText = 'display:flex; flex-direction:column; gap:14px; align-items:center; width:100%;';
+            block.appendChild(panelsWrap);
+
+            chars.forEach((ch, ci) => {
+                const holder = document.createElement('div');
+                holder.style.cssText = 'width:min(100%, 240px);';
+                panelsWrap.appendChild(holder);
+                kkCreatePanel(holder, ch, {
+                    modes: ['final'],
+                    titleHtml: '✏️ ゆびで かいてみよう',
+                    judgeEasy: true, // デジタルモード専用: 判定を易しくする
+                    minimal: true,   // デジタルモード専用: マスの周りの表示を最小限にする
+                    masuMax: 210,
+                    fetchPaths: async (k) => {
+                        const svgText = await window.fetchKanjiSvg(k);
+                        const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+                        return Array.from(doc.querySelectorAll('path')).map(p => p.getAttribute('d')).filter(Boolean);
+                    },
+                    isDone: () => window.isWriteDigitalWordDone(wordKey),
+                    award: () => {},
+                    onComplete: () => {
+                        state.doneChars++;
+                        markCharDone(ci);
+                        if (state.doneChars >= chars.length) finishWord();
+                    },
+                    getSoundOn: window.loadKakijunSoundOn,
+                    setSoundOn: window.saveKakijunSoundOn
+                });
+            });
+
+            // 「答え」ボタン: 今の方式と同じく、書き順アニメーションで答えを見られる。
+            // 見た語は復習には入れない（今の方式と同じ）。
+            const peekWrap = document.createElement('div');
+            peekWrap.style.cssText = 'display:flex; flex-direction:column; align-items:center; gap:8px;';
+            const peekRow = document.createElement('div');
+            peekRow.style.cssText = 'display:flex; flex-direction:row; gap:10px; flex-wrap:wrap; justify-content:center;';
+            peekWrap.appendChild(peekRow);
+            const ansBtn = document.createElement('button');
+            ansBtn.innerHTML = '<ruby>答<rt>こた</rt></ruby>え';
+            ansBtn.style.cssText = 'min-width: 60px; background:white; border:2px solid #cbd5e0; border-radius:6px; padding:5px 10px; font-weight:bold; cursor:pointer; font-size: 0.9rem; color: #4a5568; box-sizing: border-box; text-align: center; writing-mode: horizontal-tb;';
+            let peekAnimId = 0;
+            ansBtn.onclick = async () => {
+                state.peeked = true;
+                const myId = ++peekAnimId;
+                peekRow.innerHTML = '';
+                for (const ch of chars) {
+                    if (myId !== peekAnimId) return;
+                    const box = document.createElement('div');
+                    box.style.cssText = 'width:110px; height:110px; border:2px solid #63b3ed; background:#ebf8ff; border-radius: 8px; display:flex; align-items:center; justify-content:center; overflow:hidden;';
+                    peekRow.appendChild(box);
+                    await window.playKanjiAnimation(ch, box);
+                    if (myId !== peekAnimId) return;
+                }
+            };
+            peekWrap.appendChild(ansBtn);
+            block.appendChild(peekWrap);
+            return block;
+        };
+
         window.goToPracticeMode = async () => {
             window.goToTopMode();
             document.getElementById('topPage').style.display = 'none';
@@ -1944,6 +2140,7 @@ function kkCreatePanel(container,kanji,hooks){
             activeCanvases = [];
             totalKanjiInCurrentSet = 0;
             currentRenderedProblems = probs;
+            digitalSession = (window.getWriteMode && window.getWriteMode() === 'digital') ? { completedChars: new Set(), totalChars: 0 } : null;
 
             if (probs.length === 0) {
                 container.innerHTML = '<div style="margin: auto; color: #a0aec0; font-size: 1.5rem; writing-mode: vertical-rl;">問題がありません</div>';
@@ -1978,8 +2175,11 @@ function kkCreatePanel(container,kanji,hooks){
                     }
                 });
 
-                blanks.forEach(data => {
-                    const box = window.createWordAnswerBox(data.kanji, data.reading);
+                const digitalCtx = digitalSession ? window.beginDigitalProblem(p) : null;
+                blanks.forEach((data, wi) => {
+                    const box = digitalSession
+                        ? window.createDigitalWordBox(data.kanji, data.reading, digitalCtx, wi)
+                        : window.createWordAnswerBox(data.kanji, data.reading);
                     canvasesWrapper.appendChild(box);
                     totalKanjiInCurrentSet += Array.from(data.kanji).length;
                 });
@@ -1996,6 +2196,7 @@ function kkCreatePanel(container,kanji,hooks){
             
             const prog = document.getElementById('progress');
             if (prog) prog.textContent = `0/${totalKanjiInCurrentSet} 漢字`;
+            if (digitalSession) { digitalSession.totalChars = totalKanjiInCurrentSet; window.updateDigitalProgress(); }
         }
 
         window.createWordAnswerBox = function(word, reading) {
