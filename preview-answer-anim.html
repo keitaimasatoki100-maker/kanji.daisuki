@@ -238,7 +238,8 @@
           </button>
           <button class="top-menu-btn btn-write" onclick="goToPracticeMode()">
               <span><ruby>正<rt>ただ</rt></ruby>しく<ruby>書<rt>か</rt></ruby>けるかな？</span>
-              <span style="font-size: 0.95rem; font-weight: normal; margin-top: 20px; line-height: 1.5; white-space: nowrap;">えんぴつとノートをよういしてね</span>
+              <span id="topWriteScore" class="point-score" data-digits="1"><span class="point-number">0</span><span class="point-unit">pt</span></span>
+              <span style="font-size: 0.95rem; font-weight: normal; margin-top: 10px; line-height: 1.5; white-space: nowrap;">えんぴつとノートをよういしてね</span>
           </button>
           <button id="topMinigameBtn" class="top-menu-btn btn-minigame" onclick="goToMinigameMenu()">
               <span>ミニゲーム</span>
@@ -757,6 +758,7 @@
 
         window.updateScoreDisplay = function() {
             window.setPointScore(document.getElementById('topReadScore'), readScore, 'pt');
+            window.setPointScore(document.getElementById('topWriteScore'), writeScore, 'pt');
             window.setPointScore(document.getElementById('topKanjiPracticeScore'), kanjiPracticeScore, 'pt');
             window.setPointScore(document.getElementById('readScoreDisplay'), readScore, 'pt');
 
