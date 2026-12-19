@@ -140,13 +140,15 @@
           #challengeContainer { padding-left: 84px; }
         }
         .kk-masu, .kk-masu svg, .kk-masu path, .kk-masu polyline, .kk-masu line { touch-action: none; }
-        /* 書けるかな？デジタルモード: 答えはパソコンではマスの左どなり、スマホ（600px以下）ではマスの下に出す */
+        /* 書けるかな？デジタルモード: 答えはパソコンではマスの左どなり、スマホ（600px以下）ではマスの下に出す。
+           「答え」ボタンは常にマスの横（右隣）に置く（.digital-masu-side は常に横並び） */
         .digital-char-row { display: flex; flex-direction: row; align-items: flex-start; justify-content: center; gap: 10px; width: 100%; }
+        .digital-masu-side { display: flex; flex-direction: row; align-items: center; gap: 8px; }
         .digital-ans-slot { display: none; flex: 0 0 auto; margin-top: 12px; }
         .digital-ans-slot.shown { display: block; }
         @media (max-width: 600px) {
           .digital-char-row { flex-direction: column; align-items: center; }
-          .digital-masu-holder { order: 1; }
+          .digital-masu-side { order: 1; }
           .digital-ans-slot { order: 2; margin-top: 0; }
         }
 
@@ -1578,6 +1580,7 @@ function kkCreatePanel(container,kanji,hooks){
   // 漢字練習の書き順チェックでは指定しないので、今までどおりの判定・表示のまま。
   const judgeEasy=!!(hooks&&hooks.judgeEasy);
   const minimal=!!(hooks&&hooks.minimal);
+  const tight=!!(hooks&&hooks.tight); // デジタルモードで2字以上の語の時、マスの間隔を詰める指定
   const judgeStroke=(t,s)=>kkJudgeStroke(t,s,true,judgeEasy);
 
   const head=document.createElement('div');
@@ -1602,7 +1605,7 @@ function kkCreatePanel(container,kanji,hooks){
 
   function buildMasu(mode){
     const card=document.createElement('div');
-    card.style.cssText='border:3px solid '+mode.border+';border-radius:16px;padding:12px 10px 14px;background:'+mode.bg+';margin-bottom:14px;text-align:center;';
+    card.style.cssText='border:3px solid '+mode.border+';border-radius:16px;padding:'+((minimal&&tight)?'8px 8px 8px':'12px 10px 14px')+';background:'+mode.bg+';margin-bottom:'+((minimal&&tight)?'0':'14px')+';text-align:center;';
     const titleRow=document.createElement('div');
     titleRow.style.cssText='display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;';
     const h=document.createElement('div');
@@ -1624,11 +1627,11 @@ function kkCreatePanel(container,kanji,hooks){
     if(!minimal) card.appendChild(dots);
     const masu=document.createElement('div');
     masu.className='kk-masu';
-    masu.style.cssText='position:relative;width:min(100%,'+(hooks.masuMax||340)+'px);aspect-ratio:1;margin:6px auto;background:#fff;border:3px solid #4a5568;border-radius:6px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair;overflow:hidden;';
+    masu.style.cssText='position:relative;width:min(100%,'+(hooks.masuMax||340)+'px);aspect-ratio:1;margin:'+((minimal&&tight)?'2px':'6px')+' auto;background:#fff;border:3px solid #4a5568;border-radius:6px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair;overflow:hidden;';
     card.appendChild(masu);
     const msg=document.createElement('div');
     msg.style.cssText='min-height:32px;font-size:1.1rem;font-weight:bold;margin:4px 0;';
-    card.appendChild(msg);
+    if(!minimal) card.appendChild(msg); // デジタルモードではマスの下の案内メッセージは出さない（判定の動きはそのまま）
     const controls=document.createElement('div');
     const resetBtn=document.createElement('button');
     resetBtn.textContent='さいしょから';
@@ -2091,7 +2094,8 @@ function kkCreatePanel(container,kanji,hooks){
             };
 
             const panelsWrap = document.createElement('div');
-            panelsWrap.style.cssText = 'display:flex; flex-direction:column; gap:14px; align-items:center; width:100%;';
+            // 2字以上の語ではマス同士を可能な限り近づける（しげの指示 2026-12-19）。1字の時は今までどおり。
+            panelsWrap.style.cssText = 'display:flex; flex-direction:column; gap:' + (chars.length >= 2 ? '4px' : '14px') + '; align-items:center; width:100%;';
             block.appendChild(panelsWrap);
 
             chars.forEach((ch, ci) => {
@@ -2101,21 +2105,28 @@ function kkCreatePanel(container,kanji,hooks){
                 panelsWrap.appendChild(charBlock);
                 // 答えとマスの並び（しげの指示 2026-12-19）:
                 // パソコンでは答えがマスの左どなり、スマホではマスの下に出る（CSS .digital-char-row、600px以下で切り替え）。
+                // 「答え」ボタンはパソコン・スマホともマスの横（右隣）に置く（.digital-masu-side は常に横並び）。
                 const rowWrap = document.createElement('div');
                 rowWrap.className = 'digital-char-row';
                 charBlock.appendChild(rowWrap);
                 const ansSlot = document.createElement('div');
                 ansSlot.className = 'digital-ans-slot';
                 rowWrap.appendChild(ansSlot);
+                const masuSide = document.createElement('div');
+                masuSide.className = 'digital-masu-side';
+                rowWrap.appendChild(masuSide);
                 const holder = document.createElement('div');
                 holder.className = 'digital-masu-holder';
-                holder.style.cssText = 'width:min(100%, 240px);';
-                rowWrap.appendChild(holder);
+                // 幅は固定pxにする（%指定だと横並びラッパーの中で幅がつぶれてマスが小さくなるため）。
+                // 以前と同じ実寸（240px）で、マスは今までどおり最大210px。
+                holder.style.cssText = 'width:240px; flex:0 0 auto;';
+                masuSide.appendChild(holder);
                 kkCreatePanel(holder, ch, {
                     modes: ['final'],
                     titleHtml: '✏️ ゆびで かいてみよう',
                     judgeEasy: true, // デジタルモード専用: 判定を易しくする
                     minimal: true,   // デジタルモード専用: マスの周りの表示を最小限にする
+                    tight: chars.length >= 2, // 2字以上の語ではマスの間隔を詰める
                     masuMax: 210,
                     fetchPaths: async (k) => {
                         const svgText = await window.fetchKanjiSvg(k);
@@ -2141,9 +2152,9 @@ function kkCreatePanel(container,kanji,hooks){
                     setSoundOn: window.saveKakijunSoundOn
                 });
 
-                // 「答え」ボタンは漢字1字ごとに置く（しげの指示 2026-12-19）:
+                // 「答え」ボタンは漢字1字ごとに、マスの横（右隣）に置く（しげの指示 2026-12-19）:
                 // その字の答え（完成形・書き順アニメーション）だけを出す。
-                // 表示位置はパソコンではマスの左どなり、スマホではマスの下（ansSlot の置き場所で決まる）。
+                // 答えの表示位置はパソコンではマスの左どなり、スマホではマスの下（ansSlot の置き場所で決まる）。
                 // 答えを見た字は復習に出す（noteDigitalPeekReview）。ポイントは付けない（従来どおり）。
                 const charAnsBtn = document.createElement('button');
                 charAnsBtn.innerHTML = '<ruby>答<rt>こた</rt></ruby>え';
@@ -2159,7 +2170,7 @@ function kkCreatePanel(container,kanji,hooks){
                     ansSlot.appendChild(box);
                     await window.playKanjiAnimation(ch, box, { answerStyle: true });
                 };
-                charBlock.appendChild(charAnsBtn);
+                masuSide.appendChild(charAnsBtn);
             });
 
             return block;
