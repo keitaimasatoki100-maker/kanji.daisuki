@@ -2139,13 +2139,11 @@ function kkCreatePanel(container,kanji,hooks){
                         state.doneChars++;
                         markCharDone(ci);
                         // デジタルモードのポイント（しげの指示 2026-12-19）:
-                        // 漢字1字を完成させるごとに +5pt（writeScore へ）。
-                        // 答えを見た字にはポイントを付けない（従来どおり）。
-                        if (!state.peekedChars.has(ci)) {
-                            writeScore += 5;
-                            window.updateScoreDisplay();
-                            window.saveProgressToStorage();
-                        }
+                        // 漢字1字を完成させるごとに writeScore へ加算（完成時に1回だけ）。
+                        // 答えを見ていない字は +5pt、答えを見た字は +3pt。
+                        writeScore += state.peekedChars.has(ci) ? 3 : 5;
+                        window.updateScoreDisplay();
+                        window.saveProgressToStorage();
                         if (state.doneChars >= chars.length) finishWord();
                     },
                     getSoundOn: window.loadKakijunSoundOn,
