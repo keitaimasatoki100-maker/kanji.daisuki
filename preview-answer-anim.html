@@ -611,7 +611,7 @@
             try { const c = JSON.parse(localStorage.getItem("kanjiYonkomaCollection") || "{}"); if (Array.isArray(c.owned)) return c.owned.length; } catch(e) {}
             return yonkomaOwned.length;
         }
-        window.getPointBalance = function() { return readScore + kanjiPracticeScore - spentPoints - window.getMangaSpent(); }
+        window.getPointBalance = function() { return readScore + writeScore + kanjiPracticeScore - spentPoints - window.getMangaSpent(); }
         // 大きな数字は「12,345」のように区切り、桁数に合わせて文字の大きさを変える
         window.formatNumber = function(n) {
             const v = Number(n);
@@ -784,7 +784,7 @@
                 const num = n => `<span class="summary-number" data-digits="${window.numberDigitCount(n)}">${window.formatNumber(n)}</span>`;
                 const balText = balance >= 0 ? `のこり${num(balance)}pt` : `あと${num(-balance)}pt`;
                 // 大きな数字でも縦に長くなりすぎないよう、かせいだ分とのこりを2列に分ける
-                summaryEl.innerHTML = `かせいだ${num(readScore + kanjiPracticeScore)}pt<br>${balText}`;
+                summaryEl.innerHTML = `かせいだ${num(readScore + writeScore + kanjiPracticeScore)}pt<br>${balText}`;
             }
             window.setPointScore(document.getElementById('topYonkomaInfo'), window.getYonkomaOwnedCount(), 'まい');
 
