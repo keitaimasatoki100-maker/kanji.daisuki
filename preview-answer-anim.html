@@ -2279,6 +2279,33 @@ function kkCreatePanel(container,kanji,hooks){
                 container.appendChild(card);
             });
             
+            // 単元の最後の問題の近くに「次の単元」ボタンを出す（しげの指示 2026-12-19）。
+            // 単元が選ばれていて、今の教科書モードの単元順で次がある時だけ出す（最後の単元では出さない）。
+            // ノート／デジタル両モードとも renderCards を通るので、ここで両対応になる。
+            (function addNextUnitButton() {
+                const gradeEl = document.getElementById('gradeSelector');
+                const unitEl = document.getElementById('unitSelector');
+                const grade = gradeEl ? gradeEl.value : '';
+                const unit = unitEl ? unitEl.value : '';
+                if (!grade || !unit || unit === 'all') return;
+                const units = window.unitsForGrade(grade);
+                const idx = units.indexOf(unit);
+                if (idx < 0 || idx >= units.length - 1) return;
+                const nextUnit = units[idx + 1];
+                const wrap = document.createElement('div');
+                wrap.style.cssText = 'display: flex; align-items: center; justify-content: center; padding: 24px 12px; writing-mode: horizontal-tb; align-self: center;';
+                const btn = document.createElement('button');
+                btn.style.cssText = 'background: #667eea; color: white; border: none; border-radius: 999px; padding: 16px 28px; font-size: 1.2rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.15); writing-mode: horizontal-tb; touch-action: manipulation; line-height: 1.5;';
+                btn.innerHTML = '<ruby>次<rt>つぎ</rt></ruby>の<ruby>単元<rt>たんげん</rt></ruby>の<ruby>問題<rt>もんだい</rt></ruby>へ<br><span style="font-size: 0.95rem; font-weight: normal;">' + nextUnit + '</span>';
+                btn.onclick = () => {
+                    window.syncUnit(nextUnit);
+                    window.rememberSelection('writing', 'gradeSelector', 'unitSelector', 'rangeSelector');
+                    window.filterByUnitWrite();
+                };
+                wrap.appendChild(btn);
+                container.appendChild(wrap);
+            })();
+
             const prog = document.getElementById('progress');
             if (prog) prog.textContent = `0/${totalKanjiInCurrentSet} 漢字`;
             if (digitalSession) { digitalSession.totalChars = totalKanjiInCurrentSet; window.updateDigitalProgress(); }
