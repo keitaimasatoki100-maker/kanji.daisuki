@@ -1956,9 +1956,9 @@ function kkCreatePanel(container,kanji,hooks){
             el.textContent = digitalSession.completedChars.size + ' / ' + digitalSession.totalChars + ' 漢字';
         };
 
-        // 問題1件分の文脈。ポイント・記録の扱いは読めるかな？と同じ:
-        // 初めて解く問題は1語3pt、解いたことのある問題は1語1pt（ポイントは writeScore へ）。
-        // 語を完成させたら attempted、問題の語が全部そろったら answered に記録する。
+        // 問題1件分の文脈。記録の扱い: 語を完成させたら attempted、
+        // 問題の語が全部そろったら answered に記録する。
+        // ポイントはデジタルモード専用ルール: 1字完成ごとに +5pt（答えを見た字は付けない）。
         window.beginDigitalProblem = function(p) {
             const probKey = p.sentence;
             const words = [];
@@ -1967,10 +1967,32 @@ function kkCreatePanel(container,kanji,hooks){
             });
             return {
                 probKey,
+                grade: p.grade || '',
+                unit: (window.unitOf ? window.unitOf(p) : (p.unit || '')),
                 solvedBefore: answeredProblems.has(probKey) || attemptedProblems.has(probKey),
                 wordTotal: words.length,
                 wordKeys: words.map((w, i) => probKey + '|' + i + '|' + w)
             };
+        };
+
+        // デジタルモードで1字の「答え」を見たら、その字を復習に出す（しげの指示 2026-12-19）。
+        // 登録の形は、読めるかな？で「答え」を押した問題と同じ reading 課題:
+        // 実際に表示されていた問題文そのものを課題にし、復習での扱い
+        // （解けたら外れる／復習中に答えを見て解けたら残る、できた1問3pt）もそろえる。
+        // ポイントは付けない（答えを見た語は従来どおり、正解のポイント・記録にしない）。
+        // ※ノートに手書きモードでは従来どおり、答えを押した漢字は復習に入れない。
+        window.noteDigitalPeekReview = function(ctx, word, reading) {
+            try {
+                if (ctx && ctx.probKey && window.noteReviewTask) {
+                    return window.noteReviewTask({
+                        type: 'reading', sentence: ctx.probKey,
+                        grade: ctx.grade || '', unit: ctx.unit || '',
+                        word: word, yomi: reading || ''
+                    });
+                }
+                if (window.noteReviewKanji) return window.noteReviewKanji(word, 'よみ答え');
+            } catch(e) {}
+            return false;
         };
 
         // デジタルモードの答えのマス: 書き順チェック③最終チェックと同じマスを、答えの漢字1字ごとに置く。
@@ -1980,7 +2002,7 @@ function kkCreatePanel(container,kanji,hooks){
             const wordKey = ctx ? ctx.wordKeys[wordIndex] : ('|' + wordIndex + '|' + word);
             const chars = Array.from(word);
             const recordedDone = window.isWriteDigitalWordDone(wordKey);
-            const state = { doneChars: 0, peeked: false, awarded: false, complete: false };
+            const state = { doneChars: 0, peeked: false, peekedChars: new Set(), complete: false };
 
             const block = document.createElement('div');
             block.style.cssText = 'display:flex; flex-direction:column; align-items:center; gap:12px; writing-mode: horizontal-tb; margin-bottom: 10px;';
@@ -2002,21 +2024,15 @@ function kkCreatePanel(container,kanji,hooks){
             const finishWord = () => {
                 if (state.complete) return;
                 state.complete = true;
-                // 答えを見た語は、正解のポイント・記録にはしない（今の方式で「答え」を押した時の扱いに合わせる）
-                if (state.peeked || !ctx) return;
-                if (recordedDone) {
-                    // 解いたことのある語を もう一度できた時: 1pt（読めるかな？の くり返しと同じ）
-                    if (!state.awarded) { state.awarded = true; writeScore += 1; }
-                } else {
-                    const rec = window.loadWriteDigitalRecord();
-                    rec.done[wordKey] = 1;
-                    window.saveWriteDigitalRecord(rec);
-                    if (!state.awarded) { state.awarded = true; writeScore += ctx.solvedBefore ? 1 : 3; }
-                    if (!attemptedProblems.has(probKey)) attemptedProblems.add(probKey);
-                    // その問題の語が全部そろったら、解けた問題として記録する
-                    if (ctx.wordKeys.every(k => window.isWriteDigitalWordDone(k))) answeredProblems.add(probKey);
-                }
-                window.updateScoreDisplay();
+                // ポイントは字ごとの完成で付ける（下の onComplete）。ここでは初回完成の記録だけを行う。
+                // 答えを見た字がある語は、従来どおり正解の記録にはしない。
+                if (state.peeked || !ctx || recordedDone) return;
+                const rec = window.loadWriteDigitalRecord();
+                rec.done[wordKey] = 1;
+                window.saveWriteDigitalRecord(rec);
+                if (!attemptedProblems.has(probKey)) attemptedProblems.add(probKey);
+                // その問題の語が全部そろったら、解けた問題として記録する
+                if (ctx.wordKeys.every(k => window.isWriteDigitalWordDone(k))) answeredProblems.add(probKey);
                 window.saveProgressToStorage();
             };
 
@@ -2025,9 +2041,13 @@ function kkCreatePanel(container,kanji,hooks){
             block.appendChild(panelsWrap);
 
             chars.forEach((ch, ci) => {
+                // 字ごとに「パネル＋その字の答えボタン」をひとまとめにする
+                const charBlock = document.createElement('div');
+                charBlock.style.cssText = 'display:flex; flex-direction:column; align-items:center; gap:8px; width:min(100%, 240px);';
+                panelsWrap.appendChild(charBlock);
                 const holder = document.createElement('div');
-                holder.style.cssText = 'width:min(100%, 240px);';
-                panelsWrap.appendChild(holder);
+                holder.style.cssText = 'width:100%;';
+                charBlock.appendChild(holder);
                 kkCreatePanel(holder, ch, {
                     modes: ['final'],
                     titleHtml: '✏️ ゆびで かいてみよう',
@@ -2044,39 +2064,42 @@ function kkCreatePanel(container,kanji,hooks){
                     onComplete: () => {
                         state.doneChars++;
                         markCharDone(ci);
+                        // デジタルモードのポイント（しげの指示 2026-12-19）:
+                        // 漢字1字を完成させるごとに +5pt（writeScore へ）。
+                        // 答えを見た字にはポイントを付けない（従来どおり）。
+                        if (!state.peekedChars.has(ci)) {
+                            writeScore += 5;
+                            window.updateScoreDisplay();
+                            window.saveProgressToStorage();
+                        }
                         if (state.doneChars >= chars.length) finishWord();
                     },
                     getSoundOn: window.loadKakijunSoundOn,
                     setSoundOn: window.saveKakijunSoundOn
                 });
-            });
 
-            // 「答え」ボタン: 今の方式と同じく、書き順アニメーションで答えを見られる。
-            // 見た語は復習には入れない（今の方式と同じ）。
-            const peekWrap = document.createElement('div');
-            peekWrap.style.cssText = 'display:flex; flex-direction:column; align-items:center; gap:8px;';
-            const peekRow = document.createElement('div');
-            peekRow.style.cssText = 'display:flex; flex-direction:row; gap:10px; flex-wrap:wrap; justify-content:center;';
-            peekWrap.appendChild(peekRow);
-            const ansBtn = document.createElement('button');
-            ansBtn.innerHTML = '<ruby>答<rt>こた</rt></ruby>え';
-            ansBtn.style.cssText = 'min-width: 60px; background:white; border:2px solid #cbd5e0; border-radius:6px; padding:5px 10px; font-weight:bold; cursor:pointer; font-size: 0.9rem; color: #4a5568; box-sizing: border-box; text-align: center; writing-mode: horizontal-tb;';
-            let peekAnimId = 0;
-            ansBtn.onclick = async () => {
-                state.peeked = true;
-                const myId = ++peekAnimId;
-                peekRow.innerHTML = '';
-                for (const ch of chars) {
-                    if (myId !== peekAnimId) return;
+                // 「答え」ボタンは漢字1字ごとに置く（しげの指示 2026-12-19）:
+                // その字の答え（完成形・書き順アニメーション）だけを、この字の場所に出す。
+                // 答えを見た字は復習に出す（noteDigitalPeekReview）。ポイントは付けない（従来どおり）。
+                const charAnsArea = document.createElement('div');
+                charAnsArea.style.cssText = 'display:flex; justify-content:center;';
+                charBlock.appendChild(charAnsArea);
+                const charAnsBtn = document.createElement('button');
+                charAnsBtn.innerHTML = '<ruby>答<rt>こた</rt></ruby>え';
+                charAnsBtn.style.cssText = 'min-width: 96px; min-height: 44px; background:white; border:2px solid #cbd5e0; border-radius:8px; padding:10px 18px; font-weight:bold; cursor:pointer; font-size: 1rem; color: #4a5568; box-sizing: border-box; text-align: center; writing-mode: horizontal-tb; touch-action: manipulation;';
+                charAnsBtn.onclick = async () => {
+                    state.peeked = true;
+                    state.peekedChars.add(ci);
+                    window.noteDigitalPeekReview(ctx, word, reading);
+                    charAnsArea.innerHTML = '';
                     const box = document.createElement('div');
                     box.style.cssText = 'width:110px; height:110px; border:2px solid #63b3ed; background:#ebf8ff; border-radius: 8px; display:flex; align-items:center; justify-content:center; overflow:hidden;';
-                    peekRow.appendChild(box);
+                    charAnsArea.appendChild(box);
                     await window.playKanjiAnimation(ch, box);
-                    if (myId !== peekAnimId) return;
-                }
-            };
-            peekWrap.appendChild(ansBtn);
-            block.appendChild(peekWrap);
+                };
+                charBlock.appendChild(charAnsBtn);
+            });
+
             return block;
         };
 
