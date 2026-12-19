@@ -212,7 +212,7 @@ function formatNumber(n) {
 }
 function balance() {
   var m = loadMain();
-  return (m.readScore || 0) + (m.kanjiPracticeScore || 0) - (m.spentPoints || 0) - coll.mangaSpent;
+  return (m.readScore || 0) + (m.writeScore || 0) + (m.kanjiPracticeScore || 0) - (m.spentPoints || 0) - coll.mangaSpent;
 }
 function ownedSet() {
   var s = {};
