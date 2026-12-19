@@ -208,6 +208,10 @@
   <div id="topPage" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); z-index: 4000; display: flex; flex-direction: column; align-items: center; justify-content: center; writing-mode: vertical-rl; text-orientation: upright;">
       <h1 class="top-title" style="margin-right: 5%; color: white; font-size: 2.2rem; font-weight: bold;"><ruby>漢字<rt>かんじ</rt></ruby>マスター★キングダム</h1>
       <div id="topPointSummary" style="writing-mode: vertical-rl; text-orientation: upright; background: rgba(255,255,255,0.92); color: #553c9a; font-weight: bold; font-size: 1.15rem; border-radius: 24px; padding: 22px 12px; margin-right: 3%; box-shadow: 0 6px 16px rgba(0,0,0,0.2);">かせいだ<span style="writing-mode: horizontal-tb;">0</span>pt<span style="display:inline-block; height:1.2em;"></span>のこり<span style="writing-mode: horizontal-tb;">0</span>pt</div>
+      <div id="textbookSwitch" style="writing-mode: horizontal-tb; background: rgba(255,255,255,0.92); border-radius: 16px; padding: 10px 14px; margin-right: 3%; box-shadow: 0 6px 16px rgba(0,0,0,0.2); text-align: center;">
+          <div style="font-weight: bold; color: #553c9a; font-size: 0.95rem; margin-bottom: 6px;"><ruby>教科書<rt>きょうかしょ</rt></ruby></div>
+          <button id="textbookBtnTokyo" onclick="setTextbookMode('tokyo')" style="border: 2px solid #553c9a; border-radius: 999px; padding: 6px 14px; font-size: 0.95rem; cursor: pointer; margin-right: 6px; background: #553c9a; color: white; font-weight: bold;">東京書籍</button><button id="textbookBtnMitsumura" onclick="setTextbookMode('mitsumura')" style="border: 2px solid #553c9a; border-radius: 999px; padding: 6px 14px; font-size: 0.95rem; cursor: pointer; background: white; color: #553c9a;">光村図書</button>
+      </div>
       <div class="top-menu">
           <div class="top-trivia" id="topTrivia" aria-live="polite">
               <span class="top-trivia-title" id="topTriviaTitle" style="display: none;"></span>
@@ -661,10 +665,11 @@
                 if (rangeId) window.syncRange('only');
                 return null;
             }
-            const units = [...new Set(allProblems.filter(p => p.grade === rec.grade).map(p => p.unit))];
+            const units = window.unitsForGrade(rec.grade);
             window.syncGrade(rec.grade);
             const unitValid = (rec.unit === 'all' || units.includes(rec.unit));
-            window.syncUnit(unitValid ? rec.unit : '');
+            // 記録の単元が今の教科書に無い（教科書を切り替えた等）ときは、先頭の単元に落とす
+            window.syncUnit(unitValid ? rec.unit : (rec.unit && units.length ? units[0] : ''));
             if (rangeId) window.syncRange((rec.range === 'only' || rec.range === 'up-to') ? rec.range : 'only');
             return rec;
         };
@@ -844,9 +849,93 @@
             // （最新化は、しげがお願いしたときにMuseが予備データを更新する）
             if (await window.loadFallbackData()) {
                 allProblems = window.FALLBACK_PROBLEMS.map(cols => ({ grade: cols[0], unit: cols[1], sentence: cols[2], raw: cols }));
+                window.assignMitsumuraUnits();
                 window.updateSelectors();
             }
         };
+
+        // ===== 教科書モード（東京書籍／光村図書） =====
+        // 選択は新しい保存キー kanjiTextbookMode にだけ入れる（既存のポイント・記録・保存キーには触らない）
+        window.getTextbookMode = function() {
+            try { return localStorage.getItem("kanjiTextbookMode") === 'mitsumura' ? 'mitsumura' : 'tokyo'; } catch(e) { return 'tokyo'; }
+        };
+        // 光村図書データ: 漢字→その漢字を習う学年・単元
+        window.mitsumuraKanjiInfo = function() {
+            const info = {};
+            const data = window.MITSUMURA_UNITS || {};
+            Object.keys(data).forEach(grade => {
+                (data[grade] || []).forEach(pair => {
+                    for (const ch of String(pair[1] || '')) if (!(ch in info)) info[ch] = { grade: grade, unit: pair[0] };
+                });
+            });
+            return info;
+        };
+        // 各問題に光村図書での単元（unitM）を付ける。問題の対象漢字は文中の｛漢字|読み｝から決める
+        window.assignMitsumuraUnits = function() {
+            if (!window.MITSUMURA_UNITS) return;
+            const info = window.mitsumuraKanjiInfo();
+            // 漢字練習データから「学年×漢字→東京書籍の単元」を作り、対象漢字の優先判定に使う
+            const kpUnit = {};
+            (window.FALLBACK_KANJI_PRACTICE || []).forEach(cols => {
+                const g = String(cols[0] || '').replace('学年 ', '').trim();
+                const unit = String(cols[2] || '').trim();
+                let kd = String(cols[3] || '').trim();
+                if (!kd) { const m = String(cols[1] || '').match(/漢字\s*(.+)/); kd = m ? m[1] : String(cols[1] || ''); }
+                if (!g || !unit) return;
+                kpUnit[g] = kpUnit[g] || {};
+                for (const ch of kd) if (/[一-龠々]/.test(ch) && !kpUnit[g][ch]) kpUnit[g][ch] = unit;
+            });
+            const marked = s => { const out = []; const ms = String(s || '').matchAll(/\{(.+?)\|.+?\}/g); for (const m of ms) for (const ch of m[1]) if (/[一-龠々]/.test(ch)) out.push(ch); return out; };
+            allProblems.forEach(p => {
+                const same = marked(p.sentence).filter(ch => info[ch] && info[ch].grade === p.grade);
+                if (!same.length) { p.unitM = ''; return; }
+                const pref = same.find(ch => kpUnit[p.grade] && kpUnit[p.grade][ch] === p.unit);
+                p.unitM = info[pref || same[0]].unit;
+            });
+            // 対象漢字がその学年に無い問題は、同じ東京書籍単元の問題が集まる光村単元へ寄せる
+            const modal = {};
+            allProblems.forEach(p => { if (p.unitM) { const k = p.grade + '|' + p.unit; modal[k] = modal[k] || {}; modal[k][p.unitM] = (modal[k][p.unitM] || 0) + 1; } });
+            allProblems.forEach(p => {
+                if (p.unitM) return;
+                const m = modal[p.grade + '|' + p.unit];
+                if (m) p.unitM = Object.keys(m).sort((a, b) => m[b] - m[a])[0];
+            });
+        };
+        // 今の教科書モードで、その問題が属する単元名を返す
+        window.unitOf = function(p) {
+            return (window.getTextbookMode() === 'mitsumura' && p.unitM) ? p.unitM : p.unit;
+        };
+        // その学年の単元を、今の教科書の順番で返す（問題がある単元だけ）
+        window.unitsForGrade = function(grade) {
+            const present = [...new Set(allProblems.filter(p => p.grade === grade).map(p => window.unitOf(p)))];
+            if (window.getTextbookMode() === 'mitsumura' && window.MITSUMURA_UNITS && window.MITSUMURA_UNITS[grade]) {
+                const order = window.MITSUMURA_UNITS[grade].map(pair => pair[0]);
+                present.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+            }
+            return present;
+        };
+        window.setTextbookMode = function(mode) {
+            try { localStorage.setItem("kanjiTextbookMode", mode === 'mitsumura' ? 'mitsumura' : 'tokyo'); } catch(e) {}
+            window.refreshTextbookButtons();
+            // 開いている学年の単元リストを、新しい教科書で作り直す
+            const gradeEl = document.getElementById('gradeSelector');
+            if (gradeEl && gradeEl.value) window.syncGrade(gradeEl.value);
+            const kp = document.getElementById('kanjiPracticeSelector');
+            if (kp && kp.value && typeof window.onKanjiPracticeGradeChange === 'function') window.onKanjiPracticeGradeChange();
+            if (window.showToast) window.showToast(mode === 'mitsumura' ? '光村図書に切り替えました' : '東京書籍に切り替えました');
+        };
+        window.refreshTextbookButtons = function() {
+            const mode = window.getTextbookMode();
+            [['textbookBtnTokyo', 'tokyo'], ['textbookBtnMitsumura', 'mitsumura']].forEach(([id, m]) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const active = mode === m;
+                el.style.background = active ? '#553c9a' : 'white';
+                el.style.color = active ? 'white' : '#553c9a';
+                el.style.fontWeight = active ? 'bold' : 'normal';
+            });
+        };
+        window.addEventListener('DOMContentLoaded', () => window.refreshTextbookButtons());
 
         window.updateSelectors = function() {
             const grades = [...new Set(allProblems.map(p => p.grade).filter(v => v))].sort((a,b) => unitOrder.indexOf(a) - unitOrder.indexOf(b));
@@ -873,7 +962,7 @@
                 const el = document.getElementById(id);
                 if (el) el.value = val;
             });
-            const units = [...new Set(allProblems.filter(p => p.grade === val).map(p => p.unit))];
+            const units = window.unitsForGrade(val);
             ['unitSelector', 'readUnitSelector', 'printUnitSelector'].forEach(id => {
                 const sel = document.getElementById(id);
                 if (sel) {
@@ -951,18 +1040,16 @@
             
             const unitsMap = new Map();
             const unitsOrder = [];
-            
+            const mitsuMode = window.getTextbookMode() === 'mitsumura' && window.MITSUMURA_UNITS;
+            const mitsuInfo = mitsuMode ? window.mitsumuraKanjiInfo() : null;
+            const REVIEW_UNIT = 'ふくしゅう（まえの学年）';
+
             kanjiPracticeRawData.slice(1).forEach(r => {
                 const rowGrade = r[0]?.trim();
                 if (rowGrade !== grade) return;
-                
+
                 const unit = (r.length > 19 ? r[19]?.trim() : '') || '未分類';
-                
-                if (!unitsMap.has(unit)) { 
-                    unitsMap.set(unit, new Set()); 
-                    unitsOrder.push(unit); 
-                }
-                
+
                 let kanjiData = r.length > 23 ? r[23]?.trim() : '';
                 if (!kanjiData || kanjiData.trim() === '') {
                     for (let i = 20; i < r.length; i++) {
@@ -976,11 +1063,30 @@
                 if (kanjiData) {
                     for (const char of kanjiData) {
                         if (char.match(/[\u4E00-\u9FFF々]/)) {
-                            unitsMap.get(unit).add(char);
+                            // 光村図書モードでは、その学年で習う単元に振り分ける（他学年の字は復習にまとめる）
+                            let u = unit;
+                            if (mitsuMode) {
+                                const inf = mitsuInfo[char];
+                                u = (inf && inf.grade === grade) ? inf.unit : REVIEW_UNIT;
+                            }
+                            if (!unitsMap.has(u)) {
+                                unitsMap.set(u, new Set());
+                                unitsOrder.push(u);
+                            }
+                            unitsMap.get(u).add(char);
                         }
                     }
                 }
             });
+
+            if (mitsuMode && window.MITSUMURA_UNITS[grade]) {
+                const order = window.MITSUMURA_UNITS[grade].map(pair => pair[0]);
+                unitsOrder.sort((a, b) => {
+                    if (a === REVIEW_UNIT) return 1;
+                    if (b === REVIEW_UNIT) return -1;
+                    return order.indexOf(a) - order.indexOf(b);
+                });
+            }
 
             unitsOrder.forEach(u => {
                 const kanjis = Array.from(unitsMap.get(u));
@@ -1814,11 +1920,11 @@ function kkCreatePanel(container,kanji,hooks){
             let filtered = allProblems.filter(p => p.grade === grade);
             if (unit !== 'all') {
                 if (range === 'only') {
-                    filtered = filtered.filter(p => p.unit === unit);
+                    filtered = filtered.filter(p => window.unitOf(p) === unit);
                 } else {
-                    const currentUnits = [...new Set(filtered.map(p => p.unit))];
+                    const currentUnits = window.unitsForGrade(grade);
                     const targetIdx = currentUnits.indexOf(unit);
-                    filtered = filtered.filter(p => currentUnits.indexOf(p.unit) <= targetIdx);
+                    filtered = filtered.filter(p => currentUnits.indexOf(window.unitOf(p)) <= targetIdx);
                 }
             }
             if (range === 'up-to') filtered = filtered.sort(() => Math.random() - 0.5).slice(0, 30);
@@ -2046,7 +2152,7 @@ function kkCreatePanel(container,kanji,hooks){
             }
             
             window.rememberSelection('reading', 'readGradeSelector', 'readUnitSelector', null);
-            readProbs = allProblems.filter(p => p.grade === grade && (unit === 'all' || p.unit === unit));
+            readProbs = allProblems.filter(p => p.grade === grade && (unit === 'all' || window.unitOf(p) === unit));
             if (readProbs.length === 0) {
                 if (window.showToast) window.showToast('問題がありません');
                 return;
@@ -2321,14 +2427,14 @@ function kkCreatePanel(container,kanji,hooks){
                 return;
             }
 
-            const currentGradeUnits = [...new Set(allProblems.filter(p => p.grade === currentGrade).map(p => p.unit))];
+            const currentGradeUnits = window.unitsForGrade(currentGrade);
             const currentIndex = currentGradeUnits.indexOf(currentUnit);
 
             if (currentIndex > -1 && currentIndex < currentGradeUnits.length - 1) {
                 const nextUnit = currentGradeUnits[currentIndex + 1];
                 document.getElementById('readUnitSelector').value = nextUnit;
                 window.syncUnit(nextUnit);
-                readProbs = allProblems.filter(p => p.grade === currentGrade && p.unit === nextUnit);
+                readProbs = allProblems.filter(p => p.grade === currentGrade && window.unitOf(p) === nextUnit);
                 currentReadIndex = 0;
                 if (window.showToast) window.showToast(`つぎのたんげん：${nextUnit}`);
                 window.renderReadCards();
@@ -2336,14 +2442,14 @@ function kkCreatePanel(container,kanji,hooks){
                 const gradeIndex = unitOrder.indexOf(currentGrade);
                 if (gradeIndex > -1 && gradeIndex < unitOrder.length - 1) {
                     const nextGrade = unitOrder[gradeIndex + 1];
-                    const nextGradeUnits = [...new Set(allProblems.filter(p => p.grade === nextGrade).map(p => p.unit))];
+                    const nextGradeUnits = window.unitsForGrade(nextGrade);
                     if (nextGradeUnits.length > 0) {
                         const nextUnit = nextGradeUnits[0];
                         document.getElementById('readGradeSelector').value = nextGrade;
                         window.syncGrade(nextGrade);
                         document.getElementById('readUnitSelector').value = nextUnit;
                         window.syncUnit(nextUnit);
-                        readProbs = allProblems.filter(p => p.grade === nextGrade && p.unit === nextUnit);
+                        readProbs = allProblems.filter(p => p.grade === nextGrade && window.unitOf(p) === nextUnit);
                         currentReadIndex = 0;
                         if (window.showToast) window.showToast(`つぎのがくねん：${nextGrade} ${nextUnit}`);
                         window.renderReadCards();
@@ -2354,7 +2460,7 @@ function kkCreatePanel(container,kanji,hooks){
                     const firstUnit = currentGradeUnits[0];
                     document.getElementById('readUnitSelector').value = firstUnit;
                     window.syncUnit(firstUnit);
-                    readProbs = allProblems.filter(p => p.grade === currentGrade && p.unit === firstUnit);
+                    readProbs = allProblems.filter(p => p.grade === currentGrade && window.unitOf(p) === firstUnit);
                     currentReadIndex = 0;
                     if (window.showToast) window.showToast(`さいしょのたんげんにもどります：${firstUnit}`);
                     window.renderReadCards();
@@ -2399,11 +2505,11 @@ function kkCreatePanel(container,kanji,hooks){
             let filtered = allProblems.filter(p => p.grade === grade);
             if (unit !== 'all') {
                 if (range === 'only') {
-                    filtered = filtered.filter(p => p.unit === unit);
+                    filtered = filtered.filter(p => window.unitOf(p) === unit);
                 } else {
-                    const currentUnits = [...new Set(filtered.map(p => p.unit))];
+                    const currentUnits = window.unitsForGrade(grade);
                     const targetIdx = currentUnits.indexOf(unit);
-                    filtered = filtered.filter(p => currentUnits.indexOf(p.unit) <= targetIdx);
+                    filtered = filtered.filter(p => currentUnits.indexOf(window.unitOf(p)) <= targetIdx);
                 }
             }
             if (range === 'up-to') filtered = filtered.sort(() => Math.random() - 0.5).slice(0, 50);
@@ -3238,7 +3344,7 @@ function kkCreatePanel(container,kanji,hooks){
                 if (prob && prob.sentence) {
                     return window.noteReviewTask({
                         type: 'reading', sentence: prob.sentence,
-                        grade: prob.grade || '', unit: prob.unit || '',
+                        grade: prob.grade || '', unit: window.unitOf(prob) || '',
                         word: word, yomi: answer || (input && input.dataset && input.dataset.answer) || ''
                     });
                 }
@@ -3295,7 +3401,7 @@ function kkCreatePanel(container,kanji,hooks){
                 const ms = String(prob.sentence).matchAll(/\{(.+?)\|(.+?)\}/g);
                 for (const m of ms) if (m[1].includes(kanji)) { word = m[1]; yomi = m[2]; break; }
                 return { type: 'reading', sentence: prob.sentence, grade: prob.grade || '',
-                         unit: prob.unit || '', word: word, yomi: yomi };
+                         unit: window.unitOf(prob) || '', word: word, yomi: yomi };
             }
             return { type: 'trace', kanji: kanji, mode: 'practice' };
         };
