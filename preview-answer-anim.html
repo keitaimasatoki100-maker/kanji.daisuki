@@ -2017,7 +2017,8 @@ function kkCreatePanel(container,kanji,hooks){
 
         // 問題1件分の文脈。記録の扱い: 語を完成させたら attempted、
         // 問題の語が全部そろったら answered に記録する。
-        // ポイントはデジタルモード専用ルール: 1字完成ごとに +5pt（答えを見た字は付けない）。
+        // ポイントはデジタルモード専用ルール: 1字の1回目の完成ごとに、答えを見ていない字 +5pt／見た字 +3pt。
+        // 「もう一度」の再練習（2回目以降）の完成は +1pt。
         window.beginDigitalProblem = function(p) {
             const probKey = p.sentence;
             const words = [];
@@ -2061,7 +2062,7 @@ function kkCreatePanel(container,kanji,hooks){
             const wordKey = ctx ? ctx.wordKeys[wordIndex] : ('|' + wordIndex + '|' + word);
             const chars = Array.from(word);
             const recordedDone = window.isWriteDigitalWordDone(wordKey);
-            const state = { doneChars: 0, peeked: false, peekedChars: new Set(), complete: false };
+            const state = { doneChars: 0, peeked: false, peekedChars: new Set(), complete: false, completions: {} };
 
             const block = document.createElement('div');
             block.style.cssText = 'display:flex; flex-direction:column; align-items:center; gap:12px; writing-mode: horizontal-tb; margin-bottom: 10px;';
@@ -2123,7 +2124,22 @@ function kkCreatePanel(container,kanji,hooks){
                 // 以前と同じ実寸（240px）で、マスは今までどおり最大210px。
                 holder.style.cssText = 'width:240px; flex:0 0 auto;';
                 masuSide.appendChild(holder);
-                kkCreatePanel(holder, ch, {
+
+                // 「もう一度」ボタン（しげの指示 2026-12-19）:
+                // その字を完成させた後、マスの近く（マスの下）に出す。押すとパネルを
+                // 作り直して、その字をもう一度なぞって練習できる。
+                // 再練習（2回目以降）の完成は 1pt。1回目の完成は今までどおり
+                // 答えを見ていない字 +5pt／見た字 +3pt。
+                const retryBtn = document.createElement('button');
+                retryBtn.innerHTML = 'もう<ruby>一度<rt>いちど</rt></ruby>';
+                retryBtn.style.cssText = 'display:none; min-width: 96px; min-height: 44px; background:#ebf8ff; border:2px solid #63b3ed; border-radius:8px; padding:10px 18px; font-weight:bold; cursor:pointer; font-size: 1rem; color: #2b6cb0; box-sizing: border-box; text-align: center; writing-mode: horizontal-tb; touch-action: manipulation;';
+                retryBtn.onclick = () => {
+                    retryBtn.style.display = 'none';
+                    buildPanel(); // パネルを作り直すとマスがリセットされ、もう一度なぞれる
+                };
+                charBlock.appendChild(retryBtn);
+
+                const buildPanel = () => kkCreatePanel(holder, ch, {
                     modes: ['final'],
                     titleHtml: '✏️ ゆびで かいてみよう',
                     judgeEasy: true, // デジタルモード専用: 判定を易しくする
@@ -2138,19 +2154,30 @@ function kkCreatePanel(container,kanji,hooks){
                     isDone: () => window.isWriteDigitalWordDone(wordKey),
                     award: () => {},
                     onComplete: () => {
-                        state.doneChars++;
-                        markCharDone(ci);
-                        // デジタルモードのポイント（しげの指示 2026-12-19）:
-                        // 漢字1字を完成させるごとに writeScore へ加算（完成時に1回だけ）。
-                        // 答えを見ていない字は +5pt、答えを見た字は +3pt。
-                        writeScore += state.peekedChars.has(ci) ? 3 : 5;
-                        window.updateScoreDisplay();
-                        window.saveProgressToStorage();
-                        if (state.doneChars >= chars.length) finishWord();
+                        // その字の完成回数（この表示の中での回数）。1回目だけ従来ルール、
+                        // 2回目以降は「もう一度」の再練習として 1pt。
+                        const n = (state.completions[ci] = (state.completions[ci] || 0) + 1);
+                        if (n === 1) {
+                            state.doneChars++;
+                            markCharDone(ci);
+                            // デジタルモードのポイント（しげの指示 2026-12-19）:
+                            // 漢字1字を完成させるごとに writeScore へ加算（完成時に1回だけ）。
+                            // 答えを見ていない字は +5pt、答えを見た字は +3pt。
+                            writeScore += state.peekedChars.has(ci) ? 3 : 5;
+                            window.updateScoreDisplay();
+                            window.saveProgressToStorage();
+                            if (state.doneChars >= chars.length) finishWord();
+                        } else {
+                            writeScore += 1;
+                            window.updateScoreDisplay();
+                            window.saveProgressToStorage();
+                        }
+                        retryBtn.style.display = ''; // 完成したら「もう一度」を出す
                     },
                     getSoundOn: window.loadKakijunSoundOn,
                     setSoundOn: window.saveKakijunSoundOn
                 });
+                buildPanel();
 
                 // 「答え」ボタンは漢字1字ごとに、マスの横（右隣）に置く（しげの指示 2026-12-19）:
                 // その字の答え（完成形・書き順アニメーション）だけを出す。
