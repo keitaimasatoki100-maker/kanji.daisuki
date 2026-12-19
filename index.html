@@ -140,13 +140,15 @@
           #challengeContainer { padding-left: 84px; }
         }
         .kk-masu, .kk-masu svg, .kk-masu path, .kk-masu polyline, .kk-masu line { touch-action: none; }
-        /* 書けるかな？デジタルモード: 答えはパソコンではマスの左どなり、スマホ（600px以下）ではマスの下に出す */
+        /* 書けるかな？デジタルモード: 答えはパソコンではマスの左どなり、スマホ（600px以下）ではマスの下に出す。
+           「答え」ボタンは常にマスの横（右隣）に置く（.digital-masu-side は常に横並び） */
         .digital-char-row { display: flex; flex-direction: row; align-items: flex-start; justify-content: center; gap: 10px; width: 100%; }
+        .digital-masu-side { display: flex; flex-direction: row; align-items: center; gap: 8px; }
         .digital-ans-slot { display: none; flex: 0 0 auto; margin-top: 12px; }
         .digital-ans-slot.shown { display: block; }
         @media (max-width: 600px) {
           .digital-char-row { flex-direction: column; align-items: center; }
-          .digital-masu-holder { order: 1; }
+          .digital-masu-side { order: 1; }
           .digital-ans-slot { order: 2; margin-top: 0; }
         }
 
@@ -445,6 +447,7 @@
         let kanjiPracticeRawData = [];
         let kanjiPracticeDataLoaded = false;
         let currentAnimId = 0;
+        let currentAnimSession = null;
 
         let autoUpdateInterval = null;
         let lastRawData = "";
@@ -1139,44 +1142,88 @@
             return svgMatch[0];
         };
 
-        window.playKanjiAnimation = async function(kanji, container) {
+        // 書き順アニメーション。opts.answerStyle の時（書けるかな？の答え表示）は、
+        // まず完成した漢字を0.5秒だけ見せてからアニメーションを始める（しげの指示 2026-12-19）。
+        // 途中で他の文字のアニメーションが始まったら、前の文字は途中で止まった姿にせず、
+        // 完成した漢字が表示された状態にする（session.finish が全ての画を表示する）。
+        window.playKanjiAnimation = async function(kanji, container, opts) {
             const animId = ++currentAnimId;
+            if (currentAnimSession) { try { currentAnimSession.finish(); } catch(e) {} }
+            const session = {
+                container: container,
+                paths: [],
+                anim: null,
+                done: false,
+                finish: function() {
+                    if (session.done) return;
+                    session.done = true;
+                    if (session.anim) { try { session.anim.cancel(); } catch(e) {} session.anim = null; }
+                    session.paths.forEach(p => { p.style.strokeDashoffset = '0'; });
+                }
+            };
+            currentAnimSession = session;
+            const setupSvg = (svgText, dashed) => {
+                container.innerHTML = svgText;
+                const svg = container.querySelector('svg');
+                if (!svg) return null;
+                svg.querySelectorAll('text').forEach(t => t.remove());
+                svg.style.cssText = 'width:100%;height:100%;display:block;';
+                const paths = Array.from(svg.querySelectorAll('path'));
+                paths.forEach(p => {
+                    if (dashed) {
+                        const len = p.getTotalLength();
+                        p.style.cssText = `fill:none;stroke:#3182ce;stroke-width:4;stroke-linecap:round;stroke-dasharray:${len};stroke-dashoffset:${len}`;
+                    } else {
+                        p.style.cssText = 'fill:none;stroke:#3182ce;stroke-width:4;stroke-linecap:round;';
+                    }
+                });
+                session.paths = paths;
+                return paths;
+            };
             try {
                 let svgText = await window.fetchKanjiSvg(kanji);
-                
-                if (currentAnimId !== animId) return;
+
+                if (currentAnimId !== animId) {
+                    // 読み込み中に他のアニメーションが始まっていた場合:
+                    // 自分の表示場所が他のアニメーションに使われていなければ、完成形を残す。
+                    if (!currentAnimSession || currentAnimSession.container !== container) setupSvg(svgText, false);
+                    return;
+                }
+
+                if (opts && opts.answerStyle) {
+                    // 答えボタン: 完成した漢字を0.5秒だけ表示してから書き順アニメーションを始める
+                    if (!setupSvg(svgText, false)) return;
+                    await new Promise(r => setTimeout(r, 500));
+                    if (currentAnimId !== animId) return;
+                }
 
                 for (let loop = 0; loop < 3; loop++) {
                     if (currentAnimId !== animId) break;
-                    
-                    container.innerHTML = svgText;
-                    const svg = container.querySelector('svg');
-                    if (!svg) return;
-                    svg.querySelectorAll('text').forEach(t => t.remove());
-                    svg.style.cssText = 'width:100%;height:100%;display:block;';
-                    const paths = Array.from(svg.querySelectorAll('path'));
 
-                    paths.forEach(p => {
-                        const len = p.getTotalLength();
-                        p.style.cssText = `fill:none;stroke:#3182ce;stroke-width:4;stroke-linecap:round;stroke-dasharray:${len};stroke-dashoffset:${len}`;
-                    });
+                    const paths = setupSvg(svgText, true);
+                    if (!paths) return;
 
                     for (const p of paths) {
                         if (currentAnimId !== animId) break;
                         const len = p.getTotalLength();
                         const anim = p.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 600, fill: 'forwards' });
+                        session.anim = anim;
                         await new Promise(resolve => {
                             anim.onfinish = resolve;
                             anim.oncancel = resolve;
                         });
-                        p.style.strokeDashoffset = '0'; 
+                        session.anim = null;
+                        p.style.strokeDashoffset = '0';
                     }
                     if (loop < 2 && currentAnimId === animId) await new Promise(r => setTimeout(r, 1000));
                 }
-            } catch(e) { 
+            } catch(e) {
                 if (currentAnimId === animId) {
-                    container.innerHTML = `<span style="font-size:4rem;">${kanji}</span>`; 
+                    container.innerHTML = `<span style="font-size:4rem;">${kanji}</span>`;
                 }
+            } finally {
+                session.done = true;
+                if (currentAnimSession === session) currentAnimSession = null;
             }
         }
 
@@ -1533,6 +1580,7 @@ function kkCreatePanel(container,kanji,hooks){
   // 漢字練習の書き順チェックでは指定しないので、今までどおりの判定・表示のまま。
   const judgeEasy=!!(hooks&&hooks.judgeEasy);
   const minimal=!!(hooks&&hooks.minimal);
+  const tight=!!(hooks&&hooks.tight); // デジタルモードで2字以上の語の時、マスの間隔を詰める指定
   const judgeStroke=(t,s)=>kkJudgeStroke(t,s,true,judgeEasy);
 
   const head=document.createElement('div');
@@ -1557,7 +1605,7 @@ function kkCreatePanel(container,kanji,hooks){
 
   function buildMasu(mode){
     const card=document.createElement('div');
-    card.style.cssText='border:3px solid '+mode.border+';border-radius:16px;padding:12px 10px 14px;background:'+mode.bg+';margin-bottom:14px;text-align:center;';
+    card.style.cssText='border:3px solid '+mode.border+';border-radius:16px;padding:'+((minimal&&tight)?'8px 8px 8px':'12px 10px 14px')+';background:'+mode.bg+';margin-bottom:'+((minimal&&tight)?'0':'14px')+';text-align:center;';
     const titleRow=document.createElement('div');
     titleRow.style.cssText='display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;';
     const h=document.createElement('div');
@@ -1579,11 +1627,11 @@ function kkCreatePanel(container,kanji,hooks){
     if(!minimal) card.appendChild(dots);
     const masu=document.createElement('div');
     masu.className='kk-masu';
-    masu.style.cssText='position:relative;width:min(100%,'+(hooks.masuMax||340)+'px);aspect-ratio:1;margin:6px auto;background:#fff;border:3px solid #4a5568;border-radius:6px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair;overflow:hidden;';
+    masu.style.cssText='position:relative;width:min(100%,'+(hooks.masuMax||340)+'px);aspect-ratio:1;margin:'+((minimal&&tight)?'2px':'6px')+' auto;background:#fff;border:3px solid #4a5568;border-radius:6px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair;overflow:hidden;';
     card.appendChild(masu);
     const msg=document.createElement('div');
     msg.style.cssText='min-height:32px;font-size:1.1rem;font-weight:bold;margin:4px 0;';
-    card.appendChild(msg);
+    if(!minimal) card.appendChild(msg); // デジタルモードではマスの下の案内メッセージは出さない（判定の動きはそのまま）
     const controls=document.createElement('div');
     const resetBtn=document.createElement('button');
     resetBtn.textContent='さいしょから';
@@ -2046,7 +2094,8 @@ function kkCreatePanel(container,kanji,hooks){
             };
 
             const panelsWrap = document.createElement('div');
-            panelsWrap.style.cssText = 'display:flex; flex-direction:column; gap:14px; align-items:center; width:100%;';
+            // 2字以上の語ではマス同士を可能な限り近づける（しげの指示 2026-12-19）。1字の時は今までどおり。
+            panelsWrap.style.cssText = 'display:flex; flex-direction:column; gap:' + (chars.length >= 2 ? '4px' : '14px') + '; align-items:center; width:100%;';
             block.appendChild(panelsWrap);
 
             chars.forEach((ch, ci) => {
@@ -2056,21 +2105,28 @@ function kkCreatePanel(container,kanji,hooks){
                 panelsWrap.appendChild(charBlock);
                 // 答えとマスの並び（しげの指示 2026-12-19）:
                 // パソコンでは答えがマスの左どなり、スマホではマスの下に出る（CSS .digital-char-row、600px以下で切り替え）。
+                // 「答え」ボタンはパソコン・スマホともマスの横（右隣）に置く（.digital-masu-side は常に横並び）。
                 const rowWrap = document.createElement('div');
                 rowWrap.className = 'digital-char-row';
                 charBlock.appendChild(rowWrap);
                 const ansSlot = document.createElement('div');
                 ansSlot.className = 'digital-ans-slot';
                 rowWrap.appendChild(ansSlot);
+                const masuSide = document.createElement('div');
+                masuSide.className = 'digital-masu-side';
+                rowWrap.appendChild(masuSide);
                 const holder = document.createElement('div');
                 holder.className = 'digital-masu-holder';
-                holder.style.cssText = 'width:min(100%, 240px);';
-                rowWrap.appendChild(holder);
+                // 幅は固定pxにする（%指定だと横並びラッパーの中で幅がつぶれてマスが小さくなるため）。
+                // 以前と同じ実寸（240px）で、マスは今までどおり最大210px。
+                holder.style.cssText = 'width:240px; flex:0 0 auto;';
+                masuSide.appendChild(holder);
                 kkCreatePanel(holder, ch, {
                     modes: ['final'],
                     titleHtml: '✏️ ゆびで かいてみよう',
                     judgeEasy: true, // デジタルモード専用: 判定を易しくする
                     minimal: true,   // デジタルモード専用: マスの周りの表示を最小限にする
+                    tight: chars.length >= 2, // 2字以上の語ではマスの間隔を詰める
                     masuMax: 210,
                     fetchPaths: async (k) => {
                         const svgText = await window.fetchKanjiSvg(k);
@@ -2096,9 +2152,9 @@ function kkCreatePanel(container,kanji,hooks){
                     setSoundOn: window.saveKakijunSoundOn
                 });
 
-                // 「答え」ボタンは漢字1字ごとに置く（しげの指示 2026-12-19）:
+                // 「答え」ボタンは漢字1字ごとに、マスの横（右隣）に置く（しげの指示 2026-12-19）:
                 // その字の答え（完成形・書き順アニメーション）だけを出す。
-                // 表示位置はパソコンではマスの左どなり、スマホではマスの下（ansSlot の置き場所で決まる）。
+                // 答えの表示位置はパソコンではマスの左どなり、スマホではマスの下（ansSlot の置き場所で決まる）。
                 // 答えを見た字は復習に出す（noteDigitalPeekReview）。ポイントは付けない（従来どおり）。
                 const charAnsBtn = document.createElement('button');
                 charAnsBtn.innerHTML = '<ruby>答<rt>こた</rt></ruby>え';
@@ -2112,9 +2168,9 @@ function kkCreatePanel(container,kanji,hooks){
                     const box = document.createElement('div');
                     box.style.cssText = 'width:110px; height:110px; border:2px solid #63b3ed; background:#ebf8ff; border-radius: 8px; display:flex; align-items:center; justify-content:center; overflow:hidden;';
                     ansSlot.appendChild(box);
-                    await window.playKanjiAnimation(ch, box);
+                    await window.playKanjiAnimation(ch, box, { answerStyle: true });
                 };
-                charBlock.appendChild(charAnsBtn);
+                masuSide.appendChild(charAnsBtn);
             });
 
             return block;
@@ -2234,6 +2290,33 @@ function kkCreatePanel(container,kanji,hooks){
                 container.appendChild(card);
             });
             
+            // 単元の最後の問題の近くに「次の単元」ボタンを出す（しげの指示 2026-12-19）。
+            // 単元が選ばれていて、今の教科書モードの単元順で次がある時だけ出す（最後の単元では出さない）。
+            // ノート／デジタル両モードとも renderCards を通るので、ここで両対応になる。
+            (function addNextUnitButton() {
+                const gradeEl = document.getElementById('gradeSelector');
+                const unitEl = document.getElementById('unitSelector');
+                const grade = gradeEl ? gradeEl.value : '';
+                const unit = unitEl ? unitEl.value : '';
+                if (!grade || !unit || unit === 'all') return;
+                const units = window.unitsForGrade(grade);
+                const idx = units.indexOf(unit);
+                if (idx < 0 || idx >= units.length - 1) return;
+                const nextUnit = units[idx + 1];
+                const wrap = document.createElement('div');
+                wrap.style.cssText = 'display: flex; align-items: center; justify-content: center; padding: 24px 12px; writing-mode: horizontal-tb; align-self: center;';
+                const btn = document.createElement('button');
+                btn.style.cssText = 'background: #667eea; color: white; border: none; border-radius: 999px; padding: 16px 28px; font-size: 1.2rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.15); writing-mode: horizontal-tb; touch-action: manipulation; line-height: 1.5;';
+                btn.innerHTML = '<ruby>次<rt>つぎ</rt></ruby>の<ruby>単元<rt>たんげん</rt></ruby>の<ruby>問題<rt>もんだい</rt></ruby>へ<br><span style="font-size: 0.95rem; font-weight: normal;">' + nextUnit + '</span>';
+                btn.onclick = () => {
+                    window.syncUnit(nextUnit);
+                    window.rememberSelection('writing', 'gradeSelector', 'unitSelector', 'rangeSelector');
+                    window.filterByUnitWrite();
+                };
+                wrap.appendChild(btn);
+                container.appendChild(wrap);
+            })();
+
             const prog = document.getElementById('progress');
             if (prog) prog.textContent = `0/${totalKanjiInCurrentSet} 漢字`;
             if (digitalSession) { digitalSession.totalChars = totalKanjiInCurrentSet; window.updateDigitalProgress(); }
@@ -2288,8 +2371,9 @@ function kkCreatePanel(container,kanji,hooks){
                             const len = p.getTotalLength();
                             p.style.cssText = `fill:none;stroke:#3182ce;stroke-width:4;stroke-linecap:round;stroke-dasharray:${len};stroke-dashoffset:${len}`;
                         });
+                        const completeAll = () => paths.forEach(pp => { pp.style.strokeDashoffset = '0'; });
                         for (const p of paths) {
-                            if (currentLocalAnimId !== animId) break;
+                            if (currentLocalAnimId !== animId) { completeAll(); break; }
                             const len = p.getTotalLength();
                             const anim = p.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 600, fill: 'forwards' });
                             await new Promise(resolve => {
@@ -2297,6 +2381,8 @@ function kkCreatePanel(container,kanji,hooks){
                                 anim.oncancel = resolve;
                             });
                             p.style.strokeDashoffset = '0';
+                            // 途中で他の文字のアニメーションが始まったら、途中の姿で残さず完成形にする
+                            if (currentLocalAnimId !== animId) { completeAll(); break; }
                         }
                     }
                 } else {
@@ -2337,6 +2423,9 @@ function kkCreatePanel(container,kanji,hooks){
                     await showCharStatic(item);
                     if (currentLocalAnimId !== animId) return;
                 }
+                // 完成した漢字を0.5秒だけ見せてから、書き順アニメーションを始める（しげの指示 2026-12-19）
+                await new Promise(r => setTimeout(r, 500));
+                if (currentLocalAnimId !== animId) return;
                 // 書き順は1文字ずつ順番に流し、全ての字が終わったら2回目、3回目とくり返す
                 for (let loop = 0; loop < 3; loop++) {
                     for (const item of charDisplays) {
