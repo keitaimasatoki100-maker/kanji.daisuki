@@ -246,7 +246,7 @@
           </button>
           <button class="top-menu-btn btn-challenge" onclick="goToChallengeMode()">
               <span><ruby>復習<rt>ふくしゅう</rt></ruby></span>
-              <span id="topReviewInfo" class="point-score" data-digits="1"></span>
+              <span id="topReviewScore" class="point-score" data-digits="1"><span class="point-number">0</span><span class="point-unit">pt</span></span>
           </button>
           <button class="top-menu-btn btn-yonkoma" onclick="location.href='yonkoma.html'">
               <span><ruby>四<rt>よん</rt></ruby>コマ<ruby>漫画<rt>まんが</rt></ruby>コレクション</span>
@@ -612,6 +612,21 @@
             return yonkomaOwned.length;
         }
         window.getPointBalance = function() { return readScore + writeScore + kanjiPracticeScore - spentPoints - window.getMangaSpent(); }
+        // 復習で獲得したポイントの累計（表示専用）。復習のポイント自体は従来どおり
+        // readScore に入り、合計ポイントの計算は変えない（二重加算しない）。
+        // 累計は専用キー kanjiReviewScoreTotal に分けて持ち、過去分は readScore と
+        // 分離できないため、この累計は導入後に獲得した分から数える。
+        window.getReviewScoreTotal = function() {
+            try {
+                const v = Number(JSON.parse(localStorage.getItem("kanjiReviewScoreTotal") || "0"));
+                return Number.isFinite(v) ? Math.max(0, Math.trunc(v)) : 0;
+            } catch(e) { return 0; }
+        };
+        window.addReviewScoreTotal = function(n) {
+            const total = window.getReviewScoreTotal() + (Number(n) || 0);
+            try { localStorage.setItem("kanjiReviewScoreTotal", JSON.stringify(total)); } catch(e) {}
+            return total;
+        };
         // 大きな数字は「12,345」のように区切り、桁数に合わせて文字の大きさを変える
         window.formatNumber = function(n) {
             const v = Number(n);
@@ -759,6 +774,7 @@
         window.updateScoreDisplay = function() {
             window.setPointScore(document.getElementById('topReadScore'), readScore, 'pt');
             window.setPointScore(document.getElementById('topWriteScore'), writeScore, 'pt');
+            window.setPointScore(document.getElementById('topReviewScore'), window.getReviewScoreTotal(), 'pt');
             window.setPointScore(document.getElementById('topKanjiPracticeScore'), kanjiPracticeScore, 'pt');
             window.setPointScore(document.getElementById('readScoreDisplay'), readScore, 'pt');
 
@@ -3615,6 +3631,7 @@ function kkCreatePanel(container,kanji,hooks){
         };
         // 復習の1問ができた時に呼ぶ。その日の上限内なら3ptを付け true、上限後なら false を返す。
         // ポイントは読みのスコア（readScore）に足し、総ポイント（かせいだ／のこり）へ反映する。
+        // あわせて表示専用の累計（kanjiReviewScoreTotal）にも足し、トップの復習ボタンに出す。
         window.awardReviewPoint = function(q) {
             if (!q || q.pointAwarded) return false;
             const today = window.accessDateKey();
@@ -3630,6 +3647,8 @@ function kkCreatePanel(container,kanji,hooks){
                 if (typeof stored.kanjiPracticeScore === 'number') kanjiPracticeScore = Math.max(kanjiPracticeScore, stored.kanjiPracticeScore);
             } catch(e) {}
             readScore += window.REVIEW_POINT_PER_QUESTION;
+            // トップの復習ボタンの表示用に、復習で獲得した累計も分けて数える
+            window.addReviewScoreTotal(window.REVIEW_POINT_PER_QUESTION);
             window.updateScoreDisplay();
             return true;
         };
@@ -3853,14 +3872,9 @@ function kkCreatePanel(container,kanji,hooks){
             return chosen;
         };
         window.seedReviewFromRecords = function() { /* 対象を絞ったため、既存記録からの自動追加はしない */ };
-        window.updateReviewBadge = function() {
-            const el = document.getElementById('topReviewInfo');
-            if (el) {
-                const n = window.reviewKanjiList().length;
-                if (n) window.setPointScore(el, n, '<ruby>字<rt>じ</rt></ruby>', '<ruby>復習<rt>ふくしゅう</rt></ruby>');
-                else { el.dataset.digits = '1'; el.innerHTML = ''; }
-            }
-        };
+        // トップのボタンに「復習 ○字」の字数表示は出さない（しげの指示 2026-12-19）。
+        // 復習の記録・仕組みはそのまま。ボタンには獲得ポイントだけを表示する。
+        window.updateReviewBadge = function() {};
         window.kanjiExampleMap = function() {
             const map = {};
             allProblems.forEach(p => {
