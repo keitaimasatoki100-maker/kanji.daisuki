@@ -224,8 +224,7 @@
       <div id="topPointSummary" style="writing-mode: vertical-rl; text-orientation: upright; background: rgba(255,255,255,0.92); color: #553c9a; font-weight: bold; font-size: 1.15rem; border-radius: 24px; padding: 22px 12px; margin-right: 3%; box-shadow: 0 6px 16px rgba(0,0,0,0.2);">かせいだ<span style="writing-mode: horizontal-tb;">0</span>pt<span style="display:inline-block; height:1.2em;"></span>のこり<span style="writing-mode: horizontal-tb;">0</span>pt</div>
       <div id="textbookSwitch" style="writing-mode: vertical-rl; text-orientation: upright; display: flex; flex-direction: column; gap: 8px; align-items: stretch; background: rgba(255,255,255,0.92); border-radius: 16px; padding: 12px 12px; margin-right: 3%; box-shadow: 0 6px 16px rgba(0,0,0,0.2);">
           <div style="font-weight: bold; color: #553c9a; font-size: 0.95rem; text-align: center; align-self: center;"><ruby>教科書<rt>きょうかしょ</rt></ruby></div>
-          <button id="textbookBtnTokyo" onclick="setTextbookMode('tokyo')" style="writing-mode: vertical-rl; text-orientation: upright; border: 2px solid #553c9a; border-radius: 999px; padding: 14px 7px; font-size: 0.95rem; cursor: pointer; background: #553c9a; color: white; font-weight: bold; white-space: nowrap;">東京書籍</button>
-          <button id="textbookBtnMitsumura" onclick="setTextbookMode('mitsumura')" style="writing-mode: vertical-rl; text-orientation: upright; border: 2px solid #553c9a; border-radius: 999px; padding: 14px 7px; font-size: 0.95rem; cursor: pointer; background: white; color: #553c9a; white-space: nowrap;">光村図書</button>
+          <select id="textbookSelector" onchange="setTextbookMode(this.value)" style="background: white; border: 2px solid #cbd5e0; border-radius: 12px; padding: 8px 12px; font-size: 0.95rem; font-weight: bold; color: #553c9a; cursor: pointer; writing-mode: vertical-rl; text-orientation: upright;"><option value="tokyo">東京書籍</option><option value="mitsumura">光村図書</option></select>
       </div>
       <div class="top-menu">
           <div class="top-trivia" id="topTrivia" aria-live="polite">
@@ -965,15 +964,8 @@
             if (window.showToast) window.showToast(mode === 'mitsumura' ? '光村図書に切り替えました' : '東京書籍に切り替えました');
         };
         window.refreshTextbookButtons = function() {
-            const mode = window.getTextbookMode();
-            [['textbookBtnTokyo', 'tokyo'], ['textbookBtnMitsumura', 'mitsumura']].forEach(([id, m]) => {
-                const el = document.getElementById(id);
-                if (!el) return;
-                const active = mode === m;
-                el.style.background = active ? '#553c9a' : 'white';
-                el.style.color = active ? 'white' : '#553c9a';
-                el.style.fontWeight = active ? 'bold' : 'normal';
-            });
+            const sel = document.getElementById('textbookSelector');
+            if (sel) sel.value = window.getTextbookMode();
         };
         window.addEventListener('DOMContentLoaded', () => window.refreshTextbookButtons());
 
