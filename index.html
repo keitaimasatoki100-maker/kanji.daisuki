@@ -1145,7 +1145,19 @@
             });
         };
 
+        // KanjiVG に画データが無い異体字は、対応する標準の字のデータで代用する
+        // （2026-12-21追加: 「髙」は KanjiVG に無く、デジタルモードでマスが出ず書けなかった）。
+        const KANJI_SVG_VARIANTS = { '髙': '高' };
         window.fetchKanjiSvg = async function(kanji) {
+            try {
+                return await window.fetchKanjiSvgDirect(kanji);
+            } catch(e) {
+                const alt = KANJI_SVG_VARIANTS[kanji];
+                if (alt && alt !== kanji) return await window.fetchKanjiSvgDirect(alt);
+                throw e;
+            }
+        };
+        window.fetchKanjiSvgDirect = async function(kanji) {
             try {
                 const cached = localStorage.getItem('kanjiSvgCache_' + kanji);
                 if (cached) return cached;
@@ -2290,7 +2302,10 @@ function kkCreatePanel(container,kanji,hooks){
                 const card = document.createElement('div');
                 card.className = 'sentence-card';
                 card.dataset.probIndex = idx;
-                card.style.cssText = 'width: auto; max-width: 100%; height: auto; min-height: 0; display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; padding: 16px; margin: 0; writing-mode: vertical-rl; gap: 20px; box-sizing: border-box; background: #f7fafc; border-radius: 15px; border-top: 5px solid #667eea; box-shadow: 0 4px 6px rgba(0,0,0,0.05); position: relative;';
+                // max-height: none が必須（2026-12-21修正）: .sentence-card クラスの max-height:75vh が残ると、
+                // 文字の多い問題（特にデジタルモードでマスが縦に積み重なる問題）で中身がカードの下にはみ出し、
+                // 他の問題に重なって見えない・書けない状態になっていた。
+                card.style.cssText = 'width: auto; max-width: 100%; height: auto; min-height: 0; max-height: none; display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; padding: 16px; margin: 0; writing-mode: vertical-rl; gap: 20px; box-sizing: border-box; background: #f7fafc; border-radius: 15px; border-top: 5px solid #667eea; box-shadow: 0 4px 6px rgba(0,0,0,0.05); position: relative;';
                 
                 const numDiv = document.createElement('div');
                 numDiv.style.cssText = 'font-size: 1.2rem; font-weight: bold; color: #667eea; writing-mode: horizontal-tb; margin-bottom: 10px; align-self: flex-start;';
