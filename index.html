@@ -59,7 +59,7 @@
         #challengeContainer { writing-mode: horizontal-tb; text-orientation: mixed; max-width: 900px; width: 96vw; margin: 0 auto; align-items: stretch; }
         .ch-title { font-size: 1.6rem; font-weight: bold; color: #2f855a; text-align: center; margin: 6px 0 12px; }
         .ch-tabs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 14px; }
-        .ch-tab { font-size: 1.05rem; font-weight: bold; padding: 10px 16px; border-radius: 999px; border: 3px solid #2f855a; background: white; color: #2f855a; cursor: pointer; }
+        .ch-tab { font-size: 1.05rem; font-weight: bold; padding: 16px 9px; border-radius: 999px; border: 3px solid #2f855a; background: white; color: #2f855a; cursor: pointer; writing-mode: vertical-rl; text-orientation: upright; white-space: nowrap; }
         .ch-tab.active { background: #2f855a; color: white; }
         .ch-lead { font-size: 1.1rem; text-align: center; margin: 10px 0; line-height: 1.7; }
         .ch-empty { font-size: 1.3rem; font-weight: bold; text-align: center; margin: 28px 0; line-height: 1.8; }
@@ -222,9 +222,9 @@
   <div id="topPage" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); z-index: 4000; display: flex; flex-direction: column; align-items: center; justify-content: center; writing-mode: vertical-rl; text-orientation: upright;">
       <h1 class="top-title" style="margin-right: 5%; color: white; font-size: 2.2rem; font-weight: bold;"><ruby>漢字<rt>かんじ</rt></ruby>マスター★キングダム</h1>
       <div id="topPointSummary" style="writing-mode: vertical-rl; text-orientation: upright; background: rgba(255,255,255,0.92); color: #553c9a; font-weight: bold; font-size: 1.15rem; border-radius: 24px; padding: 22px 12px; margin-right: 3%; box-shadow: 0 6px 16px rgba(0,0,0,0.2);">かせいだ<span style="writing-mode: horizontal-tb;">0</span>pt<span style="display:inline-block; height:1.2em;"></span>のこり<span style="writing-mode: horizontal-tb;">0</span>pt</div>
-      <div id="textbookSwitch" style="writing-mode: horizontal-tb; background: rgba(255,255,255,0.92); border-radius: 16px; padding: 10px 14px; margin-right: 3%; box-shadow: 0 6px 16px rgba(0,0,0,0.2); text-align: center;">
-          <div style="font-weight: bold; color: #553c9a; font-size: 0.95rem; margin-bottom: 6px;"><ruby>教科書<rt>きょうかしょ</rt></ruby></div>
-          <button id="textbookBtnTokyo" onclick="setTextbookMode('tokyo')" style="border: 2px solid #553c9a; border-radius: 999px; padding: 6px 14px; font-size: 0.95rem; cursor: pointer; margin-right: 6px; background: #553c9a; color: white; font-weight: bold;">東京書籍</button><button id="textbookBtnMitsumura" onclick="setTextbookMode('mitsumura')" style="border: 2px solid #553c9a; border-radius: 999px; padding: 6px 14px; font-size: 0.95rem; cursor: pointer; background: white; color: #553c9a;">光村図書</button>
+      <div id="textbookSwitch" style="writing-mode: vertical-rl; text-orientation: upright; display: flex; flex-direction: column; gap: 8px; align-items: stretch; background: rgba(255,255,255,0.92); border-radius: 16px; padding: 12px 12px; margin-right: 3%; box-shadow: 0 6px 16px rgba(0,0,0,0.2);">
+          <div style="font-weight: bold; color: #553c9a; font-size: 0.95rem; text-align: center; align-self: center;"><ruby>教科書<rt>きょうかしょ</rt></ruby></div>
+          <select id="textbookSelector" onchange="setTextbookMode(this.value)" style="background: white; border: 2px solid #cbd5e0; border-radius: 12px; padding: 8px 12px; font-size: 0.95rem; font-weight: bold; color: #553c9a; cursor: pointer; writing-mode: vertical-rl; text-orientation: upright;"><option value="tokyo">東京書籍</option><option value="mitsumura">光村図書</option></select>
       </div>
       <div class="top-menu">
           <div class="top-trivia" id="topTrivia" aria-live="polite">
@@ -288,11 +288,11 @@
           </select>
       </div>
       <div id="writeModeTitle" style="color: #e53e3e; font-weight: bold; font-size: 1.5rem; margin-right: 15px; writing-mode: vertical-rl; flex-shrink: 0; white-space: nowrap;">ノートに<ruby>正<rt>ただ</rt></ruby>しい<ruby>字<rt>じ</rt></ruby>を<ruby>書<rt>か</rt></ruby>けるかな？</div>
-      <div id="writeModeSwitch" style="writing-mode: horizontal-tb; display: flex; flex-direction: column; gap: 8px; align-items: stretch; margin-right: 12px; flex-shrink: 0;">
-          <div style="font-weight: bold; color: #2b6cb0; font-size: 0.95rem; text-align: center;">モード</div>
-          <button id="writeModeBtnNote" onclick="window.setWriteMode('note')" style="border: 2px solid #2b6cb0; border-radius: 999px; padding: 8px 14px; font-size: 0.95rem; cursor: pointer; background: #2b6cb0; color: white; font-weight: bold; white-space: nowrap;">📓 ノートに<ruby>手書き<rt>てがき</rt></ruby></button>
-          <button id="writeModeBtnDigital" onclick="window.setWriteMode('digital')" style="border: 2px solid #2b6cb0; border-radius: 999px; padding: 8px 14px; font-size: 0.95rem; cursor: pointer; background: white; color: #2b6cb0; white-space: nowrap;">👆 デジタル</button>
-          <div id="writeProgress" style="font-weight: bold; color: #4a5568; font-size: 0.95rem; text-align: center; white-space: nowrap;"></div>
+      <div id="writeModeSwitch" style="writing-mode: vertical-rl; text-orientation: upright; display: flex; flex-direction: column; gap: 8px; align-items: stretch; margin-right: 12px; flex-shrink: 0;">
+          <div style="font-weight: bold; color: #2b6cb0; font-size: 0.95rem; text-align: center; align-self: center;">モード</div>
+          <button id="writeModeBtnNote" onclick="window.setWriteMode('note')" style="writing-mode: vertical-rl; text-orientation: upright; border: 2px solid #2b6cb0; border-radius: 999px; padding: 14px 8px; font-size: 0.95rem; cursor: pointer; background: #2b6cb0; color: white; font-weight: bold; white-space: nowrap;">📓 ノートに<ruby>手書き<rt>てがき</rt></ruby></button>
+          <button id="writeModeBtnDigital" onclick="window.setWriteMode('digital')" style="writing-mode: vertical-rl; text-orientation: upright; border: 2px solid #2b6cb0; border-radius: 999px; padding: 14px 8px; font-size: 0.95rem; cursor: pointer; background: white; color: #2b6cb0; white-space: nowrap;">👆 デジタル</button>
+          <div id="writeProgress" style="font-weight: bold; color: #4a5568; font-size: 0.95rem; text-align: center; white-space: nowrap; align-self: center;"></div>
       </div>
       <div id="cardsArea"></div>
       <div id="writeSentenceDisplay" class="sentence" style="margin-right: 30px; display: none;"></div>
@@ -964,15 +964,8 @@
             if (window.showToast) window.showToast(mode === 'mitsumura' ? '光村図書に切り替えました' : '東京書籍に切り替えました');
         };
         window.refreshTextbookButtons = function() {
-            const mode = window.getTextbookMode();
-            [['textbookBtnTokyo', 'tokyo'], ['textbookBtnMitsumura', 'mitsumura']].forEach(([id, m]) => {
-                const el = document.getElementById(id);
-                if (!el) return;
-                const active = mode === m;
-                el.style.background = active ? '#553c9a' : 'white';
-                el.style.color = active ? 'white' : '#553c9a';
-                el.style.fontWeight = active ? 'bold' : 'normal';
-            });
+            const sel = document.getElementById('textbookSelector');
+            if (sel) sel.value = window.getTextbookMode();
         };
         window.addEventListener('DOMContentLoaded', () => window.refreshTextbookButtons());
 
