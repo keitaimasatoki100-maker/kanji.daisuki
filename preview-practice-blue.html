@@ -1582,7 +1582,7 @@ function kkJudgeStroke(traceRaw,samples,loose,easy){
 }
 
 const KK_MODES=[
-  {id:'practice', title:'① なぞり<ruby>練習<rt>れんしゅう</rt></ruby>', desc:'あおい<ruby>画<rt>かく</rt></ruby>を なぞってね', bg:'#ebf8ff', border:'#90cdf4', head:'#2a4365'},
+  {id:'practice', title:'① なぞり<ruby>練習<rt>れんしゅう</rt></ruby>', desc:'あかい<ruby>画<rt>かく</rt></ruby>を なぞってね', bg:'#ebf8ff', border:'#90cdf4', head:'#2a4365'},
   {id:'check',    title:'② チェック',   desc:'うすい<ruby>字<rt>じ</rt></ruby>を<ruby>見<rt>み</rt></ruby>て、<ruby>書<rt>か</rt></ruby>き<ruby>順<rt>じゅん</rt></ruby>どおりに なぞってね', bg:'#f0fff4', border:'#9ae6b4', head:'#276749'},
   {id:'final',    title:'③ <ruby>最終<rt>さいしゅう</rt></ruby>チェック', desc:'<ruby>字<rt>じ</rt></ruby>は<ruby>見<rt>み</rt></ruby>えないよ。1<ruby>画目<rt>かくめ</rt></ruby>がある<ruby>場所<rt>ばしょ</rt></ruby>を なぞってね', bg:'#fff5f5', border:'#feb2b2', head:'#9b2c2c'}
 ];
@@ -1712,7 +1712,7 @@ function kkCreatePanel(container,kanji,hooks){
       strokeEls.forEach((p,i)=>{
         if(i<st.step){ p.setAttribute('stroke','#1a365d'); p.setAttribute('stroke-width','4.6'); p.setAttribute('opacity','1'); }
         else if(mode.id==='final'){ p.setAttribute('stroke','#1a365d'); p.setAttribute('stroke-width','4.6'); p.setAttribute('opacity','0'); }
-        else if(mode.id==='practice'&&i===st.step){ p.setAttribute('stroke','#3182ce'); p.setAttribute('stroke-width','5.2'); p.setAttribute('opacity','1'); }
+        else if(mode.id==='practice'&&i===st.step){ p.setAttribute('stroke','#fc8181'); p.setAttribute('stroke-width','5.2'); p.setAttribute('opacity','1'); }
         else { p.setAttribute('stroke','#cbd5e0'); p.setAttribute('stroke-width','4.6'); p.setAttribute('opacity','1'); }
       });
       if(st.step>=paths.length) prog.innerHTML='ぜんぶ できたよ！（'+paths.length+'<ruby>画<rt>かく</rt></ruby>）';
