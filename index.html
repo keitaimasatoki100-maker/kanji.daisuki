@@ -37,6 +37,9 @@
         .point-score[data-digits="7"] { font-size: 0.92rem; }
         .point-score[data-digits="8"], .point-score[data-digits="9"] { font-size: 0.8rem; }
         #topPointSummary { max-height: 92vh; line-height: 1.35; }
+        /* ポイント表示と教科書セレクターは1つの積み重ねにして、セレクターをポイント表示の下に置く（しげの指示 2026-12-25）。
+           トップ画面は縦書き（vertical-rl）なので、flex-direction: row の主軸が画面の上下方向になる。 */
+        #topSideStack { display: flex; flex-direction: row; gap: 10px; align-items: center; margin-right: 2%; }
         #topPointSummary .summary-number { writing-mode: horizontal-tb; text-orientation: mixed; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; white-space: nowrap; }
         #topPointSummary .summary-number[data-digits="5"] { font-size: 0.92em; }
         #topPointSummary .summary-number[data-digits="6"] { font-size: 0.82em; }
@@ -133,6 +136,8 @@
           #topPage { writing-mode: horizontal-tb !important; text-orientation: mixed; justify-content: flex-start !important; overflow-y: auto; padding: 20px 14px 30px; gap: 14px; }
           #topPage .top-title { margin-right: 0 !important; font-size: 1.65rem !important; white-space: normal; text-align: center; line-height: 1.35; }
           #topPointSummary { writing-mode: horizontal-tb !important; text-orientation: mixed; margin-right: 0 !important; font-size: 1.0rem !important; padding: 8px 14px !important; text-align: center; }
+          /* スマホ（横書き）では積み重ねの主軸を column にして、セレクターをポイント表示の下に保つ */
+          #topSideStack { flex-direction: column; margin-right: 0; }
           .top-menu { flex-direction: column; flex-wrap: nowrap; width: 100%; max-width: 440px; gap: 12px; margin-right: 0; }
           .top-trivia { width: 100%; height: auto; min-height: 0; padding: 14px 16px; }
           .top-menu-btn { width: 100%; height: auto; min-height: 62px; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 6px 12px; padding: 12px 14px; font-size: 1.12rem; letter-spacing: 0; }
@@ -155,15 +160,11 @@
           .digital-masu-side { order: 1; }
           .digital-ans-slot { order: 2; margin-top: 0; }
         }
-        /* マスの右に出すよみがな（テストモード・書けるかな？本編で共用、しげの指示 2026-12-24）。
-           入りきらない時は下に回る。スマホ幅では右寄せにし、よみがなを付けても
-           マスの位置が付ける前と変わらないようにする（縦書きカード内では包む側が広がり、
-           左寄せだとマスが左へずれてしまうため） */
-        .yomi-wrap { display: flex; flex-direction: row; align-items: center; gap: 10px; flex-wrap: wrap; writing-mode: horizontal-tb; max-width: 100%; }
-        .yomi-side { font-size: 1.35rem; font-weight: bold; color: #718096; white-space: nowrap; letter-spacing: 0.04em; }
-        @media (max-width: 600px) {
-          .yomi-wrap { justify-content: flex-end; }
-        }
+        /* よみがなはマスと「答え」ボタンの間に縦書きで出す（しげの指示 2026-12-25。
+           2026-12-24 の「マスの右に横書き」を置き換え）。テストモード・書けるかな？本編、
+           デジタル／ノート両モードで共用し、wrapBoxWithYomi が差し込む。
+           デジタル: 最初の字のマスと答えボタンの間。ノート: マス群と答えボタンの間。 */
+        .yomi-vert { writing-mode: vertical-rl; text-orientation: upright; font-size: 1.35rem; font-weight: bold; color: #718096; letter-spacing: 0.04em; white-space: nowrap; line-height: 1.1; }
 
         #printPage { display: none; background: #e2e8f0; min-height: 100vh; width: 100vw; writing-mode: horizontal-tb; padding: 20px; box-sizing: border-box; overflow-y: auto; flex-direction: column; align-items: center; gap: 20px; }
         .print-controls { background: white; padding: 15px 25px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; width: 100%; max-width: 1000px; box-sizing: border-box; z-index: 10; }
@@ -231,10 +232,12 @@
 
   <div id="topPage" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); z-index: 4000; display: flex; flex-direction: column; align-items: center; justify-content: center; writing-mode: vertical-rl; text-orientation: upright;">
       <h1 class="top-title" style="margin-right: 5%; color: white; font-size: 2.2rem; font-weight: bold;"><ruby>漢字<rt>かんじ</rt></ruby>マスター★キングダム</h1>
-      <div id="topPointSummary" style="writing-mode: vertical-rl; text-orientation: upright; background: rgba(255,255,255,0.92); color: #553c9a; font-weight: bold; font-size: 1.0rem; border-radius: 18px; padding: 12px 9px; margin-right: 2%; box-shadow: 0 6px 16px rgba(0,0,0,0.2);">かせいだ<span style="writing-mode: horizontal-tb;">0</span>pt<span style="display:inline-block; height:1.2em;"></span>のこり<span style="writing-mode: horizontal-tb;">0</span>pt</div>
-      <div id="textbookSwitch" style="writing-mode: vertical-rl; text-orientation: upright; display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: rgba(255,255,255,0.92); border-radius: 16px; padding: 8px 9px; margin-right: 2%; box-shadow: 0 6px 16px rgba(0,0,0,0.2);">
+      <div id="topSideStack">
+      <div id="topPointSummary" style="writing-mode: vertical-rl; text-orientation: upright; background: rgba(255,255,255,0.92); color: #553c9a; font-weight: bold; font-size: 1.0rem; border-radius: 18px; padding: 12px 9px; box-shadow: 0 6px 16px rgba(0,0,0,0.2);">かせいだ<span style="writing-mode: horizontal-tb;">0</span>pt<span style="display:inline-block; height:1.2em;"></span>のこり<span style="writing-mode: horizontal-tb;">0</span>pt</div>
+      <div id="textbookSwitch" style="writing-mode: vertical-rl; text-orientation: upright; display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: rgba(255,255,255,0.92); border-radius: 16px; padding: 8px 9px; box-shadow: 0 6px 16px rgba(0,0,0,0.2);">
           <div style="font-weight: bold; color: #553c9a; font-size: 0.9rem; text-align: center; align-self: center;"><ruby>教科書<rt>きょうかしょ</rt></ruby></div>
           <select id="textbookSelector" onchange="setTextbookMode(this.value)" style="background: white; border: 2px solid #cbd5e0; border-radius: 12px; padding: 6px 10px; font-size: 0.9rem; font-weight: bold; color: #553c9a; cursor: pointer; writing-mode: vertical-rl; text-orientation: upright;"><option value="tokyo">東京書籍</option><option value="mitsumura">光村図書</option></select>
+      </div>
       </div>
       <div class="top-menu">
           <div class="top-trivia" id="topTrivia" aria-live="polite">
@@ -2326,12 +2329,11 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
 
         // ===== テストモード（書きテスト、2026-12-24 追加） =====
         // 出題は「書けるかな？」と同じ問題データから、学年×教科書×月範囲（2か月分）で選ぶ。
-        // 書き方は kanjiWriteMode に従う:
+        // 書き方は、kanjiWriteMode の設定にかかわらず常にデジタルモード（しげの指示 2026-12-25）。
+        // テストが kanjiWriteMode の保存値を読み書きすることはない（本編のモード選択は不変）。
         // - デジタル: createDigitalWordBox をそのまま使うので、判定・ポイント
         //   （1字完成5pt／答えを見た字3pt／再完成1pt）・kanjiWriteDigital の記録は本編と全く同じ。
         //   ただしテストでは、答えを見ても復習リスト（kanjiReviewList）へは登録しない（ctx.noReview）。
-        // - ノートに手書き: createWordAnswerBox の「答え」で確認し、「書けた／書けなかった」の
-        //   自己申告で採点する。ポイントは付けない（本編ノートモードと同じ）。
         // テスト専用の保存キーは作らない（設定はセッション内だけ、結果は保存しない）。
         window.TEST_RANGES = [
             { key: '4-5', label: '4・5月' },
@@ -2373,7 +2375,7 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
             const tb = document.getElementById('testTextbookLabel');
             if (tb) tb.textContent = window.getTextbookMode() === 'mitsumura' ? '光村図書' : '東京書籍';
             const wm = document.getElementById('testWriteModeLabel');
-            if (wm) wm.textContent = window.getWriteMode() === 'digital' ? 'デジタル' : 'ノートに手書き';
+            if (wm) wm.textContent = 'デジタル'; // テストはデジタル固定（kanjiWriteMode は見ない）
             const gsel = document.getElementById('testGradeSelector');
             if (gsel && !gsel.options.length) {
                 const grades = [...new Set(allProblems.map(p => p.grade).filter(v => v))].sort((a, b) => unitOrder.indexOf(a) - unitOrder.indexOf(b));
@@ -2420,7 +2422,7 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
             testSession = {
                 grade, rangeKey, want,
                 problems, idx: 0, results: [],
-                mode: window.getWriteMode(),
+                mode: 'digital', // テストは常にデジタル（kanjiWriteMode の設定・保存値には触らない）
                 current: null
             };
             window.showTestArea('testPlayArea');
@@ -2431,21 +2433,31 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
             window.goToTopMode();
         };
 
-        // マス（群）の右側に、その語のよみがなを出す（しげの指示 2026-12-24）。
-        // テストモードと書けるかな？本編で共用する。
+        // よみがなを、マスと「答え」ボタンの間に縦書きで出す（しげの指示 2026-12-25。
+        // 2026-12-24 の「マスの右に横書き」を置き換え）。
+        // テストモードと書けるかな？本編、デジタル／ノート両モードで共用する。
         // 問題データの読みは語単位（{学校|がっこう} の形）で、1字ごとの読みは確実に
-        // 分けられない（熟字訓・送りがな等）ため、語全体の読みをマス群の右に1つ出す。
-        // createDigitalWordBox / createWordAnswerBox 自体は変えず、外側で包むだけ
-        // （本編の答え表示位置・ポイント・復習登録には触らない）。見た目は .yomi-wrap / .yomi-side。
+        // 分けられない（熟字訓・送りがな等）ため、語全体の読みを1つだけ出す。
+        // createDigitalWordBox / createWordAnswerBox の中身（判定・ポイント・復習登録・
+        // 答え表示位置）には触らず、できあがった要素の中に差し込むだけ:
+        // - デジタル: 最初の字の .digital-masu-side の中、マス（.digital-masu-holder）と
+        //   その字の「答え」ボタンの間
+        // - ノート: マス群（答え表示の枠）と「答え」ボタンの間（ボタンの親要素の中）
+        // 見た目は .yomi-vert（縦書き）。
         window.wrapBoxWithYomi = function(boxEl, reading) {
-            const wrap = document.createElement('div');
-            wrap.className = 'yomi-wrap';
-            wrap.appendChild(boxEl);
             const yomi = document.createElement('div');
-            yomi.className = 'yomi-side';
+            yomi.className = 'yomi-vert';
             yomi.textContent = reading;
-            wrap.appendChild(yomi);
-            return wrap;
+            const masuSide = boxEl.querySelector('.digital-masu-side');
+            if (masuSide) {
+                const btn = Array.from(masuSide.children).find(el => el.tagName === 'BUTTON');
+                if (btn) masuSide.insertBefore(yomi, btn);
+                else masuSide.appendChild(yomi);
+                return boxEl;
+            }
+            const ansBtn = Array.from(boxEl.querySelectorAll('button')).find(el => el.textContent.includes('答'));
+            if (ansBtn && ansBtn.parentElement) ansBtn.parentElement.insertBefore(yomi, ansBtn);
+            return boxEl;
         };
 
         window.renderTestQuestion = function() {
@@ -2654,7 +2666,7 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
                     const box = digitalSession
                         ? window.createDigitalWordBox(data.kanji, data.reading, digitalCtx, wi)
                         : window.createWordAnswerBox(data.kanji, data.reading);
-                    // マスの右によみがなを出す（テストモードと同じ。しげの指示 2026-12-24）
+                    // マスと答えボタンの間に縦書きでよみがなを出す（テストモードと同じ。しげの指示 2026-12-25）
                     canvasesWrapper.appendChild(window.wrapBoxWithYomi(box, data.reading));
                     totalKanjiInCurrentSet += Array.from(data.kanji).length;
                 });
