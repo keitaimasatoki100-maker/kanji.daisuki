@@ -155,6 +155,15 @@
           .digital-masu-side { order: 1; }
           .digital-ans-slot { order: 2; margin-top: 0; }
         }
+        /* マスの右に出すよみがな（テストモード・書けるかな？本編で共用、しげの指示 2026-12-24）。
+           入りきらない時は下に回る。スマホ幅では右寄せにし、よみがなを付けても
+           マスの位置が付ける前と変わらないようにする（縦書きカード内では包む側が広がり、
+           左寄せだとマスが左へずれてしまうため） */
+        .yomi-wrap { display: flex; flex-direction: row; align-items: center; gap: 10px; flex-wrap: wrap; writing-mode: horizontal-tb; max-width: 100%; }
+        .yomi-side { font-size: 1.35rem; font-weight: bold; color: #718096; white-space: nowrap; letter-spacing: 0.04em; }
+        @media (max-width: 600px) {
+          .yomi-wrap { justify-content: flex-end; }
+        }
 
         #printPage { display: none; background: #e2e8f0; min-height: 100vh; width: 100vw; writing-mode: horizontal-tb; padding: 20px; box-sizing: border-box; overflow-y: auto; flex-direction: column; align-items: center; gap: 20px; }
         .print-controls { background: white; padding: 15px 25px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; width: 100%; max-width: 1000px; box-sizing: border-box; z-index: 10; }
@@ -2422,6 +2431,23 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
             window.goToTopMode();
         };
 
+        // マス（群）の右側に、その語のよみがなを出す（しげの指示 2026-12-24）。
+        // テストモードと書けるかな？本編で共用する。
+        // 問題データの読みは語単位（{学校|がっこう} の形）で、1字ごとの読みは確実に
+        // 分けられない（熟字訓・送りがな等）ため、語全体の読みをマス群の右に1つ出す。
+        // createDigitalWordBox / createWordAnswerBox 自体は変えず、外側で包むだけ
+        // （本編の答え表示位置・ポイント・復習登録には触らない）。見た目は .yomi-wrap / .yomi-side。
+        window.wrapBoxWithYomi = function(boxEl, reading) {
+            const wrap = document.createElement('div');
+            wrap.className = 'yomi-wrap';
+            wrap.appendChild(boxEl);
+            const yomi = document.createElement('div');
+            yomi.className = 'yomi-side';
+            yomi.textContent = reading;
+            wrap.appendChild(yomi);
+            return wrap;
+        };
+
         window.renderTestQuestion = function() {
             const s = testSession;
             if (!s) return;
@@ -2465,14 +2491,14 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
                     if (type === 'peek') cell.peeked = true;
                     if (type === 'char') cell.done = true;
                 };
-                blanks.forEach((b, wi) => boxesWrap.appendChild(window.createDigitalWordBox(b.kanji, b.reading, ctx, wi)));
+                blanks.forEach((b, wi) => boxesWrap.appendChild(window.wrapBoxWithYomi(window.createDigitalWordBox(b.kanji, b.reading, ctx, wi), b.reading)));
                 noteBtns.style.display = 'none';
                 nextBtn.style.display = '';
                 nextBtn.innerHTML = (s.idx >= s.problems.length - 1)
                     ? '<ruby>結果<rt>けっか</rt></ruby>を<ruby>見<rt>み</rt></ruby>る'
                     : '<ruby>次<rt>つぎ</rt></ruby>へ';
             } else {
-                blanks.forEach(b => boxesWrap.appendChild(window.createWordAnswerBox(b.kanji, b.reading)));
+                blanks.forEach(b => boxesWrap.appendChild(window.wrapBoxWithYomi(window.createWordAnswerBox(b.kanji, b.reading), b.reading)));
                 noteBtns.style.display = 'flex';
                 nextBtn.style.display = 'none';
             }
@@ -2628,7 +2654,8 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
                     const box = digitalSession
                         ? window.createDigitalWordBox(data.kanji, data.reading, digitalCtx, wi)
                         : window.createWordAnswerBox(data.kanji, data.reading);
-                    canvasesWrapper.appendChild(box);
+                    // マスの右によみがなを出す（テストモードと同じ。しげの指示 2026-12-24）
+                    canvasesWrapper.appendChild(window.wrapBoxWithYomi(box, data.reading));
                     totalKanjiInCurrentSet += Array.from(data.kanji).length;
                 });
 
