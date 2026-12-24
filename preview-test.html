@@ -2322,12 +2322,11 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
 
         // ===== テストモード（書きテスト、2026-12-24 追加） =====
         // 出題は「書けるかな？」と同じ問題データから、学年×教科書×月範囲（2か月分）で選ぶ。
-        // 書き方は kanjiWriteMode に従う:
+        // 書き方は、kanjiWriteMode の設定にかかわらず常にデジタルモード（しげの指示 2026-12-25）。
+        // テストが kanjiWriteMode の保存値を読み書きすることはない（本編のモード選択は不変）。
         // - デジタル: createDigitalWordBox をそのまま使うので、判定・ポイント
         //   （1字完成5pt／答えを見た字3pt／再完成1pt）・kanjiWriteDigital の記録は本編と全く同じ。
         //   ただしテストでは、答えを見ても復習リスト（kanjiReviewList）へは登録しない（ctx.noReview）。
-        // - ノートに手書き: createWordAnswerBox の「答え」で確認し、「書けた／書けなかった」の
-        //   自己申告で採点する。ポイントは付けない（本編ノートモードと同じ）。
         // テスト専用の保存キーは作らない（設定はセッション内だけ、結果は保存しない）。
         window.TEST_RANGES = [
             { key: '4-5', label: '4・5月' },
@@ -2369,7 +2368,7 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
             const tb = document.getElementById('testTextbookLabel');
             if (tb) tb.textContent = window.getTextbookMode() === 'mitsumura' ? '光村図書' : '東京書籍';
             const wm = document.getElementById('testWriteModeLabel');
-            if (wm) wm.textContent = window.getWriteMode() === 'digital' ? 'デジタル' : 'ノートに手書き';
+            if (wm) wm.textContent = 'デジタル'; // テストはデジタル固定（kanjiWriteMode は見ない）
             const gsel = document.getElementById('testGradeSelector');
             if (gsel && !gsel.options.length) {
                 const grades = [...new Set(allProblems.map(p => p.grade).filter(v => v))].sort((a, b) => unitOrder.indexOf(a) - unitOrder.indexOf(b));
@@ -2416,7 +2415,7 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
             testSession = {
                 grade, rangeKey, want,
                 problems, idx: 0, results: [],
-                mode: window.getWriteMode(),
+                mode: 'digital', // テストは常にデジタル（kanjiWriteMode の設定・保存値には触らない）
                 current: null
             };
             window.showTestArea('testPlayArea');
