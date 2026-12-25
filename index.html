@@ -890,6 +890,12 @@
                         }
                         try { localStorage.setItem("kanjiYonkomaCollection", JSON.stringify(coll)); } catch(e) {}
                         spentPoints = mgSpent;
+                        // 移行した値をその場で書き戻す（yonkoma.html の移行と揃える）。
+                        // 書き戻さないと、直後の保存処理が古い大きい spentPoints を
+                        // pointsV2:true と一緒に保存し直し、漫画分が二重に引かれてしまう。
+                        data.spentPoints = mgSpent;
+                        data.pointsV2 = true;
+                        try { localStorage.setItem("kanjiNaviSaveData", JSON.stringify(data)); } catch(e) {}
                     } else {
                         spentPoints = data.spentPoints || 0;
                     }
