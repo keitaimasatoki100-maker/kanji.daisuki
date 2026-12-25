@@ -180,6 +180,67 @@
         .test-tile-boxes { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
         .test-tile-box { width: 28px; height: 28px; border: 2px solid #a0aec0; border-radius: 4px; box-sizing: border-box; }
         .test-tile.done .test-tile-box { border-color: #48bb78; }
+        /* テスト用紙はスクロールしなくても全問が画面に見えるようにする（しげの指示 2026-12-25）。
+           一覧表示の間だけ #testContainer を画面いっぱいに固定し（.test-fit）、
+           問題数に合わせて列数・行数・文字の大きさを変える（.fit10 / .fit20 / .fit50）。
+           タイルの中身が入りきらない時は、文を … で省略する（タップすれば拡大で全文が出る）。
+           問題番号と「おわった／まだ」の印は常に見えるようにする。 */
+        #testContainer.test-fit { width: 96vw; max-width: 1180px; height: calc(100vh - 20px); height: calc(100dvh - 20px); max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); overflow-y: hidden; overflow-x: hidden; }
+        #testContainer.test-fit #testPlayArea { flex: 1 1 auto; height: 100%; min-height: 0; }
+        #testContainer.test-fit #testPlayArea > div:first-child { flex-shrink: 0; }
+        #testContainer.test-fit #testPaperArea { flex: 1 1 auto; min-height: 0; display: flex; }
+        .test-paper.fit10, .test-paper.fit20, .test-paper.fit50 { flex: 1 1 auto; height: 100%; }
+        .test-paper.fit10 { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 12px; }
+        .test-paper.fit20 { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 12px; }
+        .test-paper.fit50 { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(10, minmax(0, 1fr)); gap: 8px; padding: 12px; }
+        .test-paper.fit10 .test-tile, .test-paper.fit20 .test-tile, .test-paper.fit50 .test-tile { min-height: 0; min-width: 0; overflow: hidden; display: flex; flex-direction: column; }
+        .test-paper.fit10 .test-tile-sentence, .test-paper.fit20 .test-tile-sentence, .test-paper.fit50 .test-tile-sentence { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+        .test-paper.fit10 .test-tile-sentence { font-size: 1rem; line-height: 1.65; -webkit-line-clamp: 3; }
+        .test-paper.fit20 .test-tile { padding: 10px 12px; }
+        .test-paper.fit20 .test-tile-head { margin-bottom: 6px; }
+        .test-paper.fit20 .test-tile-num { font-size: 1rem; }
+        .test-paper.fit20 .test-tile-mark { font-size: 0.85rem; padding: 2px 10px; }
+        .test-paper.fit20 .test-tile-sentence { font-size: 0.95rem; line-height: 1.55; -webkit-line-clamp: 2; }
+        .test-paper.fit20 .test-tile-boxes { margin-top: 6px; gap: 5px; }
+        .test-paper.fit20 .test-tile-box { width: 20px; height: 20px; }
+        .test-paper.fit50 .test-tile { padding: 6px 10px; border-radius: 10px; }
+        .test-paper.fit50 .test-tile-head { margin-bottom: 3px; }
+        .test-paper.fit50 .test-tile-num { font-size: 0.9rem; }
+        .test-paper.fit50 .test-tile-mark { font-size: 0.78rem; padding: 2px 9px; }
+        .test-paper.fit50 .test-tile-sentence { font-size: 0.88rem; line-height: 1.45; -webkit-line-clamp: 1; }
+        .test-paper.fit50 .test-tile-boxes { display: none; }
+        @media (max-width: 900px) {
+          .test-paper.fit50 .test-tile-head { flex-direction: column; align-items: flex-start; gap: 2px; margin-bottom: 2px; }
+          .test-paper.fit50 .test-tile-num { font-size: 0.82rem; }
+          .test-paper.fit50 .test-tile-mark { font-size: 0.72rem; padding: 1px 8px; }
+        }
+        @media (max-width: 600px) {
+          #testContainer.test-fit { width: calc(100vw - 20px); margin: 0; padding: 10px; }
+          /* スマホでは左上の「トップへ戻る」ボタンが用紙の左端にかぶるので、一覧表示の間だけ隠す
+             （テスト画面には「やめる」ボタンがあるので、戻る手段は残る） */
+          body.test-paper-open #backToTopBtnMain { display: none !important; }
+          .test-paper.fit10 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 10px; }
+          .test-paper.fit10 .test-tile { padding: 8px 10px; }
+          .test-paper.fit10 .test-tile-head { margin-bottom: 5px; }
+          .test-paper.fit10 .test-tile-num { font-size: 0.95rem; }
+          .test-paper.fit10 .test-tile-mark { font-size: 0.8rem; padding: 2px 9px; }
+          .test-paper.fit10 .test-tile-sentence { font-size: 0.92rem; line-height: 1.55; -webkit-line-clamp: 2; }
+          .test-paper.fit10 .test-tile-boxes { margin-top: 5px; gap: 4px; }
+          .test-paper.fit10 .test-tile-box { width: 18px; height: 18px; }
+          .test-paper.fit20 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(10, minmax(0, 1fr)); gap: 6px; padding: 8px; }
+          .test-paper.fit20 .test-tile { padding: 5px 9px; border-radius: 9px; }
+          .test-paper.fit20 .test-tile-head { margin-bottom: 2px; }
+          .test-paper.fit20 .test-tile-num { font-size: 0.85rem; }
+          .test-paper.fit20 .test-tile-mark { font-size: 0.72rem; padding: 1px 8px; }
+          .test-paper.fit20 .test-tile-sentence { font-size: 0.85rem; line-height: 1.4; -webkit-line-clamp: 1; }
+          .test-paper.fit20 .test-tile-boxes { display: none; }
+          .test-paper.fit50 { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(13, minmax(0, 1fr)); gap: 4px; padding: 6px; }
+          .test-paper.fit50 .test-tile { padding: 3px 5px; border-radius: 8px; }
+          .test-paper.fit50 .test-tile-head { gap: 1px; margin-bottom: 0; }
+          .test-paper.fit50 .test-tile-sentence { display: none; }
+          .test-paper.fit50 .test-tile-num { font-size: 0.64rem; line-height: 1.15; }
+          .test-paper.fit50 .test-tile-mark { font-size: 0.58rem; line-height: 1.15; padding: 1px 5px; }
+        }
         /* 拡大画面でマスと「答え」ボタンが画面からはみ出さないように（テスト用紙の拡大表示だけ） */
         #testCardArea .digital-masu-side { flex-wrap: wrap; }
 
@@ -2383,6 +2444,8 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
             window.showTestArea('testSetupArea');
         };
         window.showTestArea = function(id) {
+            // 一覧表示以外の画面では、画面いっぱい固定（test-fit）を外して通常の表示に戻す
+            if (id !== 'testPlayArea') { const tc = document.getElementById('testContainer'); if (tc) tc.classList.remove('test-fit'); document.body.classList.remove('test-paper-open'); }
             ['testSetupArea', 'testPlayArea', 'testResultArea'].forEach(a => {
                 const el = document.getElementById(a);
                 if (el) el.style.display = (a === id) ? 'flex' : 'none';
@@ -2452,6 +2515,7 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
         };
         window.quitTest = function() {
             testSession = null;
+            document.body.classList.remove('test-paper-open');
             window.goToTopMode();
         };
 
@@ -2529,7 +2593,11 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
             paper.style.display = '';
             paper.innerHTML = '';
             const sheet = document.createElement('div');
-            sheet.className = 'test-paper';
+            // 問題数に合わせて列数・行数・文字の大きさを変え、スクロールなしで全問が見えるようにする
+            const nQ = s.problems.length;
+            sheet.className = 'test-paper ' + (nQ <= 10 ? 'fit10' : (nQ <= 20 ? 'fit20' : 'fit50'));
+            document.getElementById('testContainer').classList.add('test-fit');
+            document.body.classList.add('test-paper-open');
             s.problems.forEach((p, i) => {
                 const tile = document.createElement('div');
                 tile.className = 'test-tile' + (s.results[i] ? ' done' : '');
@@ -2571,6 +2639,8 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
             const s = testSession;
             if (!s || !s.cards[i]) return;
             s.zoom = i;
+            document.getElementById('testContainer').classList.remove('test-fit');
+            document.body.classList.remove('test-paper-open');
             document.getElementById('testPaperArea').style.display = 'none';
             const zoom = document.getElementById('testZoomArea');
             zoom.style.display = 'flex';
