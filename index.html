@@ -422,7 +422,11 @@
           </div>
           <div id="testPaperArea" style="width: 100%; box-sizing: border-box;"></div>
           <div id="testZoomArea" style="display: none; width: 100%; flex-direction: column; align-items: center; gap: 14px;">
-              <button onclick="window.backToTestPaper()" style="min-height: 52px; background: linear-gradient(135deg, #4299e1, #2b6cb0); color: white; border: none; padding: 12px 34px; border-radius: 999px; font-size: 1.25rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.15);">テストに もどる</button>
+              <div style="display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; width: 100%;">
+                  <button id="testPrevBtn" onclick="window.moveTestZoom(-1)" style="min-height: 52px; min-width: 104px; background: white; color: #2b6cb0; border: 2px solid #4299e1; padding: 12px 18px; border-radius: 999px; font-size: 1.25rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">◀ <ruby>前<rt>まえ</rt></ruby>へ</button>
+                  <button onclick="window.backToTestPaper()" style="min-height: 52px; background: linear-gradient(135deg, #4299e1, #2b6cb0); color: white; border: none; padding: 12px 34px; border-radius: 999px; font-size: 1.25rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.15);">テストに もどる</button>
+                  <button id="testNextBtn" onclick="window.moveTestZoom(1)" style="min-height: 52px; min-width: 104px; background: white; color: #2b6cb0; border: 2px solid #4299e1; padding: 12px 18px; border-radius: 999px; font-size: 1.25rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.1);"><ruby>次<rt>つぎ</rt></ruby>へ ▶</button>
+              </div>
               <div id="testCardArea" style="width: 100%; display: flex; justify-content: safe center; overflow-x: auto; box-sizing: border-box; padding-bottom: 6px;"></div>
           </div>
       </div>
@@ -2658,9 +2662,13 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
             if (play) play.scrollIntoView({ block: 'start' });
         };
 
-        // 拡大画面からテスト用紙に戻る。全部の字が書けていたら、その問題を判定して
+        // 拡大中の問題を判定する。全部の字が書けていたら、その問題を判定して
         // 「おわった」にする。途中なら判定せず、なぞった跡はカードに残る。
-        window.backToTestPaper = function() {
+        // 「テストに もどる」と「前へ／次へ」の移動で共通に使う（扱いをそろえるため）。
+        // 判定は results への記録だけで、ポイントは字の完成時に付く従来の経路のまま。
+        // すでに「おわった」問題をもう一度判定しても、結果は同じ値になるだけで、
+        // ポイントが二重に付くことはない。
+        window.judgeTestZoom = function() {
             const s = testSession;
             if (!s) return;
             const i = s.zoom;
@@ -2671,11 +2679,29 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
                     s.results[i] = { correct: wrong.length === 0, wrongChars: wrong };
                 }
             }
+        };
+
+        // 拡大画面からテスト用紙に戻る。
+        window.backToTestPaper = function() {
+            const s = testSession;
+            if (!s) return;
+            window.judgeTestZoom();
             s.zoom = -1;
             window.renderTestPaper();
             window.updateTestProgress();
             const play = document.getElementById('testPlayArea');
             if (play) play.scrollIntoView({ block: 'start' });
+        };
+
+        // 拡大表示のまま、前／次の問題へ直接移動する（しげの指示 2026-12-26）。
+        // 移動する前に、今の問題を「テストに もどる」とまったく同じ扱いで判定する。
+        window.moveTestZoom = function(delta) {
+            const s = testSession;
+            if (!s || s.zoom < 0) return;
+            const next = s.zoom + delta;
+            if (next < 0 || next >= s.problems.length) return;
+            window.judgeTestZoom();
+            window.openTestZoom(next);
         };
 
         window.updateTestProgress = function() {
@@ -2688,6 +2714,21 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
                 : '全' + s.problems.length + '問中 ' + done + '問 おわったよ';
             const btn = document.getElementById('testResultBtn');
             if (btn) btn.style.display = (done >= s.problems.length) ? '' : 'none';
+            // 拡大表示の「前へ／次へ」: 端の問題では押せない表示にする
+            const prevBtn = document.getElementById('testPrevBtn');
+            if (prevBtn) {
+                const dis = !(s.zoom > 0);
+                prevBtn.disabled = dis;
+                prevBtn.style.opacity = dis ? '0.35' : '1';
+                prevBtn.style.cursor = dis ? 'default' : 'pointer';
+            }
+            const nextBtn = document.getElementById('testNextBtn');
+            if (nextBtn) {
+                const dis = !(s.zoom >= 0 && s.zoom < s.problems.length - 1);
+                nextBtn.disabled = dis;
+                nextBtn.style.opacity = dis ? '0.35' : '1';
+                nextBtn.style.cursor = dis ? 'default' : 'pointer';
+            }
         };
 
         window.showTestResult = function() {
