@@ -577,6 +577,17 @@
   <script>
         const unitOrder = ["小学1年生", "小学2年生", "小学3年生", "小学4年生", "小学5年生", "小学6年生", "中学1年生", "中学2年生", "中学3年生"];
 
+        // DOMの準備ができていれば即実行、まだなら DOMContentLoaded で実行する共通ヘルパー。
+        // Googleサイト埋め込みなど、スクリプトが DOMContentLoaded の後に実行される環境でも
+        // 初期化が取りこぼされないようにするためのもの。
+        window.onDomReady = function(fn) {
+            if (document.readyState === 'loading') {
+                window.addEventListener('DOMContentLoaded', fn, { once: true });
+            } else {
+                fn();
+            }
+        };
+
         let readScore = 0, writeScore = 0, kanjiPracticeScore = 0, minigamePlayCount = 0, spentPoints = 0, yonkomaOwned = [], completedUnits = new Set(), mgBestRecords = {};
         let completedKanjiReadings = new Set();
         let answeredProblems = new Set();
@@ -1025,24 +1036,39 @@
         };
 
         window.loadFallbackData = function() {
+            if (window.FALLBACK_PROBLEMS) return Promise.resolve(true);
             return new Promise((resolve) => {
-                if (window.FALLBACK_PROBLEMS) { resolve(true); return; }
-                const sc = document.createElement('script');
-                sc.src = 'data-fallback.js';
-                sc.onload = () => resolve(true);
-                sc.onerror = () => resolve(false);
-                document.head.appendChild(sc);
+                let finished = false;
+                const finish = (ok) => { if (!finished) { finished = true; resolve(ok); } };
+                // 埋め込み環境などでデータ側の実行が遅れてもよいよう、しばらく様子を見る
+                let waited = 0;
+                const timer = setInterval(() => {
+                    if (window.FALLBACK_PROBLEMS) { clearInterval(timer); finish(true); return; }
+                    waited += 200;
+                    if (waited >= 3000) {
+                        clearInterval(timer);
+                        const sc = document.createElement('script');
+                        sc.src = 'data-fallback.js';
+                        sc.onload = () => finish(true);
+                        sc.onerror = () => finish(false);
+                        document.head.appendChild(sc);
+                        // 読込イベントが返らない環境でも、待ち続けない
+                        setTimeout(() => finish(!!window.FALLBACK_PROBLEMS), 5000);
+                    }
+                }, 200);
             });
         };
 
         window.fetchProblems = async function() {
             // スプレッドシートとは連携せず、サイト内のデータを使う
             // （最新化は、しげがお願いしたときにMuseが予備データを更新する）
-            if (await window.loadFallbackData()) {
-                allProblems = window.FALLBACK_PROBLEMS.map(cols => ({ grade: cols[0], unit: cols[1], sentence: cols[2], raw: cols }));
-                window.assignMitsumuraUnits();
-                window.updateSelectors();
-            }
+            try {
+                if (await window.loadFallbackData()) {
+                    allProblems = window.FALLBACK_PROBLEMS.map(cols => ({ grade: cols[0], unit: cols[1], sentence: cols[2], raw: cols }));
+                    window.assignMitsumuraUnits();
+                    window.updateSelectors();
+                }
+            } catch(e) { console.error('問題データの読込エラー:', e); }
         };
 
         // ===== 教科書モード（東京書籍／光村図書） =====
@@ -1119,7 +1145,7 @@
             const sel = document.getElementById('textbookSelector');
             if (sel) sel.value = window.getTextbookMode();
         };
-        window.addEventListener('DOMContentLoaded', () => window.refreshTextbookButtons());
+        window.onDomReady(() => window.refreshTextbookButtons());
 
         window.updateSelectors = function() {
             const grades = [...new Set(allProblems.map(p => p.grade).filter(v => v))].sort((a,b) => unitOrder.indexOf(a) - unitOrder.indexOf(b));
@@ -2192,7 +2218,7 @@ function kkCreatePanel(container,kanji,hooks){
             const prog = document.getElementById('writeProgress');
             if (prog && mode !== 'digital') prog.textContent = '';
         };
-        window.addEventListener('DOMContentLoaded', () => window.refreshWriteModeUI());
+        window.onDomReady(() => window.refreshWriteModeUI());
 
         // デジタルモードの完成記録（語ごと）。形式は書き順チェックの記録と同じ考え方。
         window.loadWriteDigitalRecord = function() {
@@ -4700,10 +4726,17 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
                 if (anyInput) anyInput.focus();
             }, 50);
         };
-        window.addEventListener('DOMContentLoaded', () => {
-            window.loadProgressFromStorage();
-            window.updateReviewBadge();
-            window.updateTopTrivia();
+        // 初期化: スクリプトが DOMContentLoaded の前・後のどちらで実行されても、
+        // 必ず一度だけ走るようにする（Googleサイト埋め込みなど描画タイミングが
+        // 通常と違う環境でも、学年・単元の選択肢が必ず作られるように）。
+        // 途中でエラーが出ても、問題データの読込までは必ず進める。
+        let kanjiInitDone = false;
+        window.runKanjiInit = function() {
+            if (kanjiInitDone) return;
+            kanjiInitDone = true;
+            try { window.loadProgressFromStorage(); } catch(e) { console.error('初期化エラー:', e); }
+            try { window.updateReviewBadge(); } catch(e) {}
+            try { window.updateTopTrivia(); } catch(e) {}
             setInterval(() => window.updateTopTrivia(), 60000);
             window.fetchProblems();
             const km = location.hash.match(/^#kanji=(.+)$/);
@@ -4712,7 +4745,13 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
                 window.goToKanjiPracticeMode();
                 window.showKanjiDetail(kanji);
             }
-        });
+            // データの到着が遅い環境向けに、少し置いてから読み直す
+            [1500, 4000].forEach(ms => setTimeout(() => {
+                if (allProblems.length === 0) window.fetchProblems();
+            }, ms));
+        };
+        window.onDomReady(window.runKanjiInit);
+        window.addEventListener('load', () => window.runKanjiInit());
   </script>
  </body>
 </html>
