@@ -219,6 +219,9 @@
           /* スマホでは左上の「トップへ戻る」ボタンが用紙の左端にかぶるので、一覧表示の間だけ隠す
              （テスト画面には「やめる」ボタンがあるので、戻る手段は残る） */
           body.test-paper-open #backToTopBtnMain { display: none !important; }
+          /* 拡大表示でも、左上の「トップへ戻る」ボタンが進み具合の文字にかぶるので隠す（一覧表示と同じ扱い。
+             拡大表示からは「テストに もどる」→「やめる」でトップへ戻れる） */
+          body.test-zoom-open #backToTopBtnMain { display: none !important; }
           .test-paper.fit10 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 10px; }
           .test-paper.fit10 .test-tile { padding: 8px 10px; }
           .test-paper.fit10 .test-tile-head { margin-bottom: 5px; }
@@ -243,6 +246,23 @@
         }
         /* 拡大画面でマスと「答え」ボタンが画面からはみ出さないように（テスト用紙の拡大表示だけ） */
         #testCardArea .digital-masu-side { flex-wrap: wrap; }
+        /* スマホでテストの拡大表示を開くと、マスの左端が画面外に出て書けなかった（2026-12-26 しげの報告）。
+           原因: テストのカードは縦書き（writing-mode: vertical-rl）で問題文とマスが横に並び、
+           マス一式（マス240px＋よみがな＋「答え」ボタン96px＝約376px）がカードの内側より広いため、
+           右から左へ流れるレイアウトでマス側が左端からはみ出していた。加えて #testContainer が
+           中身の幅で決まるため画面より広くなっていた（390pxで430px）。
+           直し方（テストの画面だけ・スマホ幅だけ。パソコン幅と書けるかな？本編は変えない）:
+           - #testContainer を画面幅に収める
+           - 拡大表示のカードだけ横書きにして、問題文の下にマスを置く
+           - マスの枠と「答え」ボタンを少し小さくし、マス＋よみがな＋ボタンが画面内に収まるようにする */
+        @media (max-width: 600px) {
+          #testContainer { width: calc(100vw - 20px); margin: 0; padding: 12px; box-sizing: border-box; }
+          #testCardArea > div { writing-mode: horizontal-tb !important; }
+          #testCardArea .digital-masu-holder { width: 176px !important; }
+          #testCardArea .digital-masu-side { gap: 5px; }
+          #testCardArea .digital-masu-side > button { min-width: 78px !important; padding-left: 10px !important; padding-right: 10px !important; }
+          #testCardArea .yomi-vert { font-size: 1.05rem; }
+        }
 
         #printPage { display: none; background: #e2e8f0; min-height: 100vh; width: 100vw; writing-mode: horizontal-tb; padding: 20px; box-sizing: border-box; overflow-y: auto; flex-direction: column; align-items: center; gap: 20px; }
         .print-controls { background: white; padding: 15px 25px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; width: 100%; max-width: 1000px; box-sizing: border-box; z-index: 10; }
@@ -2455,7 +2475,7 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
         };
         window.showTestArea = function(id) {
             // 一覧表示以外の画面では、画面いっぱい固定（test-fit）を外して通常の表示に戻す
-            if (id !== 'testPlayArea') { const tc = document.getElementById('testContainer'); if (tc) tc.classList.remove('test-fit'); document.body.classList.remove('test-paper-open'); }
+            if (id !== 'testPlayArea') { const tc = document.getElementById('testContainer'); if (tc) tc.classList.remove('test-fit'); document.body.classList.remove('test-paper-open'); document.body.classList.remove('test-zoom-open'); }
             ['testSetupArea', 'testPlayArea', 'testResultArea'].forEach(a => {
                 const el = document.getElementById(a);
                 if (el) el.style.display = (a === id) ? 'flex' : 'none';
@@ -2526,6 +2546,7 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
         window.quitTest = function() {
             testSession = null;
             document.body.classList.remove('test-paper-open');
+            document.body.classList.remove('test-zoom-open');
             window.goToTopMode();
         };
 
@@ -2608,6 +2629,7 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
             sheet.className = 'test-paper ' + (nQ <= 10 ? 'fit10' : (nQ <= 20 ? 'fit20' : 'fit50'));
             document.getElementById('testContainer').classList.add('test-fit');
             document.body.classList.add('test-paper-open');
+            document.body.classList.remove('test-zoom-open');
             s.problems.forEach((p, i) => {
                 const tile = document.createElement('div');
                 tile.className = 'test-tile' + (s.results[i] ? ' done' : '');
@@ -2651,6 +2673,7 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
             s.zoom = i;
             document.getElementById('testContainer').classList.remove('test-fit');
             document.body.classList.remove('test-paper-open');
+            document.body.classList.add('test-zoom-open');
             document.getElementById('testPaperArea').style.display = 'none';
             const zoom = document.getElementById('testZoomArea');
             zoom.style.display = 'flex';
@@ -2735,6 +2758,7 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
             const s = testSession;
             if (!s) return;
             if (s.results.some(r => !r)) return; // 全問おわるまでは結果を開かない
+            document.body.classList.remove('test-zoom-open');
             const total = s.problems.length;
             const score = s.results.filter(r => r && r.correct).length;
             document.getElementById('testResultScore').textContent = `${total}問中 ${score}問 書けたよ！`;
