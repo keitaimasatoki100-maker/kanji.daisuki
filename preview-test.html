@@ -422,7 +422,11 @@
           </div>
           <div id="testPaperArea" style="width: 100%; box-sizing: border-box;"></div>
           <div id="testZoomArea" style="display: none; width: 100%; flex-direction: column; align-items: center; gap: 14px;">
-              <button onclick="window.backToTestPaper()" style="min-height: 52px; background: linear-gradient(135deg, #4299e1, #2b6cb0); color: white; border: none; padding: 12px 34px; border-radius: 999px; font-size: 1.25rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.15);">テストに もどる</button>
+              <div style="display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; width: 100%;">
+                  <button id="testPrevBtn" onclick="window.moveTestZoom(-1)" style="min-height: 52px; min-width: 104px; background: white; color: #2b6cb0; border: 2px solid #4299e1; padding: 12px 18px; border-radius: 999px; font-size: 1.25rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">◀ <ruby>前<rt>まえ</rt></ruby>へ</button>
+                  <button onclick="window.backToTestPaper()" style="min-height: 52px; background: linear-gradient(135deg, #4299e1, #2b6cb0); color: white; border: none; padding: 12px 34px; border-radius: 999px; font-size: 1.25rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.15);">テストに もどる</button>
+                  <button id="testNextBtn" onclick="window.moveTestZoom(1)" style="min-height: 52px; min-width: 104px; background: white; color: #2b6cb0; border: 2px solid #4299e1; padding: 12px 18px; border-radius: 999px; font-size: 1.25rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.1);"><ruby>次<rt>つぎ</rt></ruby>へ ▶</button>
+              </div>
               <div id="testCardArea" style="width: 100%; display: flex; justify-content: safe center; overflow-x: auto; box-sizing: border-box; padding-bottom: 6px;"></div>
           </div>
       </div>
@@ -890,6 +894,12 @@
                         }
                         try { localStorage.setItem("kanjiYonkomaCollection", JSON.stringify(coll)); } catch(e) {}
                         spentPoints = mgSpent;
+                        // 移行した値をその場で書き戻す（yonkoma.html の移行と揃える）。
+                        // 書き戻さないと、直後の保存処理が古い大きい spentPoints を
+                        // pointsV2:true と一緒に保存し直し、漫画分が二重に引かれてしまう。
+                        data.spentPoints = mgSpent;
+                        data.pointsV2 = true;
+                        try { localStorage.setItem("kanjiNaviSaveData", JSON.stringify(data)); } catch(e) {}
                     } else {
                         spentPoints = data.spentPoints || 0;
                     }
@@ -1474,7 +1484,7 @@
             return text.replace(new RegExp(kanji, 'g'), `<span style="border-bottom:3px solid #e53e3e; font-weight:bold; color:#e53e3e;">${kanji}</span>`);
         };
 
-        const YONKOMA_MAP = {"悪": 1, "安": 2, "暗": 3, "医": 4, "委": 5, "意": 6, "育": 7, "員": 8, "院": 9, "飲": 10, "運": 11, "泳": 12, "駅": 13, "央": 14, "横": 15, "屋": 16, "温": 17, "化": 18, "荷": 19, "界": 20, "開": 21, "階": 22, "寒": 23, "感": 24, "漢": 25, "館": 26, "岸": 27, "起": 28, "期": 29, "客": 30, "究": 31, "急": 32, "級": 33, "宮": 34, "球": 35, "去": 36, "橋": 37, "業": 38, "曲": 39, "局": 40, "銀": 41, "区": 42, "苦": 43, "具": 44, "君": 45, "係": 46, "軽": 47, "血": 48, "決": 49, "研": 50, "県": 51, "庫": 52, "湖": 53, "向": 54, "幸": 55, "港": 56, "号": 57, "根": 58, "祭": 59, "皿": 60, "仕": 61, "死": 62, "使": 63, "始": 64, "指": 65, "歯": 66, "詩": 67, "次": 68, "事": 69, "持": 70, "式": 71, "実": 72, "写": 73, "者": 74, "主": 75, "守": 76, "取": 77, "酒": 78, "受": 79, "州": 80, "拾": 81, "終": 82, "習": 83, "集": 84, "住": 85, "重": 86, "宿": 87, "所": 88, "暑": 89, "助": 90, "昭": 91, "消": 92, "商": 93, "章": 94, "勝": 95, "乗": 96, "植": 97, "申": 98, "身": 99, "神": 100, "真": 101, "深": 102, "進": 103, "世": 104, "整": 105, "昔": 106, "全": 107, "相": 108, "送": 109, "想": 110, "息": 111, "速": 112, "族": 113, "他": 114, "打": 115, "対": 116, "待": 117, "代": 118, "第": 119, "題": 120, "炭": 121, "短": 122, "談": 123, "着": 124, "注": 125, "柱": 126, "丁": 127, "帳": 128, "調": 129, "追": 130, "定": 131, "庭": 132, "笛": 133, "鉄": 134, "転": 135, "都": 136, "度": 137, "投": 138, "豆": 139, "島": 140, "湯": 141, "登": 142, "等": 143, "動": 144, "童": 145, "農": 146, "波": 147, "配": 148, "倍": 149, "箱": 150, "畑": 151, "発": 152, "反": 153, "坂": 154, "板": 155, "皮": 156, "悲": 157, "美": 158, "鼻": 159, "筆": 160, "氷": 161, "表": 162, "秒": 163, "病": 164, "品": 165, "負": 166, "部": 167, "服": 168, "福": 169, "物": 170, "平": 171, "返": 172, "勉": 173, "放": 174, "味": 175};
+        const YONKOMA_MAP = {"悪": 1, "安": 2, "暗": 3, "医": 4, "委": 5, "意": 6, "育": 7, "員": 8, "院": 9, "飲": 10, "運": 11, "泳": 12, "駅": 13, "央": 14, "横": 15, "屋": 16, "温": 17, "化": 18, "荷": 19, "界": 20, "開": 21, "階": 22, "寒": 23, "感": 24, "漢": 25, "館": 26, "岸": 27, "起": 28, "期": 29, "客": 30, "究": 31, "急": 32, "級": 33, "宮": 34, "球": 35, "去": 36, "橋": 37, "業": 38, "曲": 39, "局": 40, "銀": 41, "区": 42, "苦": 43, "具": 44, "君": 45, "係": 46, "軽": 47, "血": 48, "決": 49, "研": 50, "県": 51, "庫": 52, "湖": 53, "向": 54, "幸": 55, "港": 56, "号": 57, "根": 58, "祭": 59, "皿": 60, "仕": 61, "死": 62, "使": 63, "始": 64, "指": 65, "歯": 66, "詩": 67, "次": 68, "事": 69, "持": 70, "式": 71, "実": 72, "写": 73, "者": 74, "主": 75, "守": 76, "取": 77, "酒": 78, "受": 79, "州": 80, "拾": 81, "終": 82, "習": 83, "集": 84, "住": 85, "重": 86, "宿": 87, "所": 88, "暑": 89, "助": 90, "昭": 91, "消": 92, "商": 93, "章": 94, "勝": 95, "乗": 96, "植": 97, "申": 98, "身": 99, "神": 100, "真": 101, "深": 102, "進": 103, "世": 104, "整": 105, "昔": 106, "全": 107, "相": 108, "送": 109, "想": 110, "息": 111, "速": 112, "族": 113, "他": 114, "打": 115, "対": 116, "待": 117, "代": 118, "第": 119, "題": 120, "炭": 121, "短": 122, "談": 123, "着": 124, "注": 125, "柱": 126, "丁": 127, "帳": 128, "調": 129, "追": 130, "定": 131, "庭": 132, "笛": 133, "鉄": 134, "転": 135, "都": 136, "度": 137, "投": 138, "豆": 139, "島": 140, "湯": 141, "登": 142, "等": 143, "動": 144, "童": 145, "農": 146, "波": 147, "配": 148, "倍": 149, "箱": 150, "畑": 151, "発": 152, "反": 153, "坂": 154, "板": 155, "皮": 156, "悲": 157, "美": 158, "鼻": 159, "筆": 160, "氷": 161, "表": 162, "秒": 163, "病": 164, "品": 165, "負": 166, "部": 167, "服": 168, "福": 169, "物": 170, "平": 171, "返": 172, "勉": 173, "放": 174, "味": 175, "命": 176, "面": 177, "問": 178, "役": 179, "薬": 180, "由": 181, "油": 182, "有": 183, "遊": 184, "予": 185, "羊": 186, "洋": 187, "葉": 188, "陽": 189, "様": 190, "落": 191, "流": 192, "旅": 193, "両": 194, "緑": 195};
         let kdDetailToken = 0;
         window.showKanjiDetail = async (kanji, anchorEl) => {
             if (!completedKanjis.has(kanji)) {
@@ -2652,9 +2662,13 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
             if (play) play.scrollIntoView({ block: 'start' });
         };
 
-        // 拡大画面からテスト用紙に戻る。全部の字が書けていたら、その問題を判定して
+        // 拡大中の問題を判定する。全部の字が書けていたら、その問題を判定して
         // 「おわった」にする。途中なら判定せず、なぞった跡はカードに残る。
-        window.backToTestPaper = function() {
+        // 「テストに もどる」と「前へ／次へ」の移動で共通に使う（扱いをそろえるため）。
+        // 判定は results への記録だけで、ポイントは字の完成時に付く従来の経路のまま。
+        // すでに「おわった」問題をもう一度判定しても、結果は同じ値になるだけで、
+        // ポイントが二重に付くことはない。
+        window.judgeTestZoom = function() {
             const s = testSession;
             if (!s) return;
             const i = s.zoom;
@@ -2665,11 +2679,29 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
                     s.results[i] = { correct: wrong.length === 0, wrongChars: wrong };
                 }
             }
+        };
+
+        // 拡大画面からテスト用紙に戻る。
+        window.backToTestPaper = function() {
+            const s = testSession;
+            if (!s) return;
+            window.judgeTestZoom();
             s.zoom = -1;
             window.renderTestPaper();
             window.updateTestProgress();
             const play = document.getElementById('testPlayArea');
             if (play) play.scrollIntoView({ block: 'start' });
+        };
+
+        // 拡大表示のまま、前／次の問題へ直接移動する（しげの指示 2026-12-26）。
+        // 移動する前に、今の問題を「テストに もどる」とまったく同じ扱いで判定する。
+        window.moveTestZoom = function(delta) {
+            const s = testSession;
+            if (!s || s.zoom < 0) return;
+            const next = s.zoom + delta;
+            if (next < 0 || next >= s.problems.length) return;
+            window.judgeTestZoom();
+            window.openTestZoom(next);
         };
 
         window.updateTestProgress = function() {
@@ -2682,6 +2714,21 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
                 : '全' + s.problems.length + '問中 ' + done + '問 おわったよ';
             const btn = document.getElementById('testResultBtn');
             if (btn) btn.style.display = (done >= s.problems.length) ? '' : 'none';
+            // 拡大表示の「前へ／次へ」: 端の問題では押せない表示にする
+            const prevBtn = document.getElementById('testPrevBtn');
+            if (prevBtn) {
+                const dis = !(s.zoom > 0);
+                prevBtn.disabled = dis;
+                prevBtn.style.opacity = dis ? '0.35' : '1';
+                prevBtn.style.cursor = dis ? 'default' : 'pointer';
+            }
+            const nextBtn = document.getElementById('testNextBtn');
+            if (nextBtn) {
+                const dis = !(s.zoom >= 0 && s.zoom < s.problems.length - 1);
+                nextBtn.disabled = dis;
+                nextBtn.style.opacity = dis ? '0.35' : '1';
+                nextBtn.style.cursor = dis ? 'default' : 'pointer';
+            }
         };
 
         window.showTestResult = function() {
