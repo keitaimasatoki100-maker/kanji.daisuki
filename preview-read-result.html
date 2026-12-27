@@ -540,11 +540,11 @@
               <button onclick="window.endReadingGame()" style="padding: 15px 8px; font-size: 1rem; font-weight: bold; background: #718096; color: white; border-radius: 12px; border: none; cursor: pointer; writing-mode: vertical-rl;">おわる</button>
           </div>
       </div>
-      <div id="readResultArea" style="display: none; writing-mode: horizontal-tb; flex-direction: column; align-items: center; justify-content: center; gap: 18px; margin: auto; padding: 20px; flex-grow: 1; text-align: center;">
+      <div id="readResultArea" style="display: none; writing-mode: horizontal-tb; flex-direction: column; align-items: center; justify-content: center; gap: 14px; margin: auto; padding: 20px 6px; flex-grow: 1; text-align: center; width: 230px; max-width: 58vw; box-sizing: border-box;">
           <div id="readResultTitle" style="font-size: 1.6rem; font-weight: bold; color: #dd6b20;"><ruby>結果<rt>けっか</rt></ruby></div>
-          <div id="readResultScore" style="font-size: 2rem; font-weight: bold; color: #2d3748;"></div>
-          <div id="readResultDetail" style="font-size: 1.2rem; font-weight: bold; color: #4a5568; line-height: 2;"></div>
-          <div style="display: flex; flex-direction: row; gap: 16px; flex-wrap: wrap; justify-content: center;">
+          <div id="readResultScore" style="font-size: 1.8rem; font-weight: bold; color: #2d3748;"></div>
+          <div id="readResultDetail" style="font-size: 1.2rem; font-weight: bold; color: #4a5568; line-height: 2; max-width: 100%; overflow-wrap: break-word;"></div>
+          <div style="display: flex; flex-direction: column; gap: 12px; align-items: stretch; width: 100%;">
               <button onclick="window.resetReadModeToSelect()" style="min-height: 52px; background: linear-gradient(135deg, #ed8936, #dd6b20); color: white; border: none; padding: 12px 30px; border-radius: 999px; font-size: 1.2rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.15);">もう<ruby>一度<rt>いちど</rt></ruby></button>
               <button onclick="window.goToTopMode()" style="min-height: 52px; background: linear-gradient(135deg, #718096, #4a5568); color: white; border: none; padding: 12px 30px; border-radius: 999px; font-size: 1.2rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.15);">トップへ<ruby>戻<rt>もど</rt></ruby>る</button>
           </div>
@@ -3257,11 +3257,11 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
                 ? '⏱️ <ruby>時間<rt>じかん</rt></ruby>ぎれ！'
                 : '<ruby>結果<rt>けっか</rt></ruby>';
             document.getElementById('readResultScore').textContent = `${solvedCount}問 とけたよ！`;
-            let detail = `⭐ ${readSessionPoints}pt ゲット！<br>⏱️ あそんだ じかん： ${em}分${es}秒`;
+            let detail = `⭐ ${readSessionPoints}pt ゲット！<br>⏱️ ${em}分${es}秒`;
             if (reason !== 'timeup' && readSessionLimit !== null && readRemainingTime !== null && readRemainingTime > 0) {
                 const rm = Math.floor(readRemainingTime / 60);
                 const rs = readRemainingTime % 60;
-                detail += `（のこり ${rm}分${rs}秒）`;
+                detail += `<br>（のこり ${rm}分${rs}秒）`;
             }
             document.getElementById('readResultDetail').innerHTML = detail;
             document.getElementById('readResultArea').style.display = 'flex';
