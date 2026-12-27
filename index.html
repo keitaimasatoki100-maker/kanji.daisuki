@@ -219,7 +219,7 @@
           /* スマホでは左上の「トップへ戻る」ボタンが用紙の左端にかぶるので、一覧表示の間だけ隠す
              （テスト画面には「やめる」ボタンがあるので、戻る手段は残る） */
           body.test-paper-open #backToTopBtnMain { display: none !important; }
-          .test-paper.fit10 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 10px; }
+          .test-paper.fit10 { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px; }
           .test-paper.fit10 .test-tile { padding: 8px 10px; }
           .test-paper.fit10 .test-tile-head { margin-bottom: 5px; }
           .test-paper.fit10 .test-tile-num { font-size: 0.95rem; }
@@ -227,19 +227,71 @@
           .test-paper.fit10 .test-tile-sentence { font-size: 0.92rem; line-height: 1.55; -webkit-line-clamp: 2; }
           .test-paper.fit10 .test-tile-boxes { margin-top: 5px; gap: 4px; }
           .test-paper.fit10 .test-tile-box { width: 18px; height: 18px; }
-          .test-paper.fit20 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(10, minmax(0, 1fr)); gap: 6px; padding: 8px; }
+          .test-paper.fit20 { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 8px; }
           .test-paper.fit20 .test-tile { padding: 5px 9px; border-radius: 9px; }
           .test-paper.fit20 .test-tile-head { margin-bottom: 2px; }
           .test-paper.fit20 .test-tile-num { font-size: 0.85rem; }
           .test-paper.fit20 .test-tile-mark { font-size: 0.72rem; padding: 1px 8px; }
           .test-paper.fit20 .test-tile-sentence { font-size: 0.85rem; line-height: 1.4; -webkit-line-clamp: 1; }
           .test-paper.fit20 .test-tile-boxes { display: none; }
-          .test-paper.fit50 { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(13, minmax(0, 1fr)); gap: 4px; padding: 6px; }
+          .test-paper.fit50 { grid-template-columns: repeat(13, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 6px; }
           .test-paper.fit50 .test-tile { padding: 3px 5px; border-radius: 8px; }
           .test-paper.fit50 .test-tile-head { gap: 1px; margin-bottom: 0; }
           .test-paper.fit50 .test-tile-sentence { display: none; }
           .test-paper.fit50 .test-tile-num { font-size: 0.64rem; line-height: 1.15; }
           .test-paper.fit50 .test-tile-mark { font-size: 0.58rem; line-height: 1.15; padding: 1px 5px; }
+        }
+        /* テスト用紙の一覧を縦書きにする（しげの指示 2026-12-27）。
+           紙のテストらしく、問題が右の列から左の列へ流れるようにする。
+           - 用紙（.test-paper）だけ writing-mode: vertical-rl にする。拡大表示・設定・結果の画面は変えない。
+           - 縦書きではグリッドの列と行の物理的な意味が入れ替わる（grid-template-rows の数が横に並ぶ列の数、
+             grid-template-columns の数が縦に並ぶ行の数になる）。パソコン幅は今の指定のままで
+             列・行がちょうどよく入れ替わるが、スマホ幅はそのままだとタイルが細くなりすぎるため、
+             上の @media (max-width: 600px) の fit10 / fit20 / fit50 は列数と行数を入れ替えた。
+           - タイルの中は、見出し（番号と「おわった／まだ」の印）が右の帯、問題文が真ん中、
+             答えのマスが左の帯になる。見出しの中では番号が上、印が下に付く。
+           - 終わった印（✓ おわった）は文字数が多く、帯の中で番号と印が折り返して崩れることがあるため、
+             番号と印は縮ませず、密度の高い並びでは見出しの文字を少し小さくして収めるようにした。 */
+        .test-paper.fit10, .test-paper.fit20, .test-paper.fit50 { writing-mode: vertical-rl; }
+        .test-paper.fit10 .test-tile, .test-paper.fit20 .test-tile, .test-paper.fit50 .test-tile { gap: 6px; }
+        .test-paper.fit10 .test-tile-head, .test-paper.fit20 .test-tile-head, .test-paper.fit50 .test-tile-head { margin-bottom: 0; }
+        .test-paper.fit10 .test-tile-boxes, .test-paper.fit20 .test-tile-boxes, .test-paper.fit50 .test-tile-boxes { margin-top: 0; }
+        .test-paper.fit10 .test-tile-sentence, .test-paper.fit20 .test-tile-sentence, .test-paper.fit50 .test-tile-sentence { flex: 1 1 auto; min-width: 0; }
+        .test-paper.fit10 .test-tile-num, .test-paper.fit20 .test-tile-num, .test-paper.fit50 .test-tile-num, .test-paper.fit10 .test-tile-mark, .test-paper.fit20 .test-tile-mark, .test-paper.fit50 .test-tile-mark { flex-shrink: 0; }
+        .test-paper.fit10 .test-tile-head { gap: 6px; }
+        .test-paper.fit10 .test-tile-mark { font-size: 0.88rem; }
+        .test-paper.fit20 .test-tile-head { gap: 4px; }
+        .test-paper.fit20 .test-tile-num { font-size: 0.85rem; }
+        .test-paper.fit20 .test-tile-mark { font-size: 0.72rem; }
+        .test-paper.fit50 .test-tile-head { gap: 2px; }
+        .test-paper.fit50 .test-tile-num { font-size: 0.72rem; white-space: nowrap; }
+        .test-paper.fit50 .test-tile-mark { font-size: 0.6rem; }
+        @media (max-width: 600px) {
+          /* スマホでは、10問は見出しを横書きの帯（番号と印を横に並べ、入りきらない時は改行）にして
+             帯の折り返し崩れを防ぎ、20問は帯の文字を少し小さくする。50問は今まで通り横書きの帯で、
+             番号と印が入りきらない時は帯の中で改行させる。
+             帯にした並びでは、問題文の字が横倒しにならないよう display: block に戻す */
+          .test-paper.fit10 .test-tile { flex-direction: row; }
+          .test-paper.fit10 .test-tile-head { writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap; align-items: center; width: 100%; gap: 4px; }
+          .test-paper.fit10 .test-tile-boxes { writing-mode: horizontal-tb; }
+          .test-paper.fit10 .test-tile-sentence { display: block; }
+          .test-paper.fit20 .test-tile-num { font-size: 0.75rem; }
+          .test-paper.fit20 .test-tile-mark { font-size: 0.62rem; }
+          .test-paper.fit50 .test-tile { flex-direction: row; }
+          .test-paper.fit50 .test-tile-head { writing-mode: horizontal-tb; flex-direction: row; align-items: center; width: 100%; flex-wrap: wrap; }
+        }
+        @media (max-width: 600px) and (max-height: 720px) {
+          /* 背の低いスマホでは、20問は並びを変えて見出しを横書きの帯にし、10問はマスの帯を省く。
+             20問は、見出しの下に文を入れると字が切れてしまうため、スマホの50問と同じく
+             番号と印だけの表示にする（タップすれば拡大で全文が出る） */
+          .test-paper.fit10 .test-tile-boxes { display: none; }
+          .test-paper.fit20 { grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); }
+          .test-paper.fit20 .test-tile { flex-direction: row; }
+          .test-paper.fit20 .test-tile-head { writing-mode: horizontal-tb; flex-direction: column; align-items: flex-start; width: 100%; gap: 2px; }
+          .test-paper.fit20 .test-tile-num { font-size: 0.85rem; }
+          .test-paper.fit20 .test-tile-mark { font-size: 0.62rem; }
+          .test-paper.fit20 .test-tile-sentence { display: none; }
+          .test-paper.fit50 .test-tile { padding: 2px 4px; }
         }
         /* 書けるかな？本編・デジタルモードで、スマホでは問題カードが画面幅より広く、
            1問が画面に収まらず隣の問題と重なって見えた（2026-12-27 しげの報告）。
