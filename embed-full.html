@@ -256,6 +256,10 @@
            - 終わった印（✓ おわった）は文字数が多く、帯の中で番号と印が折り返して崩れることがあるため、
              番号と印は縮ませず、密度の高い並びでは見出しの文字を少し小さくして収めるようにした。 */
         .test-paper.fit10, .test-paper.fit20, .test-paper.fit50 { writing-mode: vertical-rl; }
+        /* 問題の並びは、右から左へ（②は①の左、③は②の左）にして、次の段は下へ
+           （しげの指示 2026-12-27）。縦書きグリッドでは grid-auto-flow: column で
+           ブロック方向（右→左）から先に埋まる。 */
+        .test-paper.fit10, .test-paper.fit20, .test-paper.fit50 { grid-auto-flow: column; }
         .test-paper.fit10 .test-tile, .test-paper.fit20 .test-tile, .test-paper.fit50 .test-tile { gap: 6px; }
         .test-paper.fit10 .test-tile-head, .test-paper.fit20 .test-tile-head, .test-paper.fit50 .test-tile-head { margin-bottom: 0; }
         .test-paper.fit10 .test-tile-boxes, .test-paper.fit20 .test-tile-boxes, .test-paper.fit50 .test-tile-boxes { margin-top: 0; }
@@ -2736,6 +2740,14 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
             return { el: card, q };
         };
 
+        // 問題番号は「1問目」ではなく丸数字で出す（しげの指示 2026-12-27）。
+        // 1〜20は ①〜⑳、21〜35は ㉑〜㉟、36〜50は ㊱〜㊿（50問まで対応）。
+        window.circledNumber = function(n) {
+            if (n <= 20) return String.fromCodePoint(0x2460 + n - 1);
+            if (n <= 35) return String.fromCodePoint(0x3251 + n - 21);
+            return String.fromCodePoint(0x32B1 + n - 36);
+        };
+
         // テスト用紙（全問の一覧）を出す。書けた問題は緑色＋「✓ おわった」、まだの問題は「まだ」。
         window.renderTestPaper = function() {
             const s = testSession;
@@ -2758,7 +2770,7 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
                 head.className = 'test-tile-head';
                 const num = document.createElement('span');
                 num.className = 'test-tile-num';
-                num.textContent = (i + 1) + '問目';
+                num.textContent = window.circledNumber(i + 1);
                 const mark = document.createElement('span');
                 mark.className = 'test-tile-mark';
                 mark.textContent = s.results[i] ? '✓ おわった' : 'まだ';
