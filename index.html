@@ -328,6 +328,18 @@
           #testCardArea .digital-masu-side > button { min-width: 78px !important; padding-left: 10px !important; padding-right: 10px !important; }
           #testCardArea .yomi-vert { font-size: 1.05rem; }
         }
+        /* パソコンでも、語が多い問題では拡大カードのマスがカードの枠の外（画面の左外）
+           にはみ出して書けなかった（2026-12-27 しげの報告）。
+           原因: カードの max-width:100% で幅が頭打ちになり、縦書きの列が左へあふれていた。
+           左へのあふれは横スクロールでもたどれず、画面の外に出たマスは書けない。
+           直し方（テストの拡大表示だけ・600pxより広い画面だけ。スマホの直し方は変えない）:
+           - カードの幅の上限を外し、中身の幅まで広がれるようにする（あふれは右方向になり、
+             #testCardArea の横スクロールでたどれる）
+           - 開いた直後は、問題のはじめ（カードの右側）が見える位置まで横スクロールする
+             （openTestZoom で実施） */
+        @media (min-width: 601px) {
+          #testCardArea > div { max-width: none !important; }
+        }
         /* 拡大画面でマスと「答え」ボタンが画面からはみ出さないように（テスト用紙の拡大表示だけ） */
         #testCardArea .digital-masu-side { flex-wrap: wrap; }
 
@@ -2783,6 +2795,12 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
             const area = document.getElementById('testCardArea');
             area.innerHTML = '';
             area.appendChild(s.cards[i].el);
+            // カードが画面より広い時は、問題のはじめ（縦書きカードの右側）が
+            // 見える位置まで横スクロールする（2026-12-27 パソコンでのはみ出し修正）。
+            // スマホの横書きカードでは従来どおりスクロールしない。
+            if (getComputedStyle(s.cards[i].el).writingMode === 'vertical-rl') {
+                requestAnimationFrame(() => { area.scrollLeft = area.scrollWidth; });
+            }
             window.updateTestProgress();
             const play = document.getElementById('testPlayArea');
             if (play) play.scrollIntoView({ block: 'start' });
