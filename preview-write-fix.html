@@ -37,6 +37,9 @@
         .point-score[data-digits="7"] { font-size: 0.92rem; }
         .point-score[data-digits="8"], .point-score[data-digits="9"] { font-size: 0.8rem; }
         #topPointSummary { max-height: 92vh; line-height: 1.35; }
+        /* ポイント表示と教科書セレクターは1つの積み重ねにして、セレクターをポイント表示の下に置く（しげの指示 2026-12-25）。
+           トップ画面は縦書き（vertical-rl）なので、flex-direction: row の主軸が画面の上下方向になる。 */
+        #topSideStack { display: flex; flex-direction: row; gap: 10px; align-items: center; margin-right: 2%; }
         #topPointSummary .summary-number { writing-mode: horizontal-tb; text-orientation: mixed; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; white-space: nowrap; }
         #topPointSummary .summary-number[data-digits="5"] { font-size: 0.92em; }
         #topPointSummary .summary-number[data-digits="6"] { font-size: 0.82em; }
@@ -56,10 +59,11 @@
         .btn-yonkoma { background: white; color: #805ad5; border: 4px solid #805ad5; }
         .btn-kanji-practice { background: white; color: #e53e3e; border: 4px solid #e53e3e; }
         .btn-challenge { background: white; color: #2f855a; border: 4px solid #2f855a; }
+        .btn-test { background: white; color: #dd6b20; border: 4px solid #dd6b20; }
         #challengeContainer { writing-mode: horizontal-tb; text-orientation: mixed; max-width: 900px; width: 96vw; margin: 0 auto; align-items: stretch; }
         .ch-title { font-size: 1.6rem; font-weight: bold; color: #2f855a; text-align: center; margin: 6px 0 12px; }
         .ch-tabs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 14px; }
-        .ch-tab { font-size: 1.05rem; font-weight: bold; padding: 10px 16px; border-radius: 999px; border: 3px solid #2f855a; background: white; color: #2f855a; cursor: pointer; }
+        .ch-tab { font-size: 1.05rem; font-weight: bold; padding: 16px 9px; border-radius: 999px; border: 3px solid #2f855a; background: white; color: #2f855a; cursor: pointer; writing-mode: vertical-rl; text-orientation: upright; white-space: nowrap; }
         .ch-tab.active { background: #2f855a; color: white; }
         .ch-lead { font-size: 1.1rem; text-align: center; margin: 10px 0; line-height: 1.7; }
         .ch-empty { font-size: 1.3rem; font-weight: bold; text-align: center; margin: 28px 0; line-height: 1.8; }
@@ -105,6 +109,9 @@
         .kanji-practice-btn:hover { transform: scale(1.1); background: #fff5f5; box-shadow: 0 6px 12px rgba(229, 62, 62, 0.2); }
         .kanji-practice-btn.completed { border-color: #3182ce; color: #3182ce; background: #ebf8ff; }
         .kanji-practice-btn.completed:hover { background: #bee3f8; box-shadow: 0 6px 12px rgba(49, 130, 206, 0.2); }
+        /* 書き順チェック3マス全部完了の漢字は濃い青（2026-12-22追加） */
+        .kanji-practice-btn.completed-all { border-color: #2a4365; color: #ffffff; background: #2b6cb0; }
+        .kanji-practice-btn.completed-all:hover { background: #2c5282; box-shadow: 0 6px 12px rgba(43, 108, 176, 0.35); }
 
         .dialog-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; width: 100dvw; height: 100dvh; background: rgba(0,0,0,0.6); z-index: 5000; align-items: center; justify-content: center; writing-mode: horizontal-tb; }
         .dialog-content { background: white; padding: 25px; border-radius: 20px; max-width: 450px; width: 90%; display: flex; flex-direction: column; align-items: center; max-height: 90vh; overflow-y: auto; }
@@ -119,7 +126,7 @@
         .mode-switch-btn { position: fixed; left: 20px; top: 20px; background: linear-gradient(135deg, #ed8936, #dd6b20); color: white; border: none; padding: 20px 12px; border-radius: 15px; font-size: 1.1rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.2); z-index: 1000; writing-mode: vertical-rl; text-orientation: upright; transition: transform 0.2s; }
         .mode-switch-btn:hover { transform: scale(1.05); }
         @media (max-width: 1150px) { .top-trivia { width: 84px; height: 320px; padding: 18px 8px; } .top-trivia-text { font-size: 0.92rem; } .top-menu-btn { width: 72px; height: 320px; font-size: 1.2rem; padding: 20px 6px; } .top-menu { gap: 14px; margin-right: 4%; } .top-title { font-size: 1.8rem !important; } .point-score[data-digits="4"] { font-size: 1rem; } .point-score[data-digits="5"] { font-size: 1.02rem; } .point-score[data-digits="6"] { font-size: 0.92rem; } .point-score[data-digits="7"] { font-size: 0.76rem; } .point-score[data-digits="8"], .point-score[data-digits="9"] { font-size: 0.66rem; } }
-        @media (max-width: 850px) { .top-trivia { width: 72px; height: 280px; padding: 14px 6px; } .top-trivia-text { font-size: 0.85rem; } .top-menu-btn { width: 60px; height: 280px; font-size: 1.05rem; padding: 15px 4px; } .top-menu { gap: 9px; margin-right: 0; } .top-title { font-size: 1.5rem !important; margin-right: 12px !important; } #topPointSummary { font-size: 0.95rem !important; padding: 16px 8px !important; } .point-score { margin-top: 16px; } .point-score[data-digits="1"], .point-score[data-digits="2"], .point-score[data-digits="3"] { font-size: 1.05rem; } .point-score[data-digits="4"] { font-size: 0.92rem; } .point-score[data-digits="5"] { font-size: 0.92rem; } .point-score[data-digits="6"] { font-size: 0.8rem; } .point-score[data-digits="7"] { font-size: 0.64rem; } .point-score[data-digits="8"], .point-score[data-digits="9"] { font-size: 0.58rem; } }
+        @media (max-width: 850px) { .top-trivia { width: 72px; height: 280px; padding: 14px 6px; } .top-trivia-text { font-size: 0.85rem; } .top-menu-btn { width: 60px; height: 280px; font-size: 1.05rem; padding: 15px 4px; } .top-menu { gap: 9px; margin-right: 0; } .top-title { font-size: 1.5rem !important; margin-right: 12px !important; } #topPointSummary { font-size: 0.95rem !important; padding: 10px 8px !important; } .point-score { margin-top: 16px; } .point-score[data-digits="1"], .point-score[data-digits="2"], .point-score[data-digits="3"] { font-size: 1.05rem; } .point-score[data-digits="4"] { font-size: 0.92rem; } .point-score[data-digits="5"] { font-size: 0.92rem; } .point-score[data-digits="6"] { font-size: 0.8rem; } .point-score[data-digits="7"] { font-size: 0.64rem; } .point-score[data-digits="8"], .point-score[data-digits="9"] { font-size: 0.58rem; } }
         @media (max-width: 600px) { .container { padding: 20px; margin: 10px; } .sentence { font-size: 1.1rem; } .top-title { position: static; transform: none; font-size: 1.6rem; margin-right: 20px; white-space: nowrap; } .top-menu { margin-right: 0; gap: 10px; flex-direction: column; } .top-menu-btn { width: 60px; height: 280px; font-size: 1.1rem; padding: 15px 5px; } }
         /* スマホでは漢字の詳細画面を広く使い、なぞりマスが画面からはみ出さないようにする */
         @media (max-width: 600px) { .dialog-content { width: 94%; max-width: 94vw; padding: 16px 10px; } #kdKakijunPanel { padding: 10px 6px !important; } #kdAnimationArea { width: 170px !important; height: 170px !important; } }
@@ -128,7 +135,9 @@
         @media (max-width: 600px) {
           #topPage { writing-mode: horizontal-tb !important; text-orientation: mixed; justify-content: flex-start !important; overflow-y: auto; padding: 20px 14px 30px; gap: 14px; }
           #topPage .top-title { margin-right: 0 !important; font-size: 1.65rem !important; white-space: normal; text-align: center; line-height: 1.35; }
-          #topPointSummary { writing-mode: horizontal-tb !important; text-orientation: mixed; margin-right: 0 !important; font-size: 1.05rem !important; padding: 12px 20px !important; text-align: center; }
+          #topPointSummary { writing-mode: horizontal-tb !important; text-orientation: mixed; margin-right: 0 !important; font-size: 1.0rem !important; padding: 8px 14px !important; text-align: center; }
+          /* スマホ（横書き）では積み重ねの主軸を column にして、セレクターをポイント表示の下に保つ */
+          #topSideStack { flex-direction: column; margin-right: 0; }
           .top-menu { flex-direction: column; flex-wrap: nowrap; width: 100%; max-width: 440px; gap: 12px; margin-right: 0; }
           .top-trivia { width: 100%; height: auto; min-height: 0; padding: 14px 16px; }
           .top-menu-btn { width: 100%; height: auto; min-height: 62px; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 6px 12px; padding: 12px 14px; font-size: 1.12rem; letter-spacing: 0; }
@@ -151,6 +160,104 @@
           .digital-masu-side { order: 1; }
           .digital-ans-slot { order: 2; margin-top: 0; }
         }
+        /* よみがなはマスと「答え」ボタンの間に縦書きで出す（しげの指示 2026-12-25。
+           2026-12-24 の「マスの右に横書き」を置き換え）。テストモード・書けるかな？本編、
+           デジタル／ノート両モードで共用し、wrapBoxWithYomi が差し込む。
+           デジタル: 最初の字のマスと答えボタンの間。ノート: マス群と答えボタンの間。 */
+        .yomi-vert { writing-mode: vertical-rl; text-orientation: upright; font-size: 1.35rem; font-weight: bold; color: #718096; letter-spacing: 0.04em; white-space: nowrap; line-height: 1.1; }
+
+        /* テスト用紙（紙のテストのように全問を一覧表示する。2026-12-25 追加） */
+        .test-paper { background: #fff; border: 2px solid #e2e8f0; border-radius: 12px; padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; box-sizing: border-box; width: 100%; }
+        @media (max-width: 600px) { .test-paper { grid-template-columns: 1fr; padding: 10px; } }
+        .test-tile { border: 2px solid #cbd5e0; border-radius: 12px; padding: 12px 14px; cursor: pointer; background: #fff; text-align: left; box-sizing: border-box; }
+        .test-tile.done { border-color: #48bb78; background: #f0fff4; }
+        .test-tile-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 10px; }
+        .test-tile-num { font-size: 1.1rem; font-weight: bold; color: #dd6b20; }
+        .test-tile-mark { font-size: 0.95rem; font-weight: bold; border-radius: 999px; padding: 3px 12px; background: #edf2f7; color: #718096; white-space: nowrap; }
+        .test-tile.done .test-tile-mark { background: #48bb78; color: #fff; }
+        .test-tile-sentence { font-size: 1.05rem; line-height: 1.9; color: #2d3748; }
+        .test-tile-sentence .blank { text-decoration: underline; text-decoration-color: #cbd5e0; text-decoration-thickness: 2px; }
+        .test-tile-boxes { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+        .test-tile-box { width: 28px; height: 28px; border: 2px solid #a0aec0; border-radius: 4px; box-sizing: border-box; }
+        .test-tile.done .test-tile-box { border-color: #48bb78; }
+        /* テスト用紙はスクロールしなくても全問が画面に見えるようにする（しげの指示 2026-12-25）。
+           一覧表示の間だけ #testContainer を画面いっぱいに固定し（.test-fit）、
+           問題数に合わせて列数・行数・文字の大きさを変える（.fit10 / .fit20 / .fit50）。
+           タイルの中身が入りきらない時は、文を … で省略する（タップすれば拡大で全文が出る）。
+           問題番号と「おわった／まだ」の印は常に見えるようにする。 */
+        #testContainer.test-fit { width: 96vw; max-width: 1180px; height: calc(100vh - 20px); height: calc(100dvh - 20px); max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); overflow-y: hidden; overflow-x: hidden; }
+        #testContainer.test-fit #testPlayArea { flex: 1 1 auto; height: 100%; min-height: 0; }
+        #testContainer.test-fit #testPlayArea > div:first-child { flex-shrink: 0; }
+        #testContainer.test-fit #testPaperArea { flex: 1 1 auto; min-height: 0; display: flex; }
+        .test-paper.fit10, .test-paper.fit20, .test-paper.fit50 { flex: 1 1 auto; height: 100%; }
+        .test-paper.fit10 { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 12px; }
+        .test-paper.fit20 { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 12px; }
+        .test-paper.fit50 { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(10, minmax(0, 1fr)); gap: 8px; padding: 12px; }
+        .test-paper.fit10 .test-tile, .test-paper.fit20 .test-tile, .test-paper.fit50 .test-tile { min-height: 0; min-width: 0; overflow: hidden; display: flex; flex-direction: column; }
+        .test-paper.fit10 .test-tile-sentence, .test-paper.fit20 .test-tile-sentence, .test-paper.fit50 .test-tile-sentence { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+        .test-paper.fit10 .test-tile-sentence { font-size: 1rem; line-height: 1.65; -webkit-line-clamp: 3; }
+        .test-paper.fit20 .test-tile { padding: 10px 12px; }
+        .test-paper.fit20 .test-tile-head { margin-bottom: 6px; }
+        .test-paper.fit20 .test-tile-num { font-size: 1rem; }
+        .test-paper.fit20 .test-tile-mark { font-size: 0.85rem; padding: 2px 10px; }
+        .test-paper.fit20 .test-tile-sentence { font-size: 0.95rem; line-height: 1.55; -webkit-line-clamp: 2; }
+        .test-paper.fit20 .test-tile-boxes { margin-top: 6px; gap: 5px; }
+        .test-paper.fit20 .test-tile-box { width: 20px; height: 20px; }
+        .test-paper.fit50 .test-tile { padding: 6px 10px; border-radius: 10px; }
+        .test-paper.fit50 .test-tile-head { margin-bottom: 3px; }
+        .test-paper.fit50 .test-tile-num { font-size: 0.9rem; }
+        .test-paper.fit50 .test-tile-mark { font-size: 0.78rem; padding: 2px 9px; }
+        .test-paper.fit50 .test-tile-sentence { font-size: 0.88rem; line-height: 1.45; -webkit-line-clamp: 1; }
+        .test-paper.fit50 .test-tile-boxes { display: none; }
+        @media (max-width: 900px) {
+          .test-paper.fit50 .test-tile-head { flex-direction: column; align-items: flex-start; gap: 2px; margin-bottom: 2px; }
+          .test-paper.fit50 .test-tile-num { font-size: 0.82rem; }
+          .test-paper.fit50 .test-tile-mark { font-size: 0.72rem; padding: 1px 8px; }
+        }
+        @media (max-width: 600px) {
+          #testContainer.test-fit { width: calc(100vw - 20px); margin: 0; padding: 10px; }
+          /* スマホでは左上の「トップへ戻る」ボタンが用紙の左端にかぶるので、一覧表示の間だけ隠す
+             （テスト画面には「やめる」ボタンがあるので、戻る手段は残る） */
+          body.test-paper-open #backToTopBtnMain { display: none !important; }
+          .test-paper.fit10 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 10px; }
+          .test-paper.fit10 .test-tile { padding: 8px 10px; }
+          .test-paper.fit10 .test-tile-head { margin-bottom: 5px; }
+          .test-paper.fit10 .test-tile-num { font-size: 0.95rem; }
+          .test-paper.fit10 .test-tile-mark { font-size: 0.8rem; padding: 2px 9px; }
+          .test-paper.fit10 .test-tile-sentence { font-size: 0.92rem; line-height: 1.55; -webkit-line-clamp: 2; }
+          .test-paper.fit10 .test-tile-boxes { margin-top: 5px; gap: 4px; }
+          .test-paper.fit10 .test-tile-box { width: 18px; height: 18px; }
+          .test-paper.fit20 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(10, minmax(0, 1fr)); gap: 6px; padding: 8px; }
+          .test-paper.fit20 .test-tile { padding: 5px 9px; border-radius: 9px; }
+          .test-paper.fit20 .test-tile-head { margin-bottom: 2px; }
+          .test-paper.fit20 .test-tile-num { font-size: 0.85rem; }
+          .test-paper.fit20 .test-tile-mark { font-size: 0.72rem; padding: 1px 8px; }
+          .test-paper.fit20 .test-tile-sentence { font-size: 0.85rem; line-height: 1.4; -webkit-line-clamp: 1; }
+          .test-paper.fit20 .test-tile-boxes { display: none; }
+          .test-paper.fit50 { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(13, minmax(0, 1fr)); gap: 4px; padding: 6px; }
+          .test-paper.fit50 .test-tile { padding: 3px 5px; border-radius: 8px; }
+          .test-paper.fit50 .test-tile-head { gap: 1px; margin-bottom: 0; }
+          .test-paper.fit50 .test-tile-sentence { display: none; }
+          .test-paper.fit50 .test-tile-num { font-size: 0.64rem; line-height: 1.15; }
+          .test-paper.fit50 .test-tile-mark { font-size: 0.58rem; line-height: 1.15; padding: 1px 5px; }
+        }
+        /* 書けるかな？本編・デジタルモードで、スマホでは問題カードが画面幅より広く、
+           1問が画面に収まらず隣の問題と重なって見えた（2026-12-27 しげの報告）。
+           原因: マス一式（マスの枠240px＋よみがな＋「答え」ボタン）が大きく、カード幅が
+           約476px になってスマホの画面幅（360〜390px）を超えていた。
+           直し方（書けるかな？本編のデジタルモードのカードだけ・スマホ幅だけ。
+           パソコン幅とノートに手書きモード、テストモードは変えない）:
+           - デジタルのマスがあるカードだけ、余白と間隔を詰める
+           - マスの枠と「答え」ボタンを少し小さくし、カードが画面幅に収まるようにする */
+        @media (max-width: 600px) {
+          #cardsArea .sentence-card:has(.digital-masu-holder) { padding: 10px !important; gap: 12px !important; }
+          #cardsArea .digital-masu-holder { width: 168px !important; }
+          #cardsArea .digital-masu-side { gap: 5px; }
+          #cardsArea .digital-masu-side > button { min-width: 72px !important; padding-left: 8px !important; padding-right: 8px !important; }
+          #cardsArea .digital-masu-side .yomi-vert { font-size: 1.0rem; }
+        }
+        /* 拡大画面でマスと「答え」ボタンが画面からはみ出さないように（テスト用紙の拡大表示だけ） */
+        #testCardArea .digital-masu-side { flex-wrap: wrap; }
 
         #printPage { display: none; background: #e2e8f0; min-height: 100vh; width: 100vw; writing-mode: horizontal-tb; padding: 20px; box-sizing: border-box; overflow-y: auto; flex-direction: column; align-items: center; gap: 20px; }
         .print-controls { background: white; padding: 15px 25px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; width: 100%; max-width: 1000px; box-sizing: border-box; z-index: 10; }
@@ -218,10 +325,12 @@
 
   <div id="topPage" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); z-index: 4000; display: flex; flex-direction: column; align-items: center; justify-content: center; writing-mode: vertical-rl; text-orientation: upright;">
       <h1 class="top-title" style="margin-right: 5%; color: white; font-size: 2.2rem; font-weight: bold;"><ruby>漢字<rt>かんじ</rt></ruby>マスター★キングダム</h1>
-      <div id="topPointSummary" style="writing-mode: vertical-rl; text-orientation: upright; background: rgba(255,255,255,0.92); color: #553c9a; font-weight: bold; font-size: 1.15rem; border-radius: 24px; padding: 22px 12px; margin-right: 3%; box-shadow: 0 6px 16px rgba(0,0,0,0.2);">かせいだ<span style="writing-mode: horizontal-tb;">0</span>pt<span style="display:inline-block; height:1.2em;"></span>のこり<span style="writing-mode: horizontal-tb;">0</span>pt</div>
-      <div id="textbookSwitch" style="writing-mode: horizontal-tb; background: rgba(255,255,255,0.92); border-radius: 16px; padding: 10px 14px; margin-right: 3%; box-shadow: 0 6px 16px rgba(0,0,0,0.2); text-align: center;">
-          <div style="font-weight: bold; color: #553c9a; font-size: 0.95rem; margin-bottom: 6px;"><ruby>教科書<rt>きょうかしょ</rt></ruby></div>
-          <button id="textbookBtnTokyo" onclick="setTextbookMode('tokyo')" style="border: 2px solid #553c9a; border-radius: 999px; padding: 6px 14px; font-size: 0.95rem; cursor: pointer; margin-right: 6px; background: #553c9a; color: white; font-weight: bold;">東京書籍</button><button id="textbookBtnMitsumura" onclick="setTextbookMode('mitsumura')" style="border: 2px solid #553c9a; border-radius: 999px; padding: 6px 14px; font-size: 0.95rem; cursor: pointer; background: white; color: #553c9a;">光村図書</button>
+      <div id="topSideStack">
+      <div id="topPointSummary" style="writing-mode: vertical-rl; text-orientation: upright; background: rgba(255,255,255,0.92); color: #553c9a; font-weight: bold; font-size: 1.0rem; border-radius: 18px; padding: 12px 9px; box-shadow: 0 6px 16px rgba(0,0,0,0.2);">かせいだ<span style="writing-mode: horizontal-tb;">0</span>pt<span style="display:inline-block; height:1.2em;"></span>のこり<span style="writing-mode: horizontal-tb;">0</span>pt</div>
+      <div id="textbookSwitch" style="writing-mode: vertical-rl; text-orientation: upright; display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: rgba(255,255,255,0.92); border-radius: 16px; padding: 8px 9px; box-shadow: 0 6px 16px rgba(0,0,0,0.2);">
+          <div style="font-weight: bold; color: #553c9a; font-size: 0.9rem; text-align: center; align-self: center;"><ruby>教科書<rt>きょうかしょ</rt></ruby></div>
+          <select id="textbookSelector" onchange="setTextbookMode(this.value)" style="background: white; border: 2px solid #cbd5e0; border-radius: 12px; padding: 6px 10px; font-size: 0.9rem; font-weight: bold; color: #553c9a; cursor: pointer; writing-mode: vertical-rl; text-orientation: upright;"><option value="tokyo">東京書籍</option><option value="mitsumura">光村図書</option></select>
+      </div>
       </div>
       <div class="top-menu">
           <div class="top-trivia" id="topTrivia" aria-live="polite">
@@ -240,6 +349,9 @@
               <span><ruby>正<rt>ただ</rt></ruby>しく<ruby>書<rt>か</rt></ruby>けるかな？</span>
               <span id="topWriteScore" class="point-score" data-digits="1"><span class="point-number">0</span><span class="point-unit">pt</span></span>
               <span style="font-size: 0.95rem; font-weight: normal; margin-top: 10px; line-height: 1.5; white-space: nowrap;">えんぴつとノートをよういしてね</span>
+          </button>
+          <button class="top-menu-btn btn-test" onclick="goToTestMode()">
+              <span>テスト</span>
           </button>
           <button id="topMinigameBtn" class="top-menu-btn btn-minigame" onclick="goToMinigameMenu()">
               <span>ミニゲーム</span>
@@ -285,14 +397,66 @@
           </select>
       </div>
       <div id="writeModeTitle" style="color: #e53e3e; font-weight: bold; font-size: 1.5rem; margin-right: 15px; writing-mode: vertical-rl; flex-shrink: 0; white-space: nowrap;">ノートに<ruby>正<rt>ただ</rt></ruby>しい<ruby>字<rt>じ</rt></ruby>を<ruby>書<rt>か</rt></ruby>けるかな？</div>
-      <div id="writeModeSwitch" style="writing-mode: horizontal-tb; display: flex; flex-direction: column; gap: 8px; align-items: stretch; margin-right: 12px; flex-shrink: 0;">
-          <div style="font-weight: bold; color: #2b6cb0; font-size: 0.95rem; text-align: center;">モード</div>
-          <button id="writeModeBtnNote" onclick="window.setWriteMode('note')" style="border: 2px solid #2b6cb0; border-radius: 999px; padding: 8px 14px; font-size: 0.95rem; cursor: pointer; background: #2b6cb0; color: white; font-weight: bold; white-space: nowrap;">📓 ノートに<ruby>手書き<rt>てがき</rt></ruby></button>
-          <button id="writeModeBtnDigital" onclick="window.setWriteMode('digital')" style="border: 2px solid #2b6cb0; border-radius: 999px; padding: 8px 14px; font-size: 0.95rem; cursor: pointer; background: white; color: #2b6cb0; white-space: nowrap;">👆 デジタル</button>
-          <div id="writeProgress" style="font-weight: bold; color: #4a5568; font-size: 0.95rem; text-align: center; white-space: nowrap;"></div>
+      <div id="writeModeSwitch" style="writing-mode: vertical-rl; text-orientation: upright; display: flex; flex-direction: column; gap: 8px; align-items: stretch; margin-right: 12px; flex-shrink: 0;">
+          <div style="font-weight: bold; color: #2b6cb0; font-size: 0.95rem; text-align: center; align-self: center;">モード</div>
+          <button id="writeModeBtnNote" onclick="window.setWriteMode('note')" style="writing-mode: vertical-rl; text-orientation: upright; border: 2px solid #2b6cb0; border-radius: 999px; padding: 14px 8px; font-size: 0.95rem; cursor: pointer; background: #2b6cb0; color: white; font-weight: bold; white-space: nowrap;">📓 ノートに<ruby>手書き<rt>てがき</rt></ruby></button>
+          <button id="writeModeBtnDigital" onclick="window.setWriteMode('digital')" style="writing-mode: vertical-rl; text-orientation: upright; border: 2px solid #2b6cb0; border-radius: 999px; padding: 14px 8px; font-size: 0.95rem; cursor: pointer; background: white; color: #2b6cb0; white-space: nowrap;">👆 デジタル</button>
+          <div id="writeProgress" style="font-weight: bold; color: #4a5568; font-size: 0.95rem; text-align: center; white-space: nowrap; align-self: center;"></div>
       </div>
       <div id="cardsArea"></div>
       <div id="writeSentenceDisplay" class="sentence" style="margin-right: 30px; display: none;"></div>
+  </div>
+
+  <div class="container" id="testContainer" style="display: none;">
+      <div id="testSetupArea" style="writing-mode: horizontal-tb; width: 100%; max-width: 700px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 10px; box-sizing: border-box;">
+          <div style="font-size: 1.8rem; font-weight: bold; color: #dd6b20;">📝 テスト</div>
+          <div style="font-size: 1.05rem; font-weight: bold; color: #4a5568;"><ruby>教科書<rt>きょうかしょ</rt></ruby>：<span id="testTextbookLabel"></span>／<ruby>書<rt>か</rt></ruby>き方：<span id="testWriteModeLabel"></span></div>
+          <div style="display: flex; flex-direction: row; flex-wrap: wrap; gap: 14px; justify-content: center;">
+              <label style="display: flex; flex-direction: column; gap: 6px; font-weight: bold; color: #2d3748;"><ruby>学年<rt>がくねん</rt></ruby>
+                  <select id="testGradeSelector" onchange="window.testSetupChanged()" style="background: white; border: 2px solid #cbd5e0; border-radius: 12px; padding: 10px 12px; font-size: 1.05rem; font-weight: bold; cursor: pointer;"></select>
+              </label>
+              <label style="display: flex; flex-direction: column; gap: 6px; font-weight: bold; color: #2d3748;"><ruby>範囲<rt>はんい</rt></ruby>
+                  <select id="testRangeSelector" onchange="window.testSetupChanged()" style="background: white; border: 2px solid #cbd5e0; border-radius: 12px; padding: 10px 12px; font-size: 1.05rem; font-weight: bold; cursor: pointer;"></select>
+              </label>
+              <label style="display: flex; flex-direction: column; gap: 6px; font-weight: bold; color: #2d3748;"><ruby>問題<rt>もんだい</rt></ruby>の<ruby>数<rt>かず</rt></ruby>
+                  <select id="testCountSelector" onchange="window.testSetupChanged()" style="background: white; border: 2px solid #cbd5e0; border-radius: 12px; padding: 10px 12px; font-size: 1.05rem; font-weight: bold; cursor: pointer;">
+                      <option value="10">10<ruby>問<rt>もん</rt></ruby></option>
+                      <option value="20">20<ruby>問<rt>もん</rt></ruby></option>
+                      <option value="50">50<ruby>問<rt>もん</rt></ruby></option>
+                  </select>
+              </label>
+          </div>
+          <div id="testSetupInfo" style="font-size: 1.05rem; font-weight: bold; color: #2b6cb0; min-height: 1.6em; text-align: center;"></div>
+          <button onclick="window.startTest()" style="background: linear-gradient(135deg, #ed8936, #dd6b20); color: white; border: none; padding: 16px 44px; border-radius: 999px; font-size: 1.4rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.2);">テストを はじめる</button>
+      </div>
+      <div id="testPlayArea" style="display: none; writing-mode: horizontal-tb; width: 100%; max-width: 900px; margin: 0 auto; flex-direction: column; align-items: center; gap: 14px; padding: 10px; box-sizing: border-box;">
+          <div style="display: flex; flex-direction: row; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: center;">
+              <div id="testProgress" style="font-size: 1.3rem; font-weight: bold; color: #dd6b20;"></div>
+              <button id="testResultBtn" onclick="window.showTestResult()" style="display: none; min-height: 52px; background: linear-gradient(135deg, #48bb78, #38a169); color: white; border: none; padding: 12px 34px; border-radius: 999px; font-size: 1.25rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.15);"><ruby>結果<rt>けっか</rt></ruby>を<ruby>見<rt>み</rt></ruby>る</button>
+              <button onclick="window.quitTest()" style="background: #e2e8f0; color: #4a5568; border: none; padding: 8px 20px; border-radius: 999px; font-size: 1rem; font-weight: bold; cursor: pointer;">やめる</button>
+          </div>
+          <div id="testPaperArea" style="width: 100%; box-sizing: border-box;"></div>
+          <div id="testZoomArea" style="display: none; width: 100%; flex-direction: column; align-items: center; gap: 14px;">
+              <div style="display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; width: 100%;">
+                  <button id="testPrevBtn" onclick="window.moveTestZoom(-1)" style="min-height: 52px; min-width: 104px; background: white; color: #2b6cb0; border: 2px solid #4299e1; padding: 12px 18px; border-radius: 999px; font-size: 1.25rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">◀ <ruby>前<rt>まえ</rt></ruby>へ</button>
+                  <button onclick="window.backToTestPaper()" style="min-height: 52px; background: linear-gradient(135deg, #4299e1, #2b6cb0); color: white; border: none; padding: 12px 34px; border-radius: 999px; font-size: 1.25rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.15);">テストに もどる</button>
+                  <button id="testNextBtn" onclick="window.moveTestZoom(1)" style="min-height: 52px; min-width: 104px; background: white; color: #2b6cb0; border: 2px solid #4299e1; padding: 12px 18px; border-radius: 999px; font-size: 1.25rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.1);"><ruby>次<rt>つぎ</rt></ruby>へ ▶</button>
+              </div>
+              <div id="testCardArea" style="width: 100%; display: flex; justify-content: safe center; overflow-x: auto; box-sizing: border-box; padding-bottom: 6px;"></div>
+          </div>
+      </div>
+      <div id="testResultArea" style="display: none; writing-mode: horizontal-tb; width: 100%; max-width: 700px; margin: 0 auto; flex-direction: column; align-items: center; gap: 18px; padding: 10px; box-sizing: border-box; text-align: center;">
+          <div style="font-size: 1.6rem; font-weight: bold; color: #dd6b20;">テストの <ruby>結果<rt>けっか</rt></ruby></div>
+          <div id="testResultScore" style="font-size: 2rem; font-weight: bold; color: #2d3748;"></div>
+          <div id="testResultWrongWrap" style="width: 100%;">
+              <div style="font-size: 1.1rem; font-weight: bold; color: #4a5568; margin-bottom: 8px;">まちがえた・<ruby>答<rt>こた</rt></ruby>えを<ruby>見<rt>み</rt></ruby>た<ruby>漢字<rt>かんじ</rt></ruby></div>
+              <div id="testResultWrong" style="display: flex; flex-direction: row; flex-wrap: wrap; gap: 10px; justify-content: center;"></div>
+          </div>
+          <div style="display: flex; flex-direction: row; gap: 16px; flex-wrap: wrap; justify-content: center;">
+              <button onclick="window.startTestAgain()" style="min-height: 52px; background: linear-gradient(135deg, #ed8936, #dd6b20); color: white; border: none; padding: 12px 30px; border-radius: 999px; font-size: 1.2rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.15);">もう<ruby>一度<rt>いちど</rt></ruby>テスト</button>
+              <button onclick="window.goToTopMode()" style="min-height: 52px; background: linear-gradient(135deg, #718096, #4a5568); color: white; border: none; padding: 12px 30px; border-radius: 999px; font-size: 1.2rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.15);">トップへ<ruby>戻<rt>もど</rt></ruby>る</button>
+          </div>
+      </div>
   </div>
 
   <div class="container" id="readingContainer" style="display: none; max-height: 95vh; overflow: hidden;">
@@ -427,6 +591,17 @@
 
   <script>
         const unitOrder = ["小学1年生", "小学2年生", "小学3年生", "小学4年生", "小学5年生", "小学6年生", "中学1年生", "中学2年生", "中学3年生"];
+
+        // DOMの準備ができていれば即実行、まだなら DOMContentLoaded で実行する共通ヘルパー。
+        // Googleサイト埋め込みなど、スクリプトが DOMContentLoaded の後に実行される環境でも
+        // 初期化が取りこぼされないようにするためのもの。
+        window.onDomReady = function(fn) {
+            if (document.readyState === 'loading') {
+                window.addEventListener('DOMContentLoaded', fn, { once: true });
+            } else {
+                fn();
+            }
+        };
 
         let readScore = 0, writeScore = 0, kanjiPracticeScore = 0, minigamePlayCount = 0, spentPoints = 0, yonkomaOwned = [], completedUnits = new Set(), mgBestRecords = {};
         let completedKanjiReadings = new Set();
@@ -745,6 +920,12 @@
                         }
                         try { localStorage.setItem("kanjiYonkomaCollection", JSON.stringify(coll)); } catch(e) {}
                         spentPoints = mgSpent;
+                        // 移行した値をその場で書き戻す（yonkoma.html の移行と揃える）。
+                        // 書き戻さないと、直後の保存処理が古い大きい spentPoints を
+                        // pointsV2:true と一緒に保存し直し、漫画分が二重に引かれてしまう。
+                        data.spentPoints = mgSpent;
+                        data.pointsV2 = true;
+                        try { localStorage.setItem("kanjiNaviSaveData", JSON.stringify(data)); } catch(e) {}
                     } else {
                         spentPoints = data.spentPoints || 0;
                     }
@@ -870,24 +1051,39 @@
         };
 
         window.loadFallbackData = function() {
+            if (window.FALLBACK_PROBLEMS) return Promise.resolve(true);
             return new Promise((resolve) => {
-                if (window.FALLBACK_PROBLEMS) { resolve(true); return; }
-                const sc = document.createElement('script');
-                sc.src = 'data-fallback.js';
-                sc.onload = () => resolve(true);
-                sc.onerror = () => resolve(false);
-                document.head.appendChild(sc);
+                let finished = false;
+                const finish = (ok) => { if (!finished) { finished = true; resolve(ok); } };
+                // 埋め込み環境などでデータ側の実行が遅れてもよいよう、しばらく様子を見る
+                let waited = 0;
+                const timer = setInterval(() => {
+                    if (window.FALLBACK_PROBLEMS) { clearInterval(timer); finish(true); return; }
+                    waited += 200;
+                    if (waited >= 3000) {
+                        clearInterval(timer);
+                        const sc = document.createElement('script');
+                        sc.src = 'data-fallback.js';
+                        sc.onload = () => finish(true);
+                        sc.onerror = () => finish(false);
+                        document.head.appendChild(sc);
+                        // 読込イベントが返らない環境でも、待ち続けない
+                        setTimeout(() => finish(!!window.FALLBACK_PROBLEMS), 5000);
+                    }
+                }, 200);
             });
         };
 
         window.fetchProblems = async function() {
             // スプレッドシートとは連携せず、サイト内のデータを使う
             // （最新化は、しげがお願いしたときにMuseが予備データを更新する）
-            if (await window.loadFallbackData()) {
-                allProblems = window.FALLBACK_PROBLEMS.map(cols => ({ grade: cols[0], unit: cols[1], sentence: cols[2], raw: cols }));
-                window.assignMitsumuraUnits();
-                window.updateSelectors();
-            }
+            try {
+                if (await window.loadFallbackData()) {
+                    allProblems = window.FALLBACK_PROBLEMS.map(cols => ({ grade: cols[0], unit: cols[1], sentence: cols[2], raw: cols }));
+                    window.assignMitsumuraUnits();
+                    window.updateSelectors();
+                }
+            } catch(e) { console.error('問題データの読込エラー:', e); }
         };
 
         // ===== 教科書モード（東京書籍／光村図書） =====
@@ -961,17 +1157,10 @@
             if (window.showToast) window.showToast(mode === 'mitsumura' ? '光村図書に切り替えました' : '東京書籍に切り替えました');
         };
         window.refreshTextbookButtons = function() {
-            const mode = window.getTextbookMode();
-            [['textbookBtnTokyo', 'tokyo'], ['textbookBtnMitsumura', 'mitsumura']].forEach(([id, m]) => {
-                const el = document.getElementById(id);
-                if (!el) return;
-                const active = mode === m;
-                el.style.background = active ? '#553c9a' : 'white';
-                el.style.color = active ? 'white' : '#553c9a';
-                el.style.fontWeight = active ? 'bold' : 'normal';
-            });
+            const sel = document.getElementById('textbookSelector');
+            if (sel) sel.value = window.getTextbookMode();
         };
-        window.addEventListener('DOMContentLoaded', () => window.refreshTextbookButtons());
+        window.onDomReady(() => window.refreshTextbookButtons());
 
         window.updateSelectors = function() {
             const grades = [...new Set(allProblems.map(p => p.grade).filter(v => v))].sort((a,b) => unitOrder.indexOf(a) - unitOrder.indexOf(b));
@@ -1124,6 +1313,8 @@
                 });
             }
 
+            let kdRecForList = null;
+            try { kdRecForList = window.loadKakijunRecord(); } catch(e) {}
             unitsOrder.forEach(u => {
                 const kanjis = Array.from(unitsMap.get(u));
                 if (kanjis.length === 0) return;
@@ -1134,7 +1325,7 @@
                 grid.className = 'kanji-practice-btn-container';
                 kanjis.forEach(k => {
                     const btn = document.createElement('button');
-                    btn.className = 'kanji-practice-btn' + (completedKanjis.has(k) ? ' completed' : '');
+                    btn.className = 'kanji-practice-btn' + window.kdPracticeBtnClass(k, kdRecForList);
                     btn.textContent = k;
                     btn.dataset.kanji = k;
                     btn.onclick = (e) => window.showKanjiDetail(k, e.currentTarget);
@@ -1334,7 +1525,7 @@
             return text.replace(new RegExp(kanji, 'g'), `<span style="border-bottom:3px solid #e53e3e; font-weight:bold; color:#e53e3e;">${kanji}</span>`);
         };
 
-        const YONKOMA_MAP = {"悪": 1, "安": 2, "暗": 3, "医": 4, "委": 5, "意": 6, "育": 7, "員": 8, "院": 9, "飲": 10, "運": 11, "泳": 12, "駅": 13, "央": 14, "横": 15, "屋": 16, "温": 17, "化": 18, "荷": 19, "界": 20, "開": 21, "階": 22, "寒": 23, "感": 24, "漢": 25, "館": 26, "岸": 27, "起": 28, "期": 29, "客": 30, "究": 31, "急": 32, "級": 33, "宮": 34, "球": 35, "去": 36, "橋": 37, "業": 38, "曲": 39, "局": 40, "銀": 41, "区": 42, "苦": 43, "具": 44, "君": 45, "係": 46, "軽": 47, "血": 48, "決": 49, "研": 50, "県": 51, "庫": 52, "湖": 53, "向": 54, "幸": 55, "港": 56, "号": 57, "根": 58, "祭": 59, "皿": 60, "仕": 61, "死": 62, "使": 63, "始": 64, "指": 65, "歯": 66, "詩": 67, "次": 68, "事": 69, "持": 70, "式": 71, "実": 72, "写": 73, "者": 74, "主": 75, "守": 76, "取": 77, "酒": 78, "受": 79, "州": 80, "拾": 81, "終": 82, "習": 83, "集": 84, "住": 85, "重": 86, "宿": 87, "所": 88, "暑": 89, "助": 90, "昭": 91, "消": 92, "商": 93, "章": 94, "勝": 95, "乗": 96, "植": 97, "申": 98, "身": 99, "神": 100, "真": 101, "深": 102, "進": 103, "世": 104, "整": 105, "昔": 106, "全": 107, "相": 108, "送": 109, "想": 110, "息": 111, "速": 112, "族": 113, "他": 114, "打": 115, "対": 116, "待": 117, "代": 118, "第": 119, "題": 120, "炭": 121, "短": 122, "談": 123, "着": 124, "注": 125, "柱": 126, "丁": 127, "帳": 128, "調": 129, "追": 130, "定": 131, "笛": 133, "転": 135, "波": 147, "畑": 151};
+        const YONKOMA_MAP = {"悪": 1, "安": 2, "暗": 3, "医": 4, "委": 5, "意": 6, "育": 7, "員": 8, "院": 9, "飲": 10, "運": 11, "泳": 12, "駅": 13, "央": 14, "横": 15, "屋": 16, "温": 17, "化": 18, "荷": 19, "界": 20, "開": 21, "階": 22, "寒": 23, "感": 24, "漢": 25, "館": 26, "岸": 27, "起": 28, "期": 29, "客": 30, "究": 31, "急": 32, "級": 33, "宮": 34, "球": 35, "去": 36, "橋": 37, "業": 38, "曲": 39, "局": 40, "銀": 41, "区": 42, "苦": 43, "具": 44, "君": 45, "係": 46, "軽": 47, "血": 48, "決": 49, "研": 50, "県": 51, "庫": 52, "湖": 53, "向": 54, "幸": 55, "港": 56, "号": 57, "根": 58, "祭": 59, "皿": 60, "仕": 61, "死": 62, "使": 63, "始": 64, "指": 65, "歯": 66, "詩": 67, "次": 68, "事": 69, "持": 70, "式": 71, "実": 72, "写": 73, "者": 74, "主": 75, "守": 76, "取": 77, "酒": 78, "受": 79, "州": 80, "拾": 81, "終": 82, "習": 83, "集": 84, "住": 85, "重": 86, "宿": 87, "所": 88, "暑": 89, "助": 90, "昭": 91, "消": 92, "商": 93, "章": 94, "勝": 95, "乗": 96, "植": 97, "申": 98, "身": 99, "神": 100, "真": 101, "深": 102, "進": 103, "世": 104, "整": 105, "昔": 106, "全": 107, "相": 108, "送": 109, "想": 110, "息": 111, "速": 112, "族": 113, "他": 114, "打": 115, "対": 116, "待": 117, "代": 118, "第": 119, "題": 120, "炭": 121, "短": 122, "談": 123, "着": 124, "注": 125, "柱": 126, "丁": 127, "帳": 128, "調": 129, "追": 130, "定": 131, "庭": 132, "笛": 133, "鉄": 134, "転": 135, "都": 136, "度": 137, "投": 138, "豆": 139, "島": 140, "湯": 141, "登": 142, "等": 143, "動": 144, "童": 145, "農": 146, "波": 147, "配": 148, "倍": 149, "箱": 150, "畑": 151, "発": 152, "反": 153, "坂": 154, "板": 155, "皮": 156, "悲": 157, "美": 158, "鼻": 159, "筆": 160, "氷": 161, "表": 162, "秒": 163, "病": 164, "品": 165, "負": 166, "部": 167, "服": 168, "福": 169, "物": 170, "平": 171, "返": 172, "勉": 173, "放": 174, "味": 175, "命": 176, "面": 177, "問": 178, "役": 179, "薬": 180, "由": 181, "油": 182, "有": 183, "遊": 184, "予": 185, "羊": 186, "洋": 187, "葉": 188, "陽": 189, "様": 190, "落": 191, "流": 192, "旅": 193, "両": 194, "緑": 195, "礼": 196, "列": 197, "練": 198, "路": 199, "和": 200};
         let kdDetailToken = 0;
         window.showKanjiDetail = async (kanji, anchorEl) => {
             if (!completedKanjis.has(kanji)) {
@@ -1577,7 +1768,7 @@ function kkJudgeStroke(traceRaw,samples,loose,easy){
 }
 
 const KK_MODES=[
-  {id:'practice', title:'① なぞり<ruby>練習<rt>れんしゅう</rt></ruby>', desc:'あおい<ruby>画<rt>かく</rt></ruby>を なぞってね', bg:'#ebf8ff', border:'#90cdf4', head:'#2a4365'},
+  {id:'practice', title:'① なぞり<ruby>練習<rt>れんしゅう</rt></ruby>', desc:'あかい<ruby>画<rt>かく</rt></ruby>を なぞってね', bg:'#ebf8ff', border:'#90cdf4', head:'#2a4365'},
   {id:'check',    title:'② チェック',   desc:'うすい<ruby>字<rt>じ</rt></ruby>を<ruby>見<rt>み</rt></ruby>て、<ruby>書<rt>か</rt></ruby>き<ruby>順<rt>じゅん</rt></ruby>どおりに なぞってね', bg:'#f0fff4', border:'#9ae6b4', head:'#276749'},
   {id:'final',    title:'③ <ruby>最終<rt>さいしゅう</rt></ruby>チェック', desc:'<ruby>字<rt>じ</rt></ruby>は<ruby>見<rt>み</rt></ruby>えないよ。1<ruby>画目<rt>かくめ</rt></ruby>がある<ruby>場所<rt>ばしょ</rt></ruby>を なぞってね', bg:'#fff5f5', border:'#feb2b2', head:'#9b2c2c'}
 ];
@@ -1707,7 +1898,7 @@ function kkCreatePanel(container,kanji,hooks){
       strokeEls.forEach((p,i)=>{
         if(i<st.step){ p.setAttribute('stroke','#1a365d'); p.setAttribute('stroke-width','4.6'); p.setAttribute('opacity','1'); }
         else if(mode.id==='final'){ p.setAttribute('stroke','#1a365d'); p.setAttribute('stroke-width','4.6'); p.setAttribute('opacity','0'); }
-        else if(mode.id==='practice'&&i===st.step){ p.setAttribute('stroke','#3182ce'); p.setAttribute('stroke-width','5.2'); p.setAttribute('opacity','1'); }
+        else if(mode.id==='practice'&&i===st.step){ p.setAttribute('stroke','#fc8181'); p.setAttribute('stroke-width','5.2'); p.setAttribute('opacity','1'); }
         else { p.setAttribute('stroke','#cbd5e0'); p.setAttribute('stroke-width','4.6'); p.setAttribute('opacity','1'); }
       });
       if(st.step>=paths.length) prog.innerHTML='ぜんぶ できたよ！（'+paths.length+'<ruby>画<rt>かく</rt></ruby>）';
@@ -1848,6 +2039,32 @@ function kkCreatePanel(container,kanji,hooks){
             } catch(e) {}
             return { version: 1, done: {} };
         };
+        // 書き順チェック3マス（①なぞり練習・②チェック・③最終チェック）が全部完了しているか。
+        // rec を渡せばそれを使い、渡さなければ記録を読み直す。新しい記録は作らない（既存の記録を読むだけ）。
+        window.kdKakijunAllDone = function(kanji, rec) {
+            try {
+                const r = rec || window.loadKakijunRecord();
+                const d = r && r.done && r.done[kanji];
+                return !!(d && d.practice && d.check && d.final);
+            } catch(e) { return false; }
+        };
+        // 漢字練習の一覧ボタンの色クラス: 詳細を表示した漢字は ' completed'（青）、
+        // 3マス全部完了なら ' completed completed-all'（濃い青）。
+        window.kdPracticeBtnClass = function(kanji, rec) {
+            if (!completedKanjis.has(kanji)) return '';
+            return window.kdKakijunAllDone(kanji, rec) ? ' completed completed-all' : ' completed';
+        };
+        // 画面に出ている一覧ボタンの色を、今の記録に合わせてその場で直す。
+        // 詳細を閉じて選択画面に戻った時に呼ぶ（トップへ戻らなくても青くなるように）。
+        window.kdRefreshPracticeBtns = function() {
+            let rec = null;
+            try { rec = window.loadKakijunRecord(); } catch(e) {}
+            document.querySelectorAll('.kanji-practice-btn').forEach(btn => {
+                const k = btn.dataset.kanji;
+                if (!k) return;
+                btn.className = 'kanji-practice-btn' + window.kdPracticeBtnClass(k, rec);
+            });
+        };
         window.isKakijunDone = function(kanji, mode) {
             const rec = window.loadKakijunRecord();
             return !!(rec.done[kanji] && rec.done[kanji][mode]);
@@ -1902,7 +2119,7 @@ function kkCreatePanel(container,kanji,hooks){
             });
         };
 
-        window.closeKanjiDetailModal = () => { currentAnimId++; kdDetailToken++; document.getElementById('kanjiDetailModal').style.display = 'none'; window.kdRestoreOverlay(); };
+        window.closeKanjiDetailModal = () => { currentAnimId++; kdDetailToken++; document.getElementById('kanjiDetailModal').style.display = 'none'; window.kdRestoreOverlay(); if (window.kdRefreshPracticeBtns) window.kdRefreshPracticeBtns(); };
         // スマホでは縦書きレイアウトの影響で、position:fixed の詳細画面が画面の外に
         // 置かれてしまうことがある。開いた直後に位置を測り、ずれている場合は
         // 今見えている範囲に合わせて置き直す。開いている間は後ろの画面をスクロールさせない。
@@ -2016,7 +2233,7 @@ function kkCreatePanel(container,kanji,hooks){
             const prog = document.getElementById('writeProgress');
             if (prog && mode !== 'digital') prog.textContent = '';
         };
-        window.addEventListener('DOMContentLoaded', () => window.refreshWriteModeUI());
+        window.onDomReady(() => window.refreshWriteModeUI());
 
         // デジタルモードの完成記録（語ごと）。形式は書き順チェックの記録と同じ考え方。
         window.loadWriteDigitalRecord = function() {
@@ -2185,6 +2402,8 @@ function kkCreatePanel(container,kanji,hooks){
                         // その字の完成回数（この表示の中での回数）。1回目だけ従来ルール、
                         // 2回目以降は「もう一度」の再練習として 1pt。
                         const n = (state.completions[ci] = (state.completions[ci] || 0) + 1);
+                        // テストモード用の通知（ctx.onTestEvent がある時だけ。本編の動きは変えない）
+                        if (ctx && ctx.onTestEvent) ctx.onTestEvent(n === 1 ? 'char' : 'charAgain', wordIndex, ci);
                         if (n === 1) {
                             state.doneChars++;
                             markCharDone(ci);
@@ -2217,7 +2436,9 @@ function kkCreatePanel(container,kanji,hooks){
                 charAnsBtn.onclick = async () => {
                     state.peeked = true;
                     state.peekedChars.add(ci);
-                    window.noteDigitalPeekReview(ctx, word, reading);
+                    // テストモードでは復習に登録しない（ctx.noReview の時だけ止める。本編は今までどおり）
+                    if (!(ctx && ctx.noReview)) window.noteDigitalPeekReview(ctx, word, reading);
+                    if (ctx && ctx.onTestEvent) ctx.onTestEvent('peek', wordIndex, ci);
                     ansSlot.innerHTML = '';
                     ansSlot.classList.add('shown');
                     const box = document.createElement('div');
@@ -2229,6 +2450,351 @@ function kkCreatePanel(container,kanji,hooks){
             });
 
             return block;
+        };
+
+
+// テストモード用: 単元→月範囲の割り当て（gen_unit_months.py で生成。方法は同スクリプト冒頭に記載）
+window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき": "4-5", "2 なにに　見えるかな": "4-5", "3 よう日と　日づけ": "6-7", "4 はっけんしたよ": "6-7", "5 ひらがなを　つかおう　１": "6-7", "6 いろいろな　ふね": "6-7", "7 「のりものカード」をつくろう": "6-7", "8 すきな　きょうかを　はなそう": "9-10", "9 おとうとねずみ　チロ": "9-10", "10 かん字を　つかおう１": "9-10", "11 むかしばなしを　たのしもう": "11-12", "12 おはなしを　かこう": "11-12", "13 子どもを　まもる　どうぶつたち": "11-12", "14 小学校の　ことを　しょうかいしよう": "11-12", "15 かん字を　つかおう　３": "11-12", "16 スイミー": "1-2", "17 かたちの　にて　いる　かん字": "1-2", "18 一年かんの　おもいでブック": "3", "19 かん字を　つかおう　４": "3"}, "２年生": {"1 風のゆうびんやさん": "4-5", "2 としょかんへ行こう": "4-5", "3 かん字の書き方": "4-5", "4 はたらく人に話を聞こう": "4-5", "5 たんぽぽ": "4-5", "6 かん字をつかおう２": "4-5", "7 かんさつしたことを書こう": "4-5", "8 かたかなで書くことば": "6-7", "9 名前を見てちょうだい": "6-7", "10 かん字をつかおう３": "6-7", "11 こんなことをしているよ": "6-7", "12 話そう、二年生のわたし": "6-7", "13 どうぶつ園のかんばんとガイドブック": "6-7", "14 みんなで話し合おう": "6-7", "15 ニャーゴ": "6-7", "16 かん字をつかおう４": "9-10", "17 絵を見てお話を書こう": "9-10", "18 ビーバーの大工事": "9-10", "19 どうぶつカードを作ろう": "9-10", "20 主語とじゅつ語": "9-10", "21 町で見つけたことを話そう": "9-10", "22 かたかなをつかおう１": "9-10", "23 なかまになることば": "11-12", "24 ありがとうをつたえよう": "11-12", "25 かさこじぞう": "11-12", "26 かん字をつかおう５": "11-12", "27 かん字をつかおう６": "11-12", "28 かん字の読み方とおくりがな": "1-2", "29 あなのやくわり": "1-2", "30 かん字をつかおう７": "1-2", "31 はんたいのいみのことば": "1-2", "32 声に出してみよう": "1-2", "33 お手紙": "3", "34 かん字をつかおう８": "3", "35 にたいみのことば": "3"}, "３年生": {"1 すいせんのラッパ": "4-5", "2 かん字をつかおう": "4-5", "3 図書館へ行こう": "4-5", "4 国語じてんの使い方": "4-5", "5 メモを取りながら話を聞こう": "4-5", "6 自然のかくし絵": "6-7", "7 全体と中心": "6-7", "8 「わたし」の説明文を書こう": "6-7", "9 漢字の表す意味": "6-7", "10 ワニのおじいさんのたから物": "6-7", "11 漢字を使おう　3": "9-10", "12 人物やものの様子を表す言葉": "9-10", "13 心が動いたことを詩で表そう": "9-10", "14 「給食だより」を読み比べよう": "9-10", "15 慣用句を使おう": "9-10", "16 グループの合言葉を決めよう": "9-10", "17 漢字を使おう　4": "9-10", "18 主語とじゅつ語、つながってる？": "9-10", "19 サーカスのライオン": "9-10", "20 漢字を使おう　5": "11-12", "21 せっちゃくざいの今と昔": "11-12", "22 道具のひみつを つたえよう": "11-12", "23 こそあど言葉": "11-12", "24 話したいな、すきな時間": "11-12", "25 漢字の読み方": "11-12", "26 モチモチの木": "11-12", "27 漢字を使おう 6": "1-2", "28 人物の気持ちを表す言葉": "1-2", "29 いろいろなつたえ方": "1-2", "30 本から発見したことを つたえ合おう": "1-2", "31 漢字を使おう 7": "1-2", "32 俳句に親しもう": "1-2", "33 カミツキガメは悪者か": "1-2", "34 漢字を使おう 8": "1-2", "35 道具のうつりかわりを 説明しよう": "1-2", "36 漢字を使おう 9": "3", "37 くわしく表す言葉": "3", "38 ゆうすげ村の小さな旅館（ウサギのダイコン）": "3", "39 漢字を使おう 10": "3", "40 漢字の組み立てと 意味": "3"}, "４年生": {"1 こわれた千の楽器": "4-5", "2 漢字を使おう　1": "4-5", "3 図書館へ行こう": "4-5", "4 話を聞いて質問しよう": "4-5", "5 漢字辞典の使い方": "4-5", "6 ヤドカリとイソギンチャク": "6-7", "7 漢字を使おう　2": "6-7", "8 わたしのクラスの「生き物図かん」": "6-7", "9 走れ": "6-7", "10 漢字を使おう　3": "6-7", "11 人物の気持ちと行動を表す言葉": "6-7", "12 漢字を使おう　4": "9-10", "13 広告を読み比べよう": "9-10", "14 お願いやお礼の手紙を書こう": "9-10", "15 ことわざ・故事成語を使おう": "9-10", "16 クラスで話し合って決めよう": "9-10", "17 漢字を使おう　5": "9-10", "18 文の組み立てと修飾語": "9-10", "19 一つの花": "11-12", "20 漢字を使おう　6": "11-12", "21 くらしの中の和と洋": "11-12", "22 「和と洋」新聞をつくろう": "11-12", "23 つなぐ言葉": "11-12", "24 聞いてほしいな、こんな出来事": "11-12", "25 じゅく語の意味": "11-12", "26 ごんぎつね": "1-2", "27 漢字を使おう　7": "1-2", "28 人物のせいかくと行動を表す言葉": "1-2", "29 言葉の意味と使い方": "1-2", "30 百人一首に親しもう": "1-2", "31 漢字を使おう　8": "1-2", "32 数え方を生み出そう": "1-2", "33 漢字を使おう　9": "1-2", "34 調べたことをほうこくしよう": "1-2", "35 漢字を使おう　10": "1-2", "36 同じ読みの漢字": "3", "37 世界一美しいぼくの村": "3", "38 漢字を使おう　11": "3"}, "５年生": {"1 おにぎり石の伝説": "4-5", "2 漢字を使おう　1": "4-5", "3 図書館へ行こう": "4-5", "4 知りたいことを聞き出そう": "4-5", "5 敬語": "4-5", "6 インターネットは冒険だ": "4-5", "7 漢字を使おう2": "6-7", "8 地域のみりょくを伝えよう": "6-7", "9 漢字の成り立ち": "6-7", "10 いにしえの言葉に親しもう": "6-7", "11 世界でいちばんやかましい音": "6-7", "12 漢字を使おう3": "6-7", "13 思考に関わる言葉": "9-10", "14 新聞記事を読み比べよう": "9-10", "15 未知へ": "9-10", "16 心の動きを短歌で表そう": "9-10", "17 問題を解決するために話し合おう": "9-10", "18 漢字を使おう4": "9-10", "19 注文の多い料理点": "9-10", "20 漢字を使おう5": "11-12", "21 どうやって文をつなげればいいの？": "11-12", "22 和の文化を受け継ぐ―和菓子をさぐる": "11-12", "23 和の文化を発信しよう": "11-12", "24 熟語の構成と意味": "11-12", "25 提案します、一週間チャレンジ": "11-12", "26 和語・漢語・外来語": "11-12", "27 大造じいさんとがん": "1-2", "28 漢字を使おう6": "1-2", "29 漢字を使おう7": "1-2", "30 いにしえの人のえがく世界": "1-2", "31 「弱いロボット」だからできること": "1-2", "32 漢字を使おう8": "1-2", "33 資料を見て考えたことを話そう": "1-2", "34 漢字を使おう9": "1-2", "35 手塚治虫": "3", "36 漢字を使おう10": "3", "37 私の文章見本帳": "3"}, "６年生": {"1 たずね合って考えよう": "4-5", "2 さなぎたちの教室": "4-5", "3 漢字を使おう1": "4-5", "4 社会教師施設へ行こう": "4-5", "5 意見を聞いて考えよう": "6-7", "6 三字以上の熟語の構成": "6-7", "7 イースター島にはなぜ森林がないのか": "6-7", "8 漢字を使おう2": "9-10", "9 いざというときのために": "9-10", "10 文と文とのつながり": "9-10", "11 漢文に親しもう": "9-10", "12 風切るつばさ": "9-10", "13 漢字を使おう3": "9-10", "14 インターネットの投稿を読み比べよう": "9-10", "15 心の動きを俳句で表そう": "9-10", "16 話し合って考えを深めよう": "9-10", "17 漢字を使おう4": "11-12", "18 模型のまち": "11-12", "19 漢字を使おう9": "11-12", "20 「永遠のごみ」プラスチック": "11-12", "21 情報の信頼性と著作権": "11-12", "22 発信しよう、私たちのSDGs": "11-12", "23 漢字を使おう6": "11-12", "24 複合語": "1-2", "25 海のいのち": "1-2", "26 漢字を使おう7": "1-2", "27 漢字を使おう8": "1-2", "28 古典芸能への招待状": "1-2", "29 宇宙への思い": "3", "29 漢字を使おう9": "3", "30 どう立ち向かう？もしもの世界": "3"}}, "mitsumura": {"１年生": {"1 うみのかくれんぼ": "4-5", "2 かずとかんじ": "4-5", "3 くじらぐも": "6-7", "4 しらせたいな、見せたいな": "6-7", "5 かん字の はなし": "9-10", "6 じどう車くらべ": "9-10", "7 むかしばなしが いっぱい": "9-10", "8 日づけと よう日": "11-12", "9 本を えらんで よもう／ずうっと、ずっと、大すきだよ": "11-12", "10 ものの 名まえ": "11-12", "11 たぬきの 糸車": "1-2", "12 どうぶつの 赤ちゃん": "1-2", "13 にて いる かん字": "3", "14 だって だっての おばあさん": "3", "15 いい こと いっぱい、一年生": "3"}, "２年生": {"1 ふきのとう": "4-5", "2 図書館たんけん": "4-5", "3 春がいっぱい": "4-5", "4 きょうのできごと": "4-5", "5 ともだちを さがそう": "4-5", "6 たんぽぽの ちえ": "4-5", "7 かんさつ名人に なろう": "4-5", "8 同じ ぶぶんを もつ かん字": "6-7", "9 うれしい ことば": "6-7", "10 スイミー": "6-7", "11 メモを とる とき": "6-7", "12 こんな もの、見つけたよ": "9-10", "13 あったらいいな、こんなもの": "9-10", "14 夏が いっぱい": "9-10", "15 お気に入りの本をしょうかいしよう": "9-10", "16 どうぶつ園のじゅうい": "9-10", "17 ことばあそびをしよう": "9-10", "18 なかまのことばとかん字": "11-12", "19 お手紙": "11-12", "20 主語と述語に気をつけよう": "11-12", "21 かん字の読み方": "11-12", "22 秋がいっぱい": "1-2", "23 そうだんにのってください": "1-2", "24 おもちゃの作り方をせつめいしよう": "1-2", "25 かたかなで書くことば": "1-2", "26 わたしはおねえさん": "1-2", "27 お話のさくしゃになろう": "1-2", "28 冬がいっぱい": "1-2", "29 にたいみのことば、はんたいのいみのことば": "1-2", "30 おにごっこ": "1-2", "31 見たこと、かんじたこと": "3", "32 楽しかったよ、二年生": "3", "33 カンジーはかせの大はつめい": "3", "34 スーホの白い馬": "3", "35 すてきなところをつたえよう": "3"}, "３年生": {"1 どきん": "4-5", "2 きつつきの商売": "4-5", "3 図書館たんていだん": "4-5", "4 国語辞典を使おう": "4-5", "5 漢字の音と訓": "4-5", "6 もっと知りたい、友だちのこと": "6-7", "7 こまを楽しむ": "6-7", "8 気もちをこめて「来てください」": "6-7", "9 まいごのかぎ": "6-7", "10 俳句を楽しもう": "9-10", "11 こそあど言葉を使いこなそう": "9-10", "12 仕事のくふう、見つけたよ": "9-10", "13 鳥になったきょうりゅうの話": "9-10", "14 わたしと小鳥とすずと／夕日がせなかをおしてくる": "9-10", "15 山小屋で三日間すごすなら": "9-10", "16 ポスターを読もう": "9-10", "17 へんとつくり": "9-10", "18 ちいちゃんのかげおくり": "11-12", "19 修飾語を使って書こう": "11-12", "20 はんで意見をまとめよう": "11-12", "21 すがたをかえる大豆": "11-12", "22 ことわざ・故事成語": "11-12", "23 漢字の意味": "1-2", "24 三年とうげ": "1-2", "25 たから島のぼうけん": "1-2", "26 カンジーはかせの音訓かるた": "1-2", "27 ありの行列": "3", "28 つたわる言葉で表そう": "3", "29 これがわたしのお気に入り": "3", "30 コンピュータのローマ字入力": "3", "31 わたしたちの学校じまん": "3", "32 モチモチの木": "3"}, "４年生": {"1 白いぼうし": "4-5", "2 図書館の達人になろう": "4-5", "3 漢字の組み立て": "4-5", "4 漢字辞典の使い方": "4-5", "5 聞き取りメモのくふう": "4-5", "6 アップとルーズで伝える": "4-5", "7 カンジーはかせの都道府県の旅１": "6-7", "8 お礼の気持ちを伝えよう": "6-7", "9 一つの花": "6-7", "10 つなぎ言葉のはたらきを知ろう": "6-7", "11 要約するとき": "9-10", "12 新聞を作ろう": "9-10", "13 カンジーはかせの都道府県の旅２": "9-10", "14 ランドセルは海をこえて": "9-10", "15 あなたなら、どう言う": "9-10", "16 パンフレットを読もう": "9-10", "17 いろいろな意味をもつ言葉": "11-12", "18 ごんぎつね": "11-12", "19 クラスみんなで決めるには": "11-12", "20 世界にほこる和紙": "11-12", "21 慣用句": "1-2", "22 プラタナスの木": "1-2", "23 感動を言葉に": "1-2", "24 自分だけの詩集を作ろう": "1-2", "25 熟語の意味": "1-2", "26 ウナギのなぞを追って": "1-2", "27 つながりに気をつけよう": "3", "28 もしものときにそなえよう": "3", "29 まちがえやすい漢字": "3", "30 初雪のふる日": "3"}, "５年生": {"1 なまえつけてよ": "4-5", "2 図書館を使いこなそう": "4-5", "3 漢字の成り立ち": "4-5", "4 きいて、きいて、きいてみよう": "4-5", "5 見立てる／言葉の意味が分かること": "6-7", "6 和語・漢語・外来語": "6-7", "7 日常を十七音で": "6-7", "8 目的に応じて引用するとき": "6-7", "9 みんなが過ごしやすい町へ": "6-7", "10 同じ読み方の漢字": "9-10", "11 作家で広げるわたしたちの読書／カレーライス": "9-10", "12 新聞を読もう": "9-10", "13 敬語": "9-10", "14 たずねびと": "9-10", "15 漢字の読み方と使い方": "11-12", "16 よりよい学校生活のために": "11-12", "17 固有種が教えてくれること／グラフや表を用いて書こう": "11-12", "18 カンジー博士の暗号解読": "1-2", "19 やなせたかし――アンパンマンの勇気": "1-2", "20 あなたは、どう考える": "1-2", "21 想像力のスイッチを入れよう": "1-2", "22 複合語": "3", "23 伝わる表現を選ぼう": "3", "24 提案しよう、言葉とわたしたち": "3", "25 大造じいさんとガン": "3"}, "６年生": {"1 帰り道": "4-5", "2 地域の施設を活用しよう": "4-5", "3 漢字の形と音・意味": "4-5", "4 聞いて、考えを深めよう": "6-7", "5 笑うから楽しい／時計の時間と心の時間": "6-7", "6 話し言葉と書き言葉": "6-7", "7 たのしみは": "6-7", "8 文の組み立て": "6-7", "9 私たちにできること": "9-10", "10 私と本／森へ": "9-10", "11 利用案内を読もう": "9-10", "12 熟語の成り立ち": "9-10", "13 やまなし／イーハトーヴの夢": "11-12", "14 みんなで楽しく過ごすために": "11-12", "15 『鳥獣戯画』を読む／日本文化を発信しよう": "11-12", "16 カンジー博士の漢字学習の秘伝": "1-2", "17 狂言 柿山伏": "1-2", "18 詩を朗読してしょうかいしよう": "1-2", "19 仮名の由来": "1-2", "20 メディアと人間社会／大切な人と深くつながるために": "1-2", "21 漢字を正しく使えるように": "3", "22 人を引きつける表現": "3", "23 思い出を言葉に": "3", "24 今、私は、ぼくは": "3", "25 海の命": "3"}}};
+
+        // ===== テストモード（書きテスト、2026-12-24 追加） =====
+        // 出題は「書けるかな？」と同じ問題データから、学年×教科書×月範囲（2か月分）で選ぶ。
+        // 書き方は、kanjiWriteMode の設定にかかわらず常にデジタルモード（しげの指示 2026-12-25）。
+        // テストが kanjiWriteMode の保存値を読み書きすることはない（本編のモード選択は不変）。
+        // - デジタル: createDigitalWordBox をそのまま使うので、判定・ポイント
+        //   （1字完成5pt／答えを見た字3pt／再完成1pt）・kanjiWriteDigital の記録は本編と全く同じ。
+        //   ただしテストでは、答えを見ても復習リスト（kanjiReviewList）へは登録しない（ctx.noReview）。
+        // テスト専用の保存キーは作らない（設定はセッション内だけ、結果は保存しない）。
+        window.TEST_RANGES = [
+            { key: '4-5', label: '4・5月' },
+            { key: '6-7', label: '6・7月' },
+            { key: '9-10', label: '9・10月' },
+            { key: '11-12', label: '11・12月' },
+            { key: '1-2', label: '1・2月' },
+            { key: '3', label: '3月' }
+        ];
+        window.testRangeLabel = function(key) {
+            const r = window.TEST_RANGES.find(r => r.key === key);
+            return r ? r.label : key;
+        };
+        // その学年・今の教科書で、月範囲に属する問題を返す
+        window.testProblemsFor = function(grade, rangeKey) {
+            const mode = window.getTextbookMode();
+            const table = ((window.UNIT_MONTH_RANGES || {})[mode] || {})[grade] || {};
+            return allProblems.filter(p => p.grade === grade && table[window.unitOf(p)] === rangeKey);
+        };
+
+        let testSession = null;
+
+        window.goToTestMode = async () => {
+            window.goToTopMode();
+            document.getElementById('topPage').style.display = 'none';
+            document.getElementById('testContainer').style.display = 'flex';
+            document.getElementById('backToTopBtnMain').style.display = 'block';
+            await window.ensureProblemsLoaded();
+            window.buildTestSetup();
+            window.showTestArea('testSetupArea');
+        };
+        window.showTestArea = function(id) {
+            // 一覧表示以外の画面では、画面いっぱい固定（test-fit）を外して通常の表示に戻す
+            if (id !== 'testPlayArea') { const tc = document.getElementById('testContainer'); if (tc) tc.classList.remove('test-fit'); document.body.classList.remove('test-paper-open'); }
+            ['testSetupArea', 'testPlayArea', 'testResultArea'].forEach(a => {
+                const el = document.getElementById(a);
+                if (el) el.style.display = (a === id) ? 'flex' : 'none';
+            });
+        };
+        window.buildTestSetup = function() {
+            const tb = document.getElementById('testTextbookLabel');
+            if (tb) tb.textContent = window.getTextbookMode() === 'mitsumura' ? '光村図書' : '東京書籍';
+            const wm = document.getElementById('testWriteModeLabel');
+            if (wm) wm.textContent = 'デジタル'; // テストはデジタル固定（kanjiWriteMode は見ない）
+            const gsel = document.getElementById('testGradeSelector');
+            if (gsel && !gsel.options.length) {
+                const grades = [...new Set(allProblems.map(p => p.grade).filter(v => v))].sort((a, b) => unitOrder.indexOf(a) - unitOrder.indexOf(b));
+                grades.forEach(g => gsel.innerHTML += `<option value="${g}">${g}</option>`);
+                // 前回「書けるかな？」などで選んだ学年があれば合わせる
+                const cur = document.getElementById('gradeSelector');
+                if (cur && grades.includes(cur.value)) gsel.value = cur.value;
+            }
+            const rsel = document.getElementById('testRangeSelector');
+            if (rsel && !rsel.options.length) {
+                window.TEST_RANGES.forEach(r => rsel.innerHTML += `<option value="${r.key}">${r.label}</option>`);
+            }
+            window.testSetupChanged();
+        };
+        window.testSetupChanged = function() {
+            const grade = document.getElementById('testGradeSelector').value;
+            const rangeKey = document.getElementById('testRangeSelector').value;
+            const want = parseInt(document.getElementById('testCountSelector').value, 10) || 10;
+            const info = document.getElementById('testSetupInfo');
+            if (!grade || !rangeKey) { if (info) info.textContent = ''; return; }
+            const n = window.testProblemsFor(grade, rangeKey).length;
+            if (!info) return;
+            if (n === 0) info.textContent = 'この範囲には 問題が ありません';
+            else if (n < want) info.textContent = `この範囲には ${n}問 あるよ（${n}問だけ 出るよ）`;
+            else info.textContent = `この範囲には ${n}問 あるよ`;
+        };
+
+        window.startTest = function() {
+            const grade = document.getElementById('testGradeSelector').value;
+            const rangeKey = document.getElementById('testRangeSelector').value;
+            const want = parseInt(document.getElementById('testCountSelector').value, 10) || 10;
+            if (!grade || !rangeKey) return;
+            window.startTestWith(grade, rangeKey, want);
+        };
+        window.startTestAgain = function() {
+            if (!testSession) { window.showTestArea('testSetupArea'); return; }
+            window.startTestWith(testSession.grade, testSession.rangeKey, testSession.want);
+        };
+        window.startTestWith = function(grade, rangeKey, want) {
+            const pool = window.testProblemsFor(grade, rangeKey);
+            if (!pool.length) { window.showTestArea('testSetupArea'); return; }
+            const shuffled = pool.slice().sort(() => Math.random() - 0.5);
+            const problems = shuffled.slice(0, Math.min(want, shuffled.length));
+            testSession = {
+                grade, rangeKey, want,
+                problems, idx: 0, results: problems.map(() => null),
+                mode: 'digital', // テストは常にデジタル（kanjiWriteMode の設定・保存値には触らない）
+                cards: [], zoom: -1
+            };
+            // 紙のテスト形式（2026-12-25）: 全問分のカードを最初に作って使い回す。
+            // カードを作り直すと、なぞった跡が消えたりポイントが二重に付いたりするので、
+            // 1問のカードはテスト中ずっと同じものを使う。
+            testSession.cards = problems.map((p, i) => window.buildTestCard(p, i));
+            window.showTestArea('testPlayArea');
+            window.renderTestPaper();
+            window.updateTestProgress();
+        };
+        window.quitTest = function() {
+            testSession = null;
+            document.body.classList.remove('test-paper-open');
+            window.goToTopMode();
+        };
+
+        // よみがなを、マスと「答え」ボタンの間に縦書きで出す（しげの指示 2026-12-25。
+        // 2026-12-24 の「マスの右に横書き」を置き換え）。
+        // テストモードと書けるかな？本編、デジタル／ノート両モードで共用する。
+        // 問題データの読みは語単位（{学校|がっこう} の形）で、1字ごとの読みは確実に
+        // 分けられない（熟字訓・送りがな等）ため、語全体の読みを1つだけ出す。
+        // createDigitalWordBox / createWordAnswerBox の中身（判定・ポイント・復習登録・
+        // 答え表示位置）には触らず、できあがった要素の中に差し込むだけ:
+        // - デジタル: 最初の字の .digital-masu-side の中、マス（.digital-masu-holder）と
+        //   その字の「答え」ボタンの間
+        // - ノート: マス群（答え表示の枠）と「答え」ボタンの間（ボタンの親要素の中）
+        // 見た目は .yomi-vert（縦書き）。
+        window.wrapBoxWithYomi = function(boxEl, reading) {
+            const yomi = document.createElement('div');
+            yomi.className = 'yomi-vert';
+            yomi.textContent = reading;
+            const masuSide = boxEl.querySelector('.digital-masu-side');
+            if (masuSide) {
+                const btn = Array.from(masuSide.children).find(el => el.tagName === 'BUTTON');
+                if (btn) masuSide.insertBefore(yomi, btn);
+                else masuSide.appendChild(yomi);
+                return boxEl;
+            }
+            const ansBtn = Array.from(boxEl.querySelectorAll('button')).find(el => el.textContent.includes('答'));
+            if (ansBtn && ansBtn.parentElement) ansBtn.parentElement.insertBefore(yomi, ansBtn);
+            return boxEl;
+        };
+
+        // 1問分のカード（問題文＋デジタルのマス）を作る。作り方は今までの1問表示と同じで、
+        // 判定・ポイント・kanjiWriteDigital の記録は本編デジタルモードと全く同じ経路。
+        // テストでは、答えを見ても復習リスト（kanjiReviewList）へは登録しない（ctx.noReview）。
+        window.buildTestCard = function(p, idx) {
+            const card = document.createElement('div');
+            card.style.cssText = 'width: auto; max-width: 100%; height: auto; min-height: 0; max-height: none; display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; padding: 16px; margin: 0; writing-mode: vertical-rl; gap: 20px; box-sizing: border-box; background: #f7fafc; border-radius: 15px; border-top: 5px solid #dd6b20; box-shadow: 0 4px 6px rgba(0,0,0,0.05); position: relative;';
+            const sentenceDiv = document.createElement('div');
+            sentenceDiv.className = 'sentence';
+            sentenceDiv.style.cssText = 'margin: 0; font-size: 1.5rem; line-height: 2;';
+            sentenceDiv.innerHTML = p.sentence.replace(/\{.+?\|(.+?)\}/g, '<span style="text-decoration:underline; text-decoration-color:#cbd5e0; text-decoration-thickness:2px;">$1</span>');
+            const boxesWrap = document.createElement('div');
+            boxesWrap.style.cssText = 'display: flex; flex-direction: row; gap: 20px; flex-wrap: wrap; justify-content: flex-start; align-items: flex-start; flex: 1;';
+            card.appendChild(sentenceDiv);
+            card.appendChild(boxesWrap);
+
+            const blanks = [];
+            String(p.sentence).split(/(\{.+?\|.+?\})/).forEach(part => {
+                if (part.startsWith('{') && part.endsWith('}')) {
+                    const [kanji, reading] = part.slice(1, -1).split('|');
+                    blanks.push({ kanji, reading });
+                }
+            });
+            // この問題の字ごとの状態（完成したか・答えを見たか）
+            const q = { chars: [] };
+            blanks.forEach((b, wi) => Array.from(b.kanji).forEach((ch, ci) => q.chars.push({ wi, ci, ch, peeked: false, done: false })));
+
+            const ctx = window.beginDigitalProblem(p);
+            ctx.noReview = true; // テストでは復習リストに登録しない
+            ctx.onTestEvent = (type, wi, ci) => {
+                const cell = q.chars.find(c => c.wi === wi && c.ci === ci);
+                if (!cell) return;
+                if (type === 'peek') cell.peeked = true;
+                if (type === 'char') cell.done = true;
+            };
+            blanks.forEach((b, wi) => boxesWrap.appendChild(window.wrapBoxWithYomi(window.createDigitalWordBox(b.kanji, b.reading, ctx, wi), b.reading)));
+            return { el: card, q };
+        };
+
+        // テスト用紙（全問の一覧）を出す。書けた問題は緑色＋「✓ おわった」、まだの問題は「まだ」。
+        window.renderTestPaper = function() {
+            const s = testSession;
+            if (!s) return;
+            document.getElementById('testZoomArea').style.display = 'none';
+            const paper = document.getElementById('testPaperArea');
+            paper.style.display = '';
+            paper.innerHTML = '';
+            const sheet = document.createElement('div');
+            // 問題数に合わせて列数・行数・文字の大きさを変え、スクロールなしで全問が見えるようにする
+            const nQ = s.problems.length;
+            sheet.className = 'test-paper ' + (nQ <= 10 ? 'fit10' : (nQ <= 20 ? 'fit20' : 'fit50'));
+            document.getElementById('testContainer').classList.add('test-fit');
+            document.body.classList.add('test-paper-open');
+            s.problems.forEach((p, i) => {
+                const tile = document.createElement('div');
+                tile.className = 'test-tile' + (s.results[i] ? ' done' : '');
+                const head = document.createElement('div');
+                head.className = 'test-tile-head';
+                const num = document.createElement('span');
+                num.className = 'test-tile-num';
+                num.textContent = (i + 1) + '問目';
+                const mark = document.createElement('span');
+                mark.className = 'test-tile-mark';
+                mark.textContent = s.results[i] ? '✓ おわった' : 'まだ';
+                head.appendChild(num);
+                head.appendChild(mark);
+                tile.appendChild(head);
+                const sent = document.createElement('div');
+                sent.className = 'test-tile-sentence';
+                sent.innerHTML = p.sentence.replace(/\{.+?\|(.+?)\}/g, '<span class="blank">$1</span>');
+                tile.appendChild(sent);
+                const boxes = document.createElement('div');
+                boxes.className = 'test-tile-boxes';
+                let nChars = 0;
+                String(p.sentence).split(/(\{.+?\|.+?\})/).forEach(part => {
+                    if (part.startsWith('{') && part.endsWith('}')) nChars += Array.from(part.slice(1, -1).split('|')[0]).length;
+                });
+                for (let k = 0; k < nChars; k++) {
+                    const b = document.createElement('span');
+                    b.className = 'test-tile-box';
+                    boxes.appendChild(b);
+                }
+                tile.appendChild(boxes);
+                tile.onclick = () => window.openTestZoom(i);
+                sheet.appendChild(tile);
+            });
+            paper.appendChild(sheet);
+        };
+
+        // 問題をタップした時: その問題を拡大して、マスに書けるようにする
+        window.openTestZoom = function(i) {
+            const s = testSession;
+            if (!s || !s.cards[i]) return;
+            s.zoom = i;
+            document.getElementById('testContainer').classList.remove('test-fit');
+            document.body.classList.remove('test-paper-open');
+            document.getElementById('testPaperArea').style.display = 'none';
+            const zoom = document.getElementById('testZoomArea');
+            zoom.style.display = 'flex';
+            const area = document.getElementById('testCardArea');
+            area.innerHTML = '';
+            area.appendChild(s.cards[i].el);
+            window.updateTestProgress();
+            const play = document.getElementById('testPlayArea');
+            if (play) play.scrollIntoView({ block: 'start' });
+        };
+
+        // 拡大中の問題を判定する。全部の字が書けていたら、その問題を判定して
+        // 「おわった」にする。途中なら判定せず、なぞった跡はカードに残る。
+        // 「テストに もどる」と「前へ／次へ」の移動で共通に使う（扱いをそろえるため）。
+        // 判定は results への記録だけで、ポイントは字の完成時に付く従来の経路のまま。
+        // すでに「おわった」問題をもう一度判定しても、結果は同じ値になるだけで、
+        // ポイントが二重に付くことはない。
+        window.judgeTestZoom = function() {
+            const s = testSession;
+            if (!s) return;
+            const i = s.zoom;
+            if (i >= 0 && s.cards[i]) {
+                const q = s.cards[i].q;
+                if (q.chars.every(c => c.done)) {
+                    const wrong = q.chars.filter(c => c.peeked).map(c => c.ch);
+                    s.results[i] = { correct: wrong.length === 0, wrongChars: wrong };
+                }
+            }
+        };
+
+        // 拡大画面からテスト用紙に戻る。
+        window.backToTestPaper = function() {
+            const s = testSession;
+            if (!s) return;
+            window.judgeTestZoom();
+            s.zoom = -1;
+            window.renderTestPaper();
+            window.updateTestProgress();
+            const play = document.getElementById('testPlayArea');
+            if (play) play.scrollIntoView({ block: 'start' });
+        };
+
+        // 拡大表示のまま、前／次の問題へ直接移動する（しげの指示 2026-12-26）。
+        // 移動する前に、今の問題を「テストに もどる」とまったく同じ扱いで判定する。
+        window.moveTestZoom = function(delta) {
+            const s = testSession;
+            if (!s || s.zoom < 0) return;
+            const next = s.zoom + delta;
+            if (next < 0 || next >= s.problems.length) return;
+            window.judgeTestZoom();
+            window.openTestZoom(next);
+        };
+
+        window.updateTestProgress = function() {
+            const s = testSession;
+            if (!s) return;
+            const done = s.results.filter(r => r).length;
+            const el = document.getElementById('testProgress');
+            if (el) el.textContent = (s.zoom >= 0)
+                ? (s.zoom + 1) + '問目を 書いているよ（全' + s.problems.length + '問中 ' + done + '問 おわった）'
+                : '全' + s.problems.length + '問中 ' + done + '問 おわったよ';
+            const btn = document.getElementById('testResultBtn');
+            if (btn) btn.style.display = (done >= s.problems.length) ? '' : 'none';
+            // 拡大表示の「前へ／次へ」: 端の問題では押せない表示にする
+            const prevBtn = document.getElementById('testPrevBtn');
+            if (prevBtn) {
+                const dis = !(s.zoom > 0);
+                prevBtn.disabled = dis;
+                prevBtn.style.opacity = dis ? '0.35' : '1';
+                prevBtn.style.cursor = dis ? 'default' : 'pointer';
+            }
+            const nextBtn = document.getElementById('testNextBtn');
+            if (nextBtn) {
+                const dis = !(s.zoom >= 0 && s.zoom < s.problems.length - 1);
+                nextBtn.disabled = dis;
+                nextBtn.style.opacity = dis ? '0.35' : '1';
+                nextBtn.style.cursor = dis ? 'default' : 'pointer';
+            }
+        };
+
+        window.showTestResult = function() {
+            const s = testSession;
+            if (!s) return;
+            if (s.results.some(r => !r)) return; // 全問おわるまでは結果を開かない
+            const total = s.problems.length;
+            const score = s.results.filter(r => r && r.correct).length;
+            document.getElementById('testResultScore').textContent = `${total}問中 ${score}問 書けたよ！`;
+            const wrongEl = document.getElementById('testResultWrong');
+            wrongEl.innerHTML = '';
+            const seen = new Set();
+            const wrongChars = [];
+            s.results.forEach(r => { if (r) r.wrongChars.forEach(ch => { if (!seen.has(ch)) { seen.add(ch); wrongChars.push(ch); } }); });
+            if (!wrongChars.length) {
+                wrongEl.innerHTML = '<div style="font-size: 1.2rem; font-weight: bold; color: #38a169;">なかったよ！すごい！</div>';
+            } else {
+                wrongChars.forEach(ch => {
+                    const chip = document.createElement('span');
+                    chip.style.cssText = 'display: inline-block; font-size: 1.6rem; font-weight: bold; color: #2d3748; background: #fff5eb; border: 2px solid #fbd38d; border-radius: 12px; padding: 6px 14px;';
+                    chip.textContent = ch;
+                    wrongEl.appendChild(chip);
+                });
+            }
+            window.showTestArea('testResultArea');
         };
 
         window.goToPracticeMode = async () => {
@@ -2334,7 +2900,8 @@ function kkCreatePanel(container,kanji,hooks){
                     const box = digitalSession
                         ? window.createDigitalWordBox(data.kanji, data.reading, digitalCtx, wi)
                         : window.createWordAnswerBox(data.kanji, data.reading);
-                    canvasesWrapper.appendChild(box);
+                    // マスと答えボタンの間に縦書きでよみがなを出す（テストモードと同じ。しげの指示 2026-12-25）
+                    canvasesWrapper.appendChild(window.wrapBoxWithYomi(box, data.reading));
                     totalKanjiInCurrentSet += Array.from(data.kanji).length;
                 });
 
@@ -3548,7 +4115,7 @@ function kkCreatePanel(container,kanji,hooks){
         ];
         // ボタン・見出し・説明文の漢字にふりがなを付ける（クイズの答えになる漢字には使わない）
         const UI_FURIGANA = {
-            '作り方':'つくりかた','使う':'つかう','歩':'ほ','友':'とも','々':'くりかえし','水晶':'すいしょう','根本':'こんぽん','指事':'しじ','国字':'こくじ','中国':'ちゅうごく','音読み':'おんよみ','訓読み':'くんよみ','乗り換え':'のりかえ','神様':'かみさま','お供え':'おそなえ','足跡':'あしあと','取り合う':'とりあう','くり返す':'くりかえす','落ち着い':'おちつい','左側':'ひだりがわ','文字':'もじ','道具':'どうぐ','様子':'ようす','記号':'きごう','同じ':'おなじ','左右':'さゆう','窓':'まど','器':'うつわ','旗':'はた','棒':'ぼう','耕す':'たがやす','育てる':'そだてる','鯛':'たい','鮭':'さけ','青':'あお','肉':'にく','買':'か','神':'かみ','台':'だい','伝わり':'つたわり','伝わった':'つたわった','生まれた':'うまれた','当てはめた':'あてはめた','変わった':'かわった','置く':'おく','大きな':'おおきな','開けて':'あけて','付いている':'ついている',
+            '作り方':'つくりかた','使う':'つかう','歩':'ほ','友':'とも','々':'くりかえし','水晶':'すいしょう','根本':'こんぽん','指事':'しじ','国字':'こくじ','中国':'ちゅうごく','音読み':'おんよみ','訓読み':'くんよみ','乗り換え':'のりかえ','神様':'かみさま','お供え':'おそなえ','足跡':'あしあと','取り合う':'とりあう','くり返す':'くりかえす','落ち着い':'おちつい','左側':'ひだりがわ','文字':'もじ','道具':'どうぐ','様子':'ようす','記号':'きごう','同じ':'おなじ','左右':'さゆう','窓':'まど','器':'うつわ','旗':'はた','棒':'ぼう','耕す':'たがやす','育てる':'そだてる','鯛':'たい','鮭':'さけ','青':'あお','肉':'にく','買':'ばい','神':'かみ','台':'だい','伝わり':'つたわり','伝わった':'つたわった','生まれた':'うまれた','当てはめた':'あてはめた','変わった':'かわった','置く':'おく','大きな':'おおきな','開けて':'あけて','付いている':'ついている',
             '日連続':'にちれんぞく','今まで':'いままで','取り組んだ':'とりくんだ','やり直し':'やりなおし',
             '間違えても':'まちがえても','大丈夫':'だいじょうぶ','もう一度':'もういちど','詳しい':'くわしい',
             '読み方':'よみかた','正しい':'ただしい','横画':'おうかく',
@@ -3563,24 +4130,24 @@ function kkCreatePanel(container,kanji,hooks){
             '表して':'あらわして','作られた':'つくられた','作った':'つくった','動き':'うごき','多い':'おおい',
             '明るい':'あかるい','光る':'ひかる','根もと':'ねもと','昔':'むかし','来て':'きて','数':'かず',
             '形':'かたち','峰':'みね','水':'みず','印':'しるし','線':'せん','海':'うみ','池':'いけ',
-            '泳':'およ','洗':'あら','枝':'えだ','柱':'はしら','板':'いた','持':'も','拾':'ひろ','打':'う',
+            '泳':'えい','洗':'せん','枝':'えだ','柱':'はしら','板':'いた','持':'も','拾':'ひろ','打':'う',
             '話':'はな','読':'よ','紙':'かみ','絵':'え','銀':'ぎん','鉄':'てつ','銅':'どう','蚊':'か',
             '蜂':'はち','蝶':'ちょう','駅':'えき','駐':'ちゅう','騎':'き','転':'てん','輪':'わ','雪':'ゆき',
-            '雲':'くも','電':'でん','晴':'は','暗':'くら','曜':'よう','腹':'はら','腕':'うで','脚':'あし',
-            '思':'おも','悲':'かな','忘':'わす','情':'じょう','忙':'いそが','花':'はな','葉':'は','薬':'くすり',
+            '雲':'くも','電':'でん','晴':'せい','暗':'あん','曜':'よう','腹':'はら','腕':'うで','脚':'あし',
+            '思':'おも','悲':'かな','忘':'わす','情':'じょう','忙':'ぼう','花':'はな','葉':'は','薬':'くすり',
             '笛':'ふえ','筆':'ふで','箱':'はこ','家':'いえ','室':'しつ','宿':'やど','国':'くに','園':'えん',
-            '図':'ず','開':'あ','聞':'き','道':'みち','遠':'とお','進':'すす','住':'す','体':'からだ',
-            '貝':'かい','粉':'こな','粒':'つぶ','精':'せい','袖':'そで','被':'かぶ','飯':'めし','飲':'の',
+            '図':'ず','開':'あ','聞':'ぶん','道':'みち','遠':'とお','進':'すす','住':'す','体':'からだ',
+            '貝':'かい','粉':'こな','粒':'つぶ','精':'せい','袖':'そで','被':'かぶ','飯':'めし','飲':'いん',
             '館':'かん','顔':'かお','頭':'あたま','題':'だい','安':'やす','男':'おとこ','田':'た','力':'ちから',
-            '門':'もん','問':'と','働':'はたら','畑':'はたけ','人':'ひと','動':'うご','火':'ひ','女':'おんな',
-            '字':'じ','画':'かく','音':'おと','問':'もん','今':'いま','見':'み','書':'か','順':'じゅん',
+            '門':'もん','問':'と','働':'どう','畑':'はたけ','人':'ひと','動':'うご','火':'ひ','女':'おんな',
+            '字':'じ','画':'かく','音':'おと','問':'もん','今':'いま','見':'けん','書':'か','順':'じゅん',
             '読':'よ','込':'こ','中':'ちゅう','上':'うえ','下':'した','長':'なが','短':'みじか','点':'てん',
             '払い':'はらい','違う':'ちがう','口':'くち','鳥':'とり','島':'しま','山':'やま','木':'き',
             '手':'て','耳':'みみ','舌':'した','五':'ご','糸':'いと','弓':'ゆみ','虫':'むし','右':'みぎ',
             '左':'ひだり','未':'み','末':'まつ','土':'つち','士':'し','日':'ひ','目':'め','白':'しろ',
-            '自':'じ','大':'おお','太':'ふと','小':'ちい','少':'すく','本':'ほん','入':'はい','刀':'かたな',
-            '毛':'け','牛':'うし','午':'ご','石':'いし','清':'きよ','地':'ち','技':'わざ','待':'ま',
-            '買':'か','売':'う','語':'ご','続':'つづ','暑':'あつ','者':'もの','弱':'よわ','強':'つよ',
+            '自':'じ','大':'おお','太':'ふと','小':'ちい','少':'すく','本':'ほん','入':'にゅう','刀':'かたな',
+            '毛':'け','牛':'うし','午':'ご','石':'いし','清':'せい','地':'ち','技':'わざ','待':'ま',
+            '買':'ばい','売':'う','語':'ご','続':'つづ','暑':'あつ','者':'もの','弱':'よわ','強':'つよ',
             '勉':'べん','免':'めん','天':'てん','夫':'ふ','王':'おう','玉':'たま','引':'ひ','母':'はは',
             '毎':'まい','先':'さき','光':'ひかり','学':'がく','汽':'き','気':'き','元':'げん','兄':'あに',
             '昼':'ひる','往':'おう','注':'そそ','永':'えい','洋':'よう','羊':'ひつじ','味':'あじ','命':'いのち',
@@ -3588,12 +4155,12 @@ function kkCreatePanel(container,kanji,hooks){
             '旅':'たび','族':'ぞく','両':'りょう','雨':'あめ','緑':'みどり','録':'ろく','礼':'れい','札':'ふだ',
             '食へん':'しょくへん','魚へん':'さかなへん','馬へん':'うまへん','車へん':'くるまへん','米へん':'こめへん','虫へん':'むしへん',
             '感じ':'かんじ','取り組んでいる':'とりくんでいる','年生':'ねんせい','多め':'おおめ','足りない':'たりない','付けた':'つけた','付き方':'つきかた','右側':'みぎがわ','部分':'ぶぶん','お金':'おかね',
-            '言':'い','流':'なが','集':'あつ','通':'とお','物':'もの','布':'ぬの','魚':'さかな','馬':'うま',
+            '言':'い','流':'なが','集':'しゅう','通':'とお','物':'もの','布':'ぬの','魚':'さかな','馬':'うま',
             '車':'くるま','回':'まわ','心':'こころ','竹':'たけ','間':'ま','金':'かね','米':'こめ','服':'ふく',
             '頁':'おおがい','表':'あらわ','一':'いち','二':'に','三':'さん','付':'つ','儿':'ひとあし','出':'で',
             '尺':'しゃく','央':'おう','甲':'こう','東':'ひがし','主':'ぬし','犬':'いぬ','千':'せん','斜':'ななめ',
             '矢':'や','氷':'こおり','衣':'ころも','冬':'ふゆ','寒':'さむ','専':'せん','十':'じゅう','正':'ただ',
-            '林':'はやし','森':'もり','休':'やす','明':'あか','月':'つき','川':'かわ','全':'ぜん','押':'お'
+            '林':'はやし','森':'もり','休':'きゅう','明':'めい','月':'つき','川':'かわ','全':'ぜん','押':'お','休む':'やすむ','聞く':'きく','見る':'みる','見て':'みて','買う':'かう','集まる':'あつまる','飲む':'のむ','入れる':'いれる','入る':'はいる'
         };
         window.addUiFurigana = function(text) {
             const words = Object.keys(UI_FURIGANA).sort((a,b) => b.length - a.length);
@@ -4174,10 +4741,17 @@ function kkCreatePanel(container,kanji,hooks){
                 if (anyInput) anyInput.focus();
             }, 50);
         };
-        window.addEventListener('DOMContentLoaded', () => {
-            window.loadProgressFromStorage();
-            window.updateReviewBadge();
-            window.updateTopTrivia();
+        // 初期化: スクリプトが DOMContentLoaded の前・後のどちらで実行されても、
+        // 必ず一度だけ走るようにする（Googleサイト埋め込みなど描画タイミングが
+        // 通常と違う環境でも、学年・単元の選択肢が必ず作られるように）。
+        // 途中でエラーが出ても、問題データの読込までは必ず進める。
+        let kanjiInitDone = false;
+        window.runKanjiInit = function() {
+            if (kanjiInitDone) return;
+            kanjiInitDone = true;
+            try { window.loadProgressFromStorage(); } catch(e) { console.error('初期化エラー:', e); }
+            try { window.updateReviewBadge(); } catch(e) {}
+            try { window.updateTopTrivia(); } catch(e) {}
             setInterval(() => window.updateTopTrivia(), 60000);
             window.fetchProblems();
             const km = location.hash.match(/^#kanji=(.+)$/);
@@ -4186,7 +4760,13 @@ function kkCreatePanel(container,kanji,hooks){
                 window.goToKanjiPracticeMode();
                 window.showKanjiDetail(kanji);
             }
-        });
+            // データの到着が遅い環境向けに、少し置いてから読み直す
+            [1500, 4000].forEach(ms => setTimeout(() => {
+                if (allProblems.length === 0) window.fetchProblems();
+            }, ms));
+        };
+        window.onDomReady(window.runKanjiInit);
+        window.addEventListener('load', () => window.runKanjiInit());
   </script>
  </body>
 </html>
