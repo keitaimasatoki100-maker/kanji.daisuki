@@ -311,8 +311,6 @@
           #cardsArea .digital-masu-side > button { min-width: 72px !important; padding-left: 8px !important; padding-right: 8px !important; }
           #cardsArea .digital-masu-side .yomi-vert { font-size: 1.0rem; }
         }
-        /* 拡大画面でマスと「答え」ボタンが画面からはみ出さないように（テスト用紙の拡大表示だけ） */
-        #testCardArea .digital-masu-side { flex-wrap: wrap; }
         /* スマホでテストの拡大表示を開くと、マスの左端が画面外に出て書けなかった（2026-12-26 しげの報告）。
            原因: テストのカードは縦書き（writing-mode: vertical-rl）で問題文とマスが横に並び、
            マス一式（マス240px＋よみがな＋「答え」ボタン96px＝約376px）がカードの内側より広いため、
@@ -330,6 +328,8 @@
           #testCardArea .digital-masu-side > button { min-width: 78px !important; padding-left: 10px !important; padding-right: 10px !important; }
           #testCardArea .yomi-vert { font-size: 1.05rem; }
         }
+        /* 拡大画面でマスと「答え」ボタンが画面からはみ出さないように（テスト用紙の拡大表示だけ） */
+        #testCardArea .digital-masu-side { flex-wrap: wrap; }
 
         #printPage { display: none; background: #e2e8f0; min-height: 100vh; width: 100vw; writing-mode: horizontal-tb; padding: 20px; box-sizing: border-box; overflow-y: auto; flex-direction: column; align-items: center; gap: 20px; }
         .print-controls { background: white; padding: 15px 25px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; width: 100%; max-width: 1000px; box-sizing: border-box; z-index: 10; }
@@ -557,6 +557,16 @@
           <div class="controls" style="gap: 15px; margin-right: 5px; padding-top: 0; flex-shrink: 0;">
               <button onclick="prevReadingProblem()" style="padding: 15px 8px; font-size: 1rem; font-weight: bold; background: #e2e8f0; color: #4a5568; border-radius: 12px; border: none; cursor: pointer; writing-mode: vertical-rl;"><ruby>前<rt>まえ</rt></ruby>へ</button>
               <button onclick="nextReadingProblem()" style="padding: 15px 8px; font-size: 1rem; font-weight: bold; background: #48bb78; color: white; border-radius: 12px; border: none; cursor: pointer; writing-mode: vertical-rl;"><ruby>次<rt>つぎ</rt></ruby>へ</button>
+              <button onclick="window.endReadingGame()" style="padding: 15px 8px; font-size: 1rem; font-weight: bold; background: #718096; color: white; border-radius: 12px; border: none; cursor: pointer; writing-mode: vertical-rl;">おわる</button>
+          </div>
+      </div>
+      <div id="readResultArea" style="display: none; writing-mode: horizontal-tb; flex-direction: column; align-items: center; justify-content: center; gap: 14px; margin: auto; padding: 20px 6px; flex-grow: 1; text-align: center; width: 230px; max-width: 58vw; box-sizing: border-box;">
+          <div id="readResultTitle" style="font-size: 1.6rem; font-weight: bold; color: #dd6b20;"><ruby>結果<rt>けっか</rt></ruby></div>
+          <div id="readResultScore" style="font-size: 1.8rem; font-weight: bold; color: #2d3748;"></div>
+          <div id="readResultDetail" style="font-size: 1.2rem; font-weight: bold; color: #4a5568; line-height: 2; max-width: 100%; overflow-wrap: break-word;"></div>
+          <div style="display: flex; flex-direction: column; gap: 12px; align-items: stretch; width: 100%;">
+              <button onclick="window.resetReadModeToSelect()" style="min-height: 52px; background: linear-gradient(135deg, #ed8936, #dd6b20); color: white; border: none; padding: 12px 30px; border-radius: 999px; font-size: 1.2rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.15);">もう<ruby>一度<rt>いちど</rt></ruby></button>
+              <button onclick="window.goToTopMode()" style="min-height: 52px; background: linear-gradient(135deg, #718096, #4a5568); color: white; border: none; padding: 12px 30px; border-radius: 999px; font-size: 1.2rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.15);">トップへ<ruby>戻<rt>もど</rt></ruby>る</button>
           </div>
       </div>
   </div>
@@ -3160,6 +3170,10 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
         let readRemainingTime = null;
         let readFinishTimeout = null;
         let readSessionId = 0;
+        let readSessionSolvedKeys = new Set();
+        let readSessionPoints = 0;
+        let readSessionLimit = null;
+        let readSessionStartAt = 0;
 
         window.goToReadingMode = async () => {
             window.goToTopMode();
@@ -3177,6 +3191,7 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
             readSessionId++;
             document.getElementById('readTimeSelectArea').style.display = 'flex';
             document.getElementById('readGameArea').style.display = 'none';
+            document.getElementById('readResultArea').style.display = 'none';
             document.getElementById('readTimerDisplay').textContent = '';
         };
 
@@ -3197,9 +3212,14 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
 
             currentReadIndex = 0;
             readSessionId++;
+            readSessionSolvedKeys = new Set();
+            readSessionPoints = 0;
+            readSessionLimit = seconds;
+            readSessionStartAt = Date.now();
             if (readFinishTimeout) { clearTimeout(readFinishTimeout); readFinishTimeout = null; }
             document.getElementById('readTimeSelectArea').style.display = 'none';
             document.getElementById('readGameArea').style.display = 'flex';
+            document.getElementById('readResultArea').style.display = 'none';
             
             if (readTimerInterval) clearInterval(readTimerInterval);
             
@@ -3237,11 +3257,44 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
         window.finishReadingGame = () => {
             if (window.showToast) window.showToast('⏱️ じかんぎれ！');
             document.querySelectorAll('.reading-input').forEach(i => i.disabled = true);
+            if (readTimerInterval) { clearInterval(readTimerInterval); readTimerInterval = null; }
             readSessionId++;
+            const finishedSession = readSessionId;
             readFinishTimeout = setTimeout(() => {
                 readFinishTimeout = null;
-                window.resetReadModeToSelect();
-            }, 2500);
+                if (finishedSession !== readSessionId) return;
+                if (document.getElementById('readingContainer').style.display === 'none') return;
+                window.showReadResult('timeup');
+            }, 1500);
+        };
+
+        window.endReadingGame = () => {
+            window.showReadResult('end');
+        };
+
+        window.showReadResult = (reason) => {
+            if (readTimerInterval) { clearInterval(readTimerInterval); readTimerInterval = null; }
+            if (readFinishTimeout) { clearTimeout(readFinishTimeout); readFinishTimeout = null; }
+            readSessionId++;
+            document.querySelectorAll('.reading-input').forEach(i => i.disabled = true);
+            document.getElementById('readTimeSelectArea').style.display = 'none';
+            document.getElementById('readGameArea').style.display = 'none';
+            const solvedCount = readSessionSolvedKeys.size;
+            const elapsedSec = readSessionStartAt ? Math.max(0, Math.floor((Date.now() - readSessionStartAt) / 1000)) : 0;
+            const em = Math.floor(elapsedSec / 60);
+            const es = elapsedSec % 60;
+            document.getElementById('readResultTitle').innerHTML = reason === 'timeup'
+                ? '⏱️ <ruby>時間<rt>じかん</rt></ruby>ぎれ！'
+                : '<ruby>結果<rt>けっか</rt></ruby>';
+            document.getElementById('readResultScore').textContent = `${solvedCount}問 とけたよ！`;
+            let detail = `⭐ ${readSessionPoints}pt ゲット！<br>⏱️ ${em}分${es}秒`;
+            if (reason !== 'timeup' && readSessionLimit !== null && readRemainingTime !== null && readRemainingTime > 0) {
+                const rm = Math.floor(readRemainingTime / 60);
+                const rs = readRemainingTime % 60;
+                detail += `<br>（のこり ${rm}分${rs}秒）`;
+            }
+            document.getElementById('readResultDetail').innerHTML = detail;
+            document.getElementById('readResultArea').style.display = 'flex';
         };
 
         window.onReadGradeChange = () => {
@@ -3394,13 +3447,16 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
                 const rewardKey = probKey ? `${probKey}|${allInputs.indexOf(input)}` : '';
                 if (probKey && !attemptedProblems.has(probKey)) { attemptedProblems.add(probKey); window.saveProgressToStorage(); }
                 if (!rewardKey || !rewardedReadBlanks.has(rewardKey)) {
-                    readScore += (probKey && currentReadSolvedBefore) ? 1 : 3;
+                    const gainedPt = (probKey && currentReadSolvedBefore) ? 1 : 3;
+                    readScore += gainedPt;
+                    readSessionPoints += gainedPt;
                     if (rewardKey) { rewardedReadBlanks.add(rewardKey); window.saveRewardedReadBlanks(); }
                 }
                 window.updateScoreDisplay();
                 if(allInputs.every(i => i.classList.contains('correct'))) {
                     if (probKey) {
                         answeredProblems.add(probKey);
+                        readSessionSolvedKeys.add(probKey);
                         allInputs.forEach((_, i) => rewardedReadBlanks.delete(`${probKey}|${i}`));
                         window.saveRewardedReadBlanks();
                         window.saveProgressToStorage();
