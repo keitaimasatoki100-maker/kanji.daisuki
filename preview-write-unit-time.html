@@ -503,10 +503,7 @@
           <select id="gradeSelector" onchange="onGradeChange()" style="background: white; border: 2px solid #cbd5e0; border-radius: 12px; padding: 8px 12px; font-size: 0.7rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;"><option value="">学年（がくねん）...</option></select>
           <!-- 単元は下の一覧ボタンから選ぶ（算数パワーアップ式）。このセレクトは選択状態の保持専用に残し、表示はしない -->
           <select id="unitSelector" onchange="onUnitChange()" style="display: none;"><option value="">単元（たんげん）...</option></select>
-          <select id="rangeSelector" onchange="onRangeChange()" style="background: white; border: 2px solid #cbd5e0; border-radius: 12px; padding: 8px 12px; font-size: 0.7rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;">
-              <option value="up-to">まで</option>
-              <option value="only" selected>だけ</option>
-          </select>
+          <!-- 範囲セレクター（だけ／まで）は廃止（しげの指示 2026-12-30）: 単元は常に1つだけ選ぶ -->
       </div>
       <div id="writeModeTitle" style="color: #e53e3e; font-weight: bold; font-size: 1.5rem; margin-right: 15px; writing-mode: vertical-rl; flex-shrink: 0; white-space: nowrap;">ノートに<ruby>正<rt>ただ</rt></ruby>しい<ruby>字<rt>じ</rt></ruby>を<ruby>書<rt>か</rt></ruby>けるかな？</div>
       <div id="writeModeSwitch" style="writing-mode: vertical-rl; text-orientation: upright; display: flex; flex-direction: column; gap: 8px; align-items: stretch; margin-right: 12px; flex-shrink: 0;">
@@ -2436,10 +2433,35 @@ function kkCreatePanel(container,kanji,hooks){
             return words.every((w, i) => !!doneMap[p.sentence + '|' + i + '|' + w]);
         };
 
+        // ===== 単元一覧の区切り方（月ごと／学期ごと、しげの指示 2026-12-30） =====
+        // 月の割り当てはテストモードと同じ UNIT_MONTH_RANGES をそのまま使う。
+        // 学期は月の割り当てから導く: 1学期=4-5・6-7月、2学期=9-10・11-12月、3学期=1-2・3月。
+        // 区切り方の選択は保存しない（保存キーは増やさない。開くたびに「月ごと」から）。
+        let writeUnitGroupMode = 'month';
+        window.WRITE_MONTH_GROUPS = [
+            { key: '4-5', label: '4・5月ごろ', term: 1 },
+            { key: '6-7', label: '6・7月ごろ', term: 1 },
+            { key: '9-10', label: '9・10月ごろ', term: 2 },
+            { key: '11-12', label: '11・12月ごろ', term: 2 },
+            { key: '1-2', label: '1・2月ごろ', term: 3 },
+            { key: '3', label: '3月ごろ', term: 3 }
+        ];
+        window.writeUnitMonthKey = function(grade, unit) {
+            const mode = window.getTextbookMode ? window.getTextbookMode() : 'tokyo';
+            const table = ((window.UNIT_MONTH_RANGES || {})[mode] || {})[grade] || {};
+            return table[unit] || '';
+        };
+        window.setWriteUnitGroupMode = function(gm) {
+            writeUnitGroupMode = (gm === 'term') ? 'term' : 'month';
+            const gradeEl = document.getElementById('gradeSelector');
+            const grade = gradeEl ? gradeEl.value : '';
+            if (grade) window.renderWriteUnitList(grade);
+        };
+
         // 単元を選ぶと呼ばれる。選択状態は今まで通り unitSelector に持たせる。
         window.chooseWriteUnit = function(unit) {
             window.syncUnit(unit);
-            window.rememberSelection('writing', 'gradeSelector', 'unitSelector', 'rangeSelector');
+            window.rememberSelection('writing', 'gradeSelector', 'unitSelector', null);
             window.filterByUnitWrite();
         };
 
@@ -2469,6 +2491,24 @@ function kkCreatePanel(container,kanji,hooks){
             headGrade.style.cssText = 'font-size: 1.05rem; font-weight: bold; color: #718096; white-space: nowrap;';
             headGrade.textContent = grade;
             head.appendChild(headGrade);
+            // 区切り方の切替（月ごと／学期ごと）。サイトの流儀に合わせ縦書きの丸ボタンにする
+            const groupSwitch = document.createElement('div');
+            groupSwitch.style.cssText = 'display: flex; flex-direction: column; gap: 8px; align-items: stretch; margin-top: 16px;';
+            const groupLabel = document.createElement('div');
+            groupLabel.style.cssText = 'font-weight: bold; color: #2b6cb0; font-size: 0.95rem; text-align: center; white-space: nowrap;';
+            groupLabel.textContent = '区切り方';
+            groupSwitch.appendChild(groupLabel);
+            const mkGroupBtn = (gm, labelHtml) => {
+                const b = document.createElement('button');
+                const active = (writeUnitGroupMode === gm);
+                b.style.cssText = 'writing-mode: vertical-rl; text-orientation: upright; border: 2px solid #2b6cb0; border-radius: 999px; padding: 14px 8px; font-size: 1.05rem; font-weight: bold; cursor: pointer; white-space: nowrap; touch-action: manipulation; ' + (active ? 'background: #2b6cb0; color: white;' : 'background: white; color: #2b6cb0;');
+                b.innerHTML = labelHtml;
+                b.onclick = () => window.setWriteUnitGroupMode(gm);
+                return b;
+            };
+            groupSwitch.appendChild(mkGroupBtn('month', '<ruby>月<rt>つき</rt></ruby>ごと'));
+            groupSwitch.appendChild(mkGroupBtn('term', '<ruby>学期<rt>がっき</rt></ruby>ごと'));
+            head.appendChild(groupSwitch);
             container.appendChild(head);
 
             const times = window.loadWriteUnitTimes();
@@ -2516,9 +2556,41 @@ function kkCreatePanel(container,kanji,hooks){
 
             const gradeProbs = allProblems.filter(p => p.grade === grade);
             // 「すべて」ボタンは置かない（しげの指示 2026-12-30）: 単元は1つずつ選ぶ形だけにする。
-            window.unitsForGrade(grade).forEach(u => {
-                mkBtn(u, u, gradeProbs.filter(p => window.unitOf(p) === u));
-            });
+            // 一覧は「月ごと」または「学期ごと」の見出しで区切って並べる（しげの指示 2026-12-30）。
+            const allUnits = window.unitsForGrade(grade);
+            const renderUnitBtn = (u) => mkBtn(u, u, gradeProbs.filter(p => window.unitOf(p) === u));
+            const mkGroupHead = (labelHtml) => {
+                // 見出しは専用の列（高さいっぱい）にして、ボタンが次の列から上端で始まるようにする
+                const gh = document.createElement('div');
+                gh.style.cssText = 'display: flex; flex-direction: column; align-items: flex-start; padding: 6px 2px; flex: 0 0 auto; height: 100%; box-sizing: border-box;';
+                const t = document.createElement('div');
+                t.style.cssText = 'font-size: 1.3rem; font-weight: bold; color: #2b6cb0; white-space: nowrap; background: #ebf8ff; border: 2px solid #90cdf4; border-radius: 12px; padding: 12px 6px;';
+                t.innerHTML = labelHtml;
+                gh.appendChild(t);
+                container.appendChild(gh);
+            };
+            if (writeUnitGroupMode === 'term') {
+                [1, 2, 3].forEach(term => {
+                    const keys = window.WRITE_MONTH_GROUPS.filter(g => g.term === term).map(g => g.key);
+                    const gus = allUnits.filter(u => keys.includes(window.writeUnitMonthKey(grade, u)));
+                    if (!gus.length) return;
+                    mkGroupHead(window.tcyHtml(String(term)) + '<ruby>学期<rt>がっき</rt></ruby>');
+                    gus.forEach(renderUnitBtn);
+                });
+            } else {
+                window.WRITE_MONTH_GROUPS.forEach(g => {
+                    const gus = allUnits.filter(u => window.writeUnitMonthKey(grade, u) === g.key);
+                    if (!gus.length) return;
+                    mkGroupHead(window.tcyHtml(g.label));
+                    gus.forEach(renderUnitBtn);
+                });
+            }
+            // 月の割り当てに無い単元があっても、一覧から漏れないよう最後にまとめて出す
+            const noMonth = allUnits.filter(u => !window.writeUnitMonthKey(grade, u));
+            if (noMonth.length) {
+                mkGroupHead('そのほか');
+                noMonth.forEach(renderUnitBtn);
+            }
             // 単元名が一直線に並ぶよう、全ての単元ボタンの大きさを一番大きなボタンにそろえる（2026-12-30）。
             // ボタンの高さ・幅がバラバラだと、縦書きの折り返し配置で列ごとに開始位置がずれてしまう。
             // 大きさをそろえれば、各列でボタンの上端が同じ位置に並び、単元名の書き出しもそろう。
@@ -2577,7 +2649,7 @@ function kkCreatePanel(container,kanji,hooks){
         window.backToWriteUnitList = function() {
             window.closeWriteTimeResult();
             window.syncUnit('');
-            window.rememberSelection('writing', 'gradeSelector', 'unitSelector', 'rangeSelector');
+            window.rememberSelection('writing', 'gradeSelector', 'unitSelector', null);
             window.filterByUnitWrite();
         };
 
@@ -3142,46 +3214,29 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
             document.getElementById('mainContainer').style.display = 'flex';
             document.getElementById('backToTopBtnMain').style.display = 'block';
             await window.ensureProblemsLoaded();
-            window.restoreSelection('writing', 'rangeSelector');
+            window.restoreSelection('writing');
             window.filterByUnitWrite();
         };
 
         window.onGradeChange = () => {
             window.syncGrade(document.getElementById('gradeSelector').value);
-            window.rememberSelection('writing', 'gradeSelector', 'unitSelector', 'rangeSelector');
+            window.rememberSelection('writing', 'gradeSelector', 'unitSelector', null);
             window.filterByUnitWrite();
         };
 
         window.onUnitChange = () => {
             window.syncUnit(document.getElementById('unitSelector').value);
-            window.rememberSelection('writing', 'gradeSelector', 'unitSelector', 'rangeSelector');
+            window.rememberSelection('writing', 'gradeSelector', 'unitSelector', null);
             window.filterByUnitWrite();
         };
-        window.onRangeChange = () => {
-            window.syncRange(document.getElementById('rangeSelector').value);
-            window.rememberSelection('writing', 'gradeSelector', 'unitSelector', 'rangeSelector');
-            window.filterByUnitWrite();
-        };
-
         window.filterByUnitWrite = () => {
             const grade = document.getElementById('gradeSelector').value;
             const unit = document.getElementById('unitSelector').value;
-            const range = document.getElementById('rangeSelector').value;
             if (!grade) { window.renderCards([]); return; }
-            if (!unit) { window.renderWriteUnitList(grade); return; }
-            
-            let filtered = allProblems.filter(p => p.grade === grade);
-            if (unit !== 'all') {
-                if (range === 'only') {
-                    filtered = filtered.filter(p => window.unitOf(p) === unit);
-                } else {
-                    const currentUnits = window.unitsForGrade(grade);
-                    const targetIdx = currentUnits.indexOf(unit);
-                    filtered = filtered.filter(p => currentUnits.indexOf(window.unitOf(p)) <= targetIdx);
-                }
-            }
-            if (range === 'up-to') filtered = filtered.sort(() => Math.random() - 0.5).slice(0, 30);
-            
+            // 範囲セレクター廃止に伴い（しげの指示 2026-12-30）、単元は常に1つだけ。
+            // 「すべて」の値が残っていても一覧に戻す（単元は1つずつ選ぶ形だけにする）。
+            if (!unit || unit === 'all') { window.renderWriteUnitList(grade); return; }
+            const filtered = allProblems.filter(p => p.grade === grade && window.unitOf(p) === unit);
             currentWriteIndex = 0;
             window.renderCards(filtered);
         };
@@ -3198,14 +3253,14 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
             totalKanjiInCurrentSet = 0;
             currentRenderedProblems = probs;
             digitalSession = (window.getWriteMode && window.getWriteMode() === 'digital') ? { completedChars: new Set(), totalChars: 0 } : null;
-            // デジタルモードで「1つの単元だけ（range=only）」の問題が表示された時だけ計時する。
-            // 「すべて」や「まで（複数単元）」の時は、その単元のタイムとしては扱わない。
+            // デジタルモードで単元の問題が表示されたら計時する。
+            // 範囲セレクター廃止後は単元は常に1つだけなので、全ての単元プレイが計時対象
+            // （しげの指示 2026-12-30）。
             if (digitalSession) {
                 const gEl = document.getElementById('gradeSelector');
                 const uEl = document.getElementById('unitSelector');
-                const rEl = document.getElementById('rangeSelector');
-                const g = gEl ? gEl.value : '', u = uEl ? uEl.value : '', r = rEl ? rEl.value : 'only';
-                if (g && u && u !== 'all' && r === 'only') {
+                const g = gEl ? gEl.value : '', u = uEl ? uEl.value : '';
+                if (g && u && u !== 'all') {
                     digitalSession.unitTime = { grade: g, unit: u, startAt: Date.now(), baseCompleted: null, done: false };
                 }
             }
@@ -3280,7 +3335,7 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
                 btn.innerHTML = '<ruby>単元<rt>たんげん</rt></ruby>を えらびなおす';
                 btn.onclick = () => {
                     window.syncUnit('');
-                    window.rememberSelection('writing', 'gradeSelector', 'unitSelector', 'rangeSelector');
+                    window.rememberSelection('writing', 'gradeSelector', 'unitSelector', null);
                     window.filterByUnitWrite();
                 };
                 wrap.appendChild(btn);
@@ -3307,7 +3362,7 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
                 btn.innerHTML = '<ruby>次<rt>つぎ</rt></ruby>の<ruby>単元<rt>たんげん</rt></ruby>の<ruby>問題<rt>もんだい</rt></ruby>へ<br><span style="font-size: 0.95rem; font-weight: normal;">' + nextUnit + '</span>';
                 btn.onclick = () => {
                     window.syncUnit(nextUnit);
-                    window.rememberSelection('writing', 'gradeSelector', 'unitSelector', 'rangeSelector');
+                    window.rememberSelection('writing', 'gradeSelector', 'unitSelector', null);
                     window.filterByUnitWrite();
                 };
                 wrap.appendChild(btn);
