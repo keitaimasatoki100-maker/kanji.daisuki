@@ -998,7 +998,10 @@
             }
             const units = window.unitsForGrade(rec.grade);
             window.syncGrade(rec.grade);
-            const unitValid = (rec.unit === 'all' || units.includes(rec.unit));
+            // 書けるかな？は「すべて」を無くしたので（2026-12-30）、書き方の記録に「すべて」が
+            // 残っていても有効にせず、下の既存の流儀どおり先頭の単元に落とす。
+            // 読めるかなは今まで通り「すべて」を有効として扱う（この関数は共用）。
+            const unitValid = ((rec.unit === 'all' && mode !== 'writing') || units.includes(rec.unit));
             // 記録の単元が今の教科書に無い（教科書を切り替えた等）ときは、先頭の単元に落とす
             window.syncUnit(unitValid ? rec.unit : (rec.unit && units.length ? units[0] : ''));
             if (rangeId) window.syncRange((rec.range === 'only' || rec.range === 'up-to') ? rec.range : 'only');
@@ -2485,36 +2488,34 @@ function kkCreatePanel(container,kanji,hooks){
                 btn.style.cssText = 'display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px 10px; border-radius: 18px; font-weight: bold; cursor: pointer; box-shadow: 0 5px 0 rgba(0,0,0,0.28); box-sizing: border-box; writing-mode: vertical-rl; text-orientation: upright; touch-action: manipulation; line-height: 1.45;';
                 const name = document.createElement('span');
                 name.style.cssText = 'font-size: 1.3rem; font-weight: bold;';
-                // ✓ の有無で単元名の書き出し位置がずれないよう、✓ がない単元にも
-                // 同じ大きさの見えない ✓ を入れて、名前の開始位置を全ボタンでそろえる（2026-12-30）
+                // ボタンの文字は2列までにする（しげの指示 2026-12-30）:
+                //   1列目 = 単元名＋問題数、2列目 = 最高タイム（記録がある単元だけ）。
+                // 「ぜんぶ できた」と ✓ は削除し、全部解いたかどうかは色分けだけで表す。
                 const escLabel = String(label).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-                name.innerHTML = (allDone ? '✓ ' : '<span style="visibility: hidden;">✓ </span>') + escLabel;
+                name.innerHTML = escLabel + ' <span style="font-size: 0.95rem;">' + window.tcyHtml(probs.length) + '問</span>';
                 btn.appendChild(name);
-                const sub = document.createElement('span');
-                sub.style.cssText = 'font-size: 0.95rem; font-weight: bold; color: ' + subColor + '; opacity: 0.85;';
-                sub.innerHTML = window.tcyHtml(probs.length) + '問';
-                btn.appendChild(sub);
+                // 2列目（最高タイム）。記録がない単元・「すべて」も、列の場所だけ確保して
+                // 全ボタンの幅（2列分）をそろえ、単元名が一直線に並ぶ状態を保つ（2026-12-30）。
+                const bestEl = document.createElement('span');
+                bestEl.style.cssText = 'font-size: 0.95rem; font-weight: bold; color: ' + subColor + '; opacity: 0.85;';
+                let best = null;
                 if (unit !== 'all') {
-                    const best = times[window.writeUnitTimeKey(grade, unit)];
-                    if (typeof best === 'number' && best > 0) {
-                        const bestEl = document.createElement('span');
-                        bestEl.style.cssText = 'font-size: 0.95rem; font-weight: bold; color: ' + subColor + '; opacity: 0.85;';
-                        bestEl.innerHTML = '最高 ' + window.formatWriteUnitTimeVert(best);
-                        btn.appendChild(bestEl);
-                    }
+                    const v = times[window.writeUnitTimeKey(grade, unit)];
+                    if (typeof v === 'number' && v > 0) best = v;
                 }
-                if (allDone) {
-                    const doneEl = document.createElement('span');
-                    doneEl.style.cssText = 'font-size: 0.95rem; font-weight: bold; color: #ffffff;';
-                    doneEl.textContent = 'ぜんぶ できた';
-                    btn.appendChild(doneEl);
+                if (best !== null) {
+                    bestEl.innerHTML = '最高 ' + window.formatWriteUnitTimeVert(best);
+                } else {
+                    bestEl.innerHTML = '&nbsp;';
+                    bestEl.style.visibility = 'hidden';
                 }
+                btn.appendChild(bestEl);
                 btn.onclick = () => window.chooseWriteUnit(unit);
                 container.appendChild(btn);
             };
 
             const gradeProbs = allProblems.filter(p => p.grade === grade);
-            mkBtn('all', 'すべて', gradeProbs);
+            // 「すべて」ボタンは置かない（しげの指示 2026-12-30）: 単元は1つずつ選ぶ形だけにする。
             window.unitsForGrade(grade).forEach(u => {
                 mkBtn(u, u, gradeProbs.filter(p => window.unitOf(p) === u));
             });
