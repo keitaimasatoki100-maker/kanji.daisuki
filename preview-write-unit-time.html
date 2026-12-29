@@ -2455,7 +2455,9 @@ function kkCreatePanel(container,kanji,hooks){
             container.innerHTML = '';
 
             const head = document.createElement('div');
-            head.style.cssText = 'display: flex; flex-direction: column; gap: 10px; align-items: center; padding: 6px 2px;';
+            // 見出しは高さいっぱいの専用の列にして、ボタンが次の列から必ず上端で始まるようにする
+            // （見出しの下にボタンが入ると、その列だけ単元名の位置が下がってしまう。2026-12-30）
+            head.style.cssText = 'display: flex; flex-direction: column; gap: 10px; align-items: flex-start; padding: 6px 2px; flex: 0 0 auto; height: 100%; box-sizing: border-box;';
             const headTitle = document.createElement('div');
             headTitle.style.cssText = 'font-size: 1.45rem; font-weight: bold; color: #2d3748; white-space: nowrap;';
             headTitle.innerHTML = '<ruby>単元<rt>たんげん</rt></ruby>を えらんでね';
@@ -2483,7 +2485,10 @@ function kkCreatePanel(container,kanji,hooks){
                 btn.style.cssText = 'display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px 10px; border-radius: 18px; font-weight: bold; cursor: pointer; box-shadow: 0 5px 0 rgba(0,0,0,0.28); box-sizing: border-box; writing-mode: vertical-rl; text-orientation: upright; touch-action: manipulation; line-height: 1.45;';
                 const name = document.createElement('span');
                 name.style.cssText = 'font-size: 1.3rem; font-weight: bold;';
-                name.textContent = (allDone ? '✓ ' : '') + label;
+                // ✓ の有無で単元名の書き出し位置がずれないよう、✓ がない単元にも
+                // 同じ大きさの見えない ✓ を入れて、名前の開始位置を全ボタンでそろえる（2026-12-30）
+                const escLabel = String(label).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                name.innerHTML = (allDone ? '✓ ' : '<span style="visibility: hidden;">✓ </span>') + escLabel;
                 btn.appendChild(name);
                 const sub = document.createElement('span');
                 sub.style.cssText = 'font-size: 0.95rem; font-weight: bold; color: ' + subColor + '; opacity: 0.85;';
@@ -2513,6 +2518,22 @@ function kkCreatePanel(container,kanji,hooks){
             window.unitsForGrade(grade).forEach(u => {
                 mkBtn(u, u, gradeProbs.filter(p => window.unitOf(p) === u));
             });
+            // 単元名が一直線に並ぶよう、全ての単元ボタンの大きさを一番大きなボタンにそろえる（2026-12-30）。
+            // ボタンの高さ・幅がバラバラだと、縦書きの折り返し配置で列ごとに開始位置がずれてしまう。
+            // 大きさをそろえれば、各列でボタンの上端が同じ位置に並び、単元名の書き出しもそろう。
+            const unitBtns = container.querySelectorAll('.write-unit-btn');
+            let maxBtnW = 0, maxBtnH = 0;
+            unitBtns.forEach(b => {
+                maxBtnW = Math.max(maxBtnW, b.offsetWidth);
+                maxBtnH = Math.max(maxBtnH, b.offsetHeight);
+            });
+            if (maxBtnW > 0 && maxBtnH > 0) {
+                unitBtns.forEach(b => {
+                    b.style.flex = '0 0 auto';
+                    b.style.width = maxBtnW + 'px';
+                    b.style.height = maxBtnH + 'px';
+                });
+            }
             window.updateDigitalProgress();
         };
 
