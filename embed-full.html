@@ -112,6 +112,15 @@
         /* 書き順チェック3マス全部完了の漢字は濃い青（2026-12-22追加） */
         .kanji-practice-btn.completed-all { border-color: #2a4365; color: #ffffff; background: #2b6cb0; }
         .kanji-practice-btn.completed-all:hover { background: #2c5282; box-shadow: 0 6px 12px rgba(43, 108, 176, 0.35); }
+        /* 書けるかな？単元ボタンの色分けは漢字練習とそろえる（2026-12-29）:
+           まだ = 白・赤（漢字練習の未着手と同じ）、一部 = 薄青・青（詳細を見た漢字と同じ）、
+           全部解いた = 濃い青・白字（3マス全部完了と同じ） */
+        .write-unit-btn { border: 3px solid #e53e3e; background: white; color: #e53e3e; }
+        .write-unit-btn:hover { background: #fff5f5; }
+        .write-unit-btn.st-some { border-color: #3182ce; color: #3182ce; background: #ebf8ff; }
+        .write-unit-btn.st-some:hover { background: #bee3f8; }
+        .write-unit-btn.st-all { border-color: #2a4365; color: #ffffff; background: #2b6cb0; }
+        .write-unit-btn.st-all:hover { background: #2c5282; }
 
         .dialog-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; width: 100dvw; height: 100dvh; background: rgba(0,0,0,0.6); z-index: 5000; align-items: center; justify-content: center; writing-mode: horizontal-tb; }
         .dialog-content { background: white; padding: 25px; border-radius: 20px; max-width: 450px; width: 90%; display: flex; flex-direction: column; align-items: center; max-height: 90vh; overflow-y: auto; }
@@ -475,10 +484,25 @@
       <div id="kanjiPracticeContentArea" class="kanji-practice-content"></div>
   </div>
 
+  <!-- 書けるかな？デジタルモード: 単元を全部終えた時のタイム結果（算数パワーアップの結果カード式） -->
+  <div id="writeTimeResultOverlay" class="dialog-overlay" style="z-index: 6000;">
+      <div class="dialog-content" style="text-align: center; position: relative; max-width: 420px;">
+          <div id="writeTimeResultBadge" style="display: none; position: absolute; top: -18px; right: -6px; background: linear-gradient(90deg, #ec4899, #ef4444); color: white; font-weight: 800; font-size: 1.15rem; padding: 8px 20px; border-radius: 999px; box-shadow: 0 6px 14px rgba(0,0,0,0.25); transform: rotate(10deg);">🎊 しんきろく！</div>
+          <div style="font-size: 1.45rem; font-weight: bold; color: #2d3748; line-height: 1.5;">🎉 <span id="writeTimeResultUnit"></span><br>ぜんぶ できた！</div>
+          <div id="writeTimeResultTime" style="font-size: 2.7rem; font-weight: 800; color: #2d3748; margin: 10px 0 2px;"></div>
+          <div id="writeTimeResultBest" style="font-size: 1.05rem; font-weight: bold; color: #718096; min-height: 1.5em;"></div>
+          <div style="display: flex; flex-direction: row; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 14px;">
+              <button onclick="window.backToWriteUnitList()" style="min-height: 52px; background: linear-gradient(135deg, #4299e1, #2b6cb0); color: white; border: none; padding: 16px 10px; border-radius: 999px; font-size: 1.15rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.15); writing-mode: vertical-rl; text-orientation: upright;"><ruby>単元<rt>たんげん</rt></ruby>を えらぶ</button>
+              <button onclick="window.closeWriteTimeResult()" style="min-height: 52px; background: #e2e8f0; color: #4a5568; border: none; padding: 16px 10px; border-radius: 999px; font-size: 1.15rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl; text-orientation: upright;">とじる</button>
+          </div>
+      </div>
+  </div>
+
   <div class="container" id="mainContainer" style="display: none;">
       <div id="headerArea">
           <select id="gradeSelector" onchange="onGradeChange()" style="background: white; border: 2px solid #cbd5e0; border-radius: 12px; padding: 8px 12px; font-size: 0.7rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;"><option value="">学年（がくねん）...</option></select>
-          <select id="unitSelector" onchange="onUnitChange()" style="background: white; border: 2px solid #cbd5e0; border-radius: 12px; padding: 8px 12px; font-size: 0.7rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;"><option value="">単元（たんげん）...</option></select>
+          <!-- 単元は下の一覧ボタンから選ぶ（算数パワーアップ式）。このセレクトは選択状態の保持専用に残し、表示はしない -->
+          <select id="unitSelector" onchange="onUnitChange()" style="display: none;"><option value="">単元（たんげん）...</option></select>
           <select id="rangeSelector" onchange="onRangeChange()" style="background: white; border: 2px solid #cbd5e0; border-radius: 12px; padding: 8px 12px; font-size: 0.7rem; font-weight: bold; cursor: pointer; writing-mode: vertical-rl;">
               <option value="up-to">まで</option>
               <option value="only" selected>だけ</option>
@@ -2362,6 +2386,204 @@ function kkCreatePanel(container,kanji,hooks){
             if (!el) return;
             if (!digitalSession || !digitalSession.totalChars) { el.textContent = ''; return; }
             el.textContent = digitalSession.completedChars.size + ' / ' + digitalSession.totalChars + ' 漢字';
+            window.checkWriteUnitTimeFinish();
+        };
+
+        // ===== 単元一覧ボタンと、デジタルモードの単元タイム（2026-12-29 プレビュー） =====
+        // 単元は算数パワーアップのトップのようにボタン一覧から選ぶ。
+        // デジタルモードで単元の全問題を終えたらタイムを表示し、単元ごとの
+        // ベストタイムを新しい保存キー kanjiWriteUnitTimes にだけ保存する
+        // （キーは 教科書モード|学年|単元名。既存の保存キー・ポイント・記録には触らない）。
+        window.loadWriteUnitTimes = function() {
+            try {
+                const d = JSON.parse(localStorage.getItem("kanjiWriteUnitTimes") || "{}");
+                if (d && typeof d === 'object' && !Array.isArray(d)) return d;
+            } catch(e) {}
+            return {};
+        };
+        window.saveWriteUnitTimes = function(obj) {
+            try { localStorage.setItem("kanjiWriteUnitTimes", JSON.stringify(obj)); } catch(e) {}
+        };
+        window.writeUnitTimeKey = function(grade, unit) {
+            const mode = (window.getTextbookMode ? window.getTextbookMode() : 'tokyo');
+            return mode + '|' + grade + '|' + unit;
+        };
+        window.getWriteUnitBest = function(grade, unit) {
+            const v = window.loadWriteUnitTimes()[window.writeUnitTimeKey(grade, unit)];
+            return (typeof v === 'number' && v > 0) ? v : null;
+        };
+        // 算数パワーアップと同じ表記（○分○○秒）
+        window.formatWriteUnitTime = function(sec) {
+            const s = Math.max(0, Math.round(Number(sec) || 0));
+            return Math.floor(s / 60) + '分' + String(s % 60).padStart(2, '0') + '秒';
+        };
+        // 縦書き用: 数字の並びは縦中横（横1文字分にまとめる）にして読みやすくする（しげの指示 2026-12-29）
+        window.tcyHtml = function(text) {
+            return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/\d+/g, m => '<span style="text-combine-upright: all;">' + m + '</span>');
+        };
+        // 縦書き用のタイム表記（○分○○秒、数字は縦中横）
+        window.formatWriteUnitTimeVert = function(sec) {
+            const s = Math.max(0, Math.round(Number(sec) || 0));
+            return window.tcyHtml(Math.floor(s / 60)) + '分' + window.tcyHtml(String(s % 60).padStart(2, '0')) + '秒';
+        };
+        // 「全部解いた」判定（しげの指示 2026-12-29）: 既存の kanjiWriteDigital の記録だけで判定し、
+        // 色分けのための新しい保存キーは作らない。問題の全ての語が完成済みなら true。
+        // 語キーの作り方は beginDigitalProblem と同じ（問題文|語の番号|語）。
+        window.isWriteProblemDigitalDone = function(doneMap, p) {
+            const words = [];
+            String(p.sentence).split(/(\{.+?\|.+?\})/).forEach(part => {
+                if (part.startsWith('{') && part.endsWith('}')) words.push(part.slice(1, -1).split('|')[0]);
+            });
+            if (!words.length) return false;
+            return words.every((w, i) => !!doneMap[p.sentence + '|' + i + '|' + w]);
+        };
+
+        // 単元を選ぶと呼ばれる。選択状態は今まで通り unitSelector に持たせる。
+        window.chooseWriteUnit = function(unit) {
+            window.syncUnit(unit);
+            window.rememberSelection('writing', 'gradeSelector', 'unitSelector', 'rangeSelector');
+            window.filterByUnitWrite();
+        };
+
+        // 学年が選ばれていて単元が未選択の時、単元ボタンの一覧を出す。
+        window.renderWriteUnitList = function(grade) {
+            const container = document.getElementById('cardsArea');
+            if (!container) return;
+            digitalSession = null;
+            activeCanvases = [];
+            currentRenderedProblems = [];
+            const sentenceDisplay = document.getElementById('writeSentenceDisplay');
+            if (sentenceDisplay) sentenceDisplay.style.display = 'none';
+            // サイト全体の流儀に合わせ、一覧も縦書きにする（ボタンは右の列から左へ流れる）。
+            // ボタンの文字は全て縦書き、数字は縦中横（しげの指示 2026-12-29）。
+            container.style.cssText = 'display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; justify-content: flex-start; width: 100%; height: 100%; overflow-y: auto; overflow-x: hidden; writing-mode: vertical-rl; text-orientation: upright; gap: 16px; padding: 14px 10px; box-sizing: border-box;';
+            container.innerHTML = '';
+
+            const head = document.createElement('div');
+            // 見出しは高さいっぱいの専用の列にして、ボタンが次の列から必ず上端で始まるようにする
+            // （見出しの下にボタンが入ると、その列だけ単元名の位置が下がってしまう。2026-12-30）
+            head.style.cssText = 'display: flex; flex-direction: column; gap: 10px; align-items: flex-start; padding: 6px 2px; flex: 0 0 auto; height: 100%; box-sizing: border-box;';
+            const headTitle = document.createElement('div');
+            headTitle.style.cssText = 'font-size: 1.45rem; font-weight: bold; color: #2d3748; white-space: nowrap;';
+            headTitle.innerHTML = '<ruby>単元<rt>たんげん</rt></ruby>を えらんでね';
+            head.appendChild(headTitle);
+            const headGrade = document.createElement('div');
+            headGrade.style.cssText = 'font-size: 1.05rem; font-weight: bold; color: #718096; white-space: nowrap;';
+            headGrade.textContent = grade;
+            head.appendChild(headGrade);
+            container.appendChild(head);
+
+            const times = window.loadWriteUnitTimes();
+            const doneMap = window.loadWriteDigitalRecord().done;
+            const mkBtn = (unit, label, probs) => {
+                // 解き具合は kanjiWriteDigital の記録だけで判定する（新しい保存キーは作らない）。
+                // 色分けは漢字練習の一覧ボタンとそろえる（2026-12-29）:
+                //   まだ1問も解いていない = 白・赤（漢字練習の未着手と同じ）
+                //   一部だけ解いた = 薄青・青（漢字練習で詳細を見た漢字と同じ）
+                //   全部解いた = 濃い青・白字（漢字練習で3マス全部完了と同じ）
+                const doneCount = probs.filter(p => window.isWriteProblemDigitalDone(doneMap, p)).length;
+                const allDone = probs.length > 0 && doneCount === probs.length;
+                const stageClass = allDone ? ' st-all' : (doneCount > 0 ? ' st-some' : '');
+                const subColor = allDone ? 'rgba(255,255,255,0.88)' : 'inherit';
+                const btn = document.createElement('button');
+                btn.className = 'write-unit-btn' + stageClass;
+                btn.style.cssText = 'display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px 10px; border-radius: 18px; font-weight: bold; cursor: pointer; box-shadow: 0 5px 0 rgba(0,0,0,0.28); box-sizing: border-box; writing-mode: vertical-rl; text-orientation: upright; touch-action: manipulation; line-height: 1.45;';
+                const name = document.createElement('span');
+                name.style.cssText = 'font-size: 1.3rem; font-weight: bold;';
+                // ✓ の有無で単元名の書き出し位置がずれないよう、✓ がない単元にも
+                // 同じ大きさの見えない ✓ を入れて、名前の開始位置を全ボタンでそろえる（2026-12-30）
+                const escLabel = String(label).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                name.innerHTML = (allDone ? '✓ ' : '<span style="visibility: hidden;">✓ </span>') + escLabel;
+                btn.appendChild(name);
+                const sub = document.createElement('span');
+                sub.style.cssText = 'font-size: 0.95rem; font-weight: bold; color: ' + subColor + '; opacity: 0.85;';
+                sub.innerHTML = window.tcyHtml(probs.length) + '問';
+                btn.appendChild(sub);
+                if (unit !== 'all') {
+                    const best = times[window.writeUnitTimeKey(grade, unit)];
+                    if (typeof best === 'number' && best > 0) {
+                        const bestEl = document.createElement('span');
+                        bestEl.style.cssText = 'font-size: 0.95rem; font-weight: bold; color: ' + subColor + '; opacity: 0.85;';
+                        bestEl.innerHTML = '最高 ' + window.formatWriteUnitTimeVert(best);
+                        btn.appendChild(bestEl);
+                    }
+                }
+                if (allDone) {
+                    const doneEl = document.createElement('span');
+                    doneEl.style.cssText = 'font-size: 0.95rem; font-weight: bold; color: #ffffff;';
+                    doneEl.textContent = 'ぜんぶ できた';
+                    btn.appendChild(doneEl);
+                }
+                btn.onclick = () => window.chooseWriteUnit(unit);
+                container.appendChild(btn);
+            };
+
+            const gradeProbs = allProblems.filter(p => p.grade === grade);
+            mkBtn('all', 'すべて', gradeProbs);
+            window.unitsForGrade(grade).forEach(u => {
+                mkBtn(u, u, gradeProbs.filter(p => window.unitOf(p) === u));
+            });
+            // 単元名が一直線に並ぶよう、全ての単元ボタンの大きさを一番大きなボタンにそろえる（2026-12-30）。
+            // ボタンの高さ・幅がバラバラだと、縦書きの折り返し配置で列ごとに開始位置がずれてしまう。
+            // 大きさをそろえれば、各列でボタンの上端が同じ位置に並び、単元名の書き出しもそろう。
+            const unitBtns = container.querySelectorAll('.write-unit-btn');
+            let maxBtnW = 0, maxBtnH = 0;
+            unitBtns.forEach(b => {
+                maxBtnW = Math.max(maxBtnW, b.offsetWidth);
+                maxBtnH = Math.max(maxBtnH, b.offsetHeight);
+            });
+            if (maxBtnW > 0 && maxBtnH > 0) {
+                unitBtns.forEach(b => {
+                    b.style.flex = '0 0 auto';
+                    b.style.width = maxBtnW + 'px';
+                    b.style.height = maxBtnH + 'px';
+                });
+            }
+            window.updateDigitalProgress();
+        };
+
+        // デジタルモードで単元の全文字が完成したら、タイムを確定して結果を出す。
+        // 記録済みの字は renderCards 側で baseCompleted に数えてあるので、
+        // 「今回なぞって完成させた字がある」場合だけ計時結果として扱う
+        // （全部できている単元を開いただけで 0 秒台の記録が付くのを防ぐ）。
+        window.checkWriteUnitTimeFinish = function() {
+            const s = digitalSession;
+            if (!s || !s.unitTime || s.unitTime.done) return;
+            if (!s.totalChars || typeof s.unitTime.baseCompleted !== 'number') return;
+            if (s.completedChars.size < s.totalChars) return;
+            if (s.completedChars.size <= s.unitTime.baseCompleted) return;
+            s.unitTime.done = true;
+            const sec = Math.max(1, Math.round((Date.now() - s.unitTime.startAt) / 1000));
+            const key = window.writeUnitTimeKey(s.unitTime.grade, s.unitTime.unit);
+            const times = window.loadWriteUnitTimes();
+            const prev = (typeof times[key] === 'number' && times[key] > 0) ? times[key] : null;
+            const isRecord = (prev === null || sec < prev);
+            if (isRecord) { times[key] = sec; window.saveWriteUnitTimes(times); }
+            window.showWriteUnitTimeResult(s.unitTime.unit, sec, isRecord, prev);
+        };
+
+        window.showWriteUnitTimeResult = function(unit, sec, isRecord, prev) {
+            const ov = document.getElementById('writeTimeResultOverlay');
+            if (!ov) return;
+            document.getElementById('writeTimeResultUnit').textContent = '「' + unit + '」';
+            document.getElementById('writeTimeResultTime').textContent = window.formatWriteUnitTime(sec);
+            document.getElementById('writeTimeResultBadge').style.display = isRecord ? '' : 'none';
+            const bestEl = document.getElementById('writeTimeResultBest');
+            if (isRecord && prev !== null) bestEl.textContent = 'いままでの 最高: ' + window.formatWriteUnitTime(prev);
+            else if (!isRecord && prev !== null) bestEl.textContent = '最高は ' + window.formatWriteUnitTime(prev);
+            else bestEl.textContent = '';
+            ov.style.display = 'flex';
+        };
+        window.closeWriteTimeResult = function() {
+            const ov = document.getElementById('writeTimeResultOverlay');
+            if (ov) ov.style.display = 'none';
+        };
+        window.backToWriteUnitList = function() {
+            window.closeWriteTimeResult();
+            window.syncUnit('');
+            window.rememberSelection('writing', 'gradeSelector', 'unitSelector', 'rangeSelector');
+            window.filterByUnitWrite();
         };
 
         // 問題1件分の文脈。記録の扱い: 語を完成させたら attempted、
@@ -2481,7 +2703,7 @@ function kkCreatePanel(container,kanji,hooks){
                 // 答えを見ていない字 +5pt／見た字 +3pt。
                 const retryBtn = document.createElement('button');
                 retryBtn.innerHTML = 'もう<ruby>一度<rt>いちど</rt></ruby>';
-                retryBtn.style.cssText = 'display:none; min-width: 96px; min-height: 44px; background:#ebf8ff; border:2px solid #63b3ed; border-radius:8px; padding:10px 18px; font-weight:bold; cursor:pointer; font-size: 1rem; color: #2b6cb0; box-sizing: border-box; text-align: center; writing-mode: horizontal-tb; touch-action: manipulation;';
+                retryBtn.style.cssText = 'display:none; min-width: 48px; min-height: 96px; background:#ebf8ff; border:2px solid #63b3ed; border-radius:8px; padding:12px 8px; font-weight:bold; cursor:pointer; font-size: 1rem; color: #2b6cb0; box-sizing: border-box; text-align: center; writing-mode: vertical-rl; text-orientation: upright; touch-action: manipulation;';
                 retryBtn.onclick = () => {
                     retryBtn.style.display = 'none';
                     buildPanel(); // パネルを作り直すとマスがリセットされ、もう一度なぞれる
@@ -2536,7 +2758,7 @@ function kkCreatePanel(container,kanji,hooks){
                 // 答えを見た字は復習に出す（noteDigitalPeekReview）。ポイントは付けない（従来どおり）。
                 const charAnsBtn = document.createElement('button');
                 charAnsBtn.innerHTML = '<ruby>答<rt>こた</rt></ruby>え';
-                charAnsBtn.style.cssText = 'min-width: 96px; min-height: 44px; background:white; border:2px solid #cbd5e0; border-radius:8px; padding:10px 18px; font-weight:bold; cursor:pointer; font-size: 1rem; color: #4a5568; box-sizing: border-box; text-align: center; writing-mode: horizontal-tb; touch-action: manipulation;';
+                charAnsBtn.style.cssText = 'min-width: 48px; min-height: 110px; background:white; border:2px solid #cbd5e0; border-radius:8px; padding:12px 8px; font-weight:bold; cursor:pointer; font-size: 1rem; color: #4a5568; box-sizing: border-box; text-align: center; writing-mode: vertical-rl; text-orientation: upright; touch-action: manipulation;';
                 charAnsBtn.onclick = async () => {
                     state.peeked = true;
                     state.peekedChars.add(ci);
@@ -2950,7 +3172,8 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
             const grade = document.getElementById('gradeSelector').value;
             const unit = document.getElementById('unitSelector').value;
             const range = document.getElementById('rangeSelector').value;
-            if (!grade || !unit) { window.renderCards([]); return; }
+            if (!grade) { window.renderCards([]); return; }
+            if (!unit) { window.renderWriteUnitList(grade); return; }
             
             let filtered = allProblems.filter(p => p.grade === grade);
             if (unit !== 'all') {
@@ -2980,6 +3203,17 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
             totalKanjiInCurrentSet = 0;
             currentRenderedProblems = probs;
             digitalSession = (window.getWriteMode && window.getWriteMode() === 'digital') ? { completedChars: new Set(), totalChars: 0 } : null;
+            // デジタルモードで「1つの単元だけ（range=only）」の問題が表示された時だけ計時する。
+            // 「すべて」や「まで（複数単元）」の時は、その単元のタイムとしては扱わない。
+            if (digitalSession) {
+                const gEl = document.getElementById('gradeSelector');
+                const uEl = document.getElementById('unitSelector');
+                const rEl = document.getElementById('rangeSelector');
+                const g = gEl ? gEl.value : '', u = uEl ? uEl.value : '', r = rEl ? rEl.value : 'only';
+                if (g && u && u !== 'all' && r === 'only') {
+                    digitalSession.unitTime = { grade: g, unit: u, startAt: Date.now(), baseCompleted: null, done: false };
+                }
+            }
 
             if (probs.length === 0) {
                 container.innerHTML = '<div style="margin: auto; color: #a0aec0; font-size: 1.5rem; writing-mode: vertical-rl;">問題がありません</div>';
@@ -3037,6 +3271,27 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
                 container.appendChild(card);
             });
             
+            // 先頭に「単元をえらびなおす」ボタンを出す（一覧へ戻る）。単元が選ばれている時だけ。
+            (function addBackToUnitListButton() {
+                const gradeEl = document.getElementById('gradeSelector');
+                const unitEl = document.getElementById('unitSelector');
+                const grade = gradeEl ? gradeEl.value : '';
+                const unit = unitEl ? unitEl.value : '';
+                if (!grade || !unit) return;
+                const wrap = document.createElement('div');
+                wrap.style.cssText = 'display: flex; align-items: center; justify-content: center; padding: 24px 12px; writing-mode: vertical-rl; align-self: center;';
+                const btn = document.createElement('button');
+                btn.style.cssText = 'background: white; color: #2b6cb0; border: 2px solid #4299e1; border-radius: 999px; padding: 18px 10px; font-size: 1.15rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.12); writing-mode: vertical-rl; text-orientation: upright; touch-action: manipulation; line-height: 1.5;';
+                btn.innerHTML = '<ruby>単元<rt>たんげん</rt></ruby>を えらびなおす';
+                btn.onclick = () => {
+                    window.syncUnit('');
+                    window.rememberSelection('writing', 'gradeSelector', 'unitSelector', 'rangeSelector');
+                    window.filterByUnitWrite();
+                };
+                wrap.appendChild(btn);
+                container.insertBefore(wrap, container.firstChild);
+            })();
+
             // 単元の最後の問題の近くに「次の単元」ボタンを出す（しげの指示 2026-12-19）。
             // 単元が選ばれていて、今の教科書モードの単元順で次がある時だけ出す（最後の単元では出さない）。
             // ノート／デジタル両モードとも renderCards を通るので、ここで両対応になる。
@@ -3051,9 +3306,9 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
                 if (idx < 0 || idx >= units.length - 1) return;
                 const nextUnit = units[idx + 1];
                 const wrap = document.createElement('div');
-                wrap.style.cssText = 'display: flex; align-items: center; justify-content: center; padding: 24px 12px; writing-mode: horizontal-tb; align-self: center;';
+                wrap.style.cssText = 'display: flex; align-items: center; justify-content: center; padding: 24px 12px; writing-mode: vertical-rl; align-self: center;';
                 const btn = document.createElement('button');
-                btn.style.cssText = 'background: #667eea; color: white; border: none; border-radius: 999px; padding: 16px 28px; font-size: 1.2rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.15); writing-mode: horizontal-tb; touch-action: manipulation; line-height: 1.5;';
+                btn.style.cssText = 'background: #667eea; color: white; border: none; border-radius: 999px; padding: 18px 12px; font-size: 1.2rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.15); writing-mode: vertical-rl; text-orientation: upright; touch-action: manipulation; line-height: 1.5;';
                 btn.innerHTML = '<ruby>次<rt>つぎ</rt></ruby>の<ruby>単元<rt>たんげん</rt></ruby>の<ruby>問題<rt>もんだい</rt></ruby>へ<br><span style="font-size: 0.95rem; font-weight: normal;">' + nextUnit + '</span>';
                 btn.onclick = () => {
                     window.syncUnit(nextUnit);
@@ -3066,7 +3321,7 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
 
             const prog = document.getElementById('progress');
             if (prog) prog.textContent = `0/${totalKanjiInCurrentSet} 漢字`;
-            if (digitalSession) { digitalSession.totalChars = totalKanjiInCurrentSet; window.updateDigitalProgress(); }
+            if (digitalSession) { digitalSession.totalChars = totalKanjiInCurrentSet; if (digitalSession.unitTime) digitalSession.unitTime.baseCompleted = digitalSession.completedChars.size; window.updateDigitalProgress(); }
         }
 
         window.createWordAnswerBox = function(word, reading) {
@@ -3091,7 +3346,7 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
 
             const ansBtn = document.createElement('button');
             ansBtn.innerHTML = '<ruby>答<rt>こた</rt></ruby>え';
-            ansBtn.style.cssText = 'width: 100%; min-width: 60px; background:white; border:2px solid #cbd5e0; border-radius:6px; padding:5px 0; font-weight:bold; cursor:pointer; font-size: 0.9rem; color: #4a5568; box-sizing: border-box; text-align: center; writing-mode: horizontal-tb;';
+            ansBtn.style.cssText = 'min-width: 46px; min-height: 84px; background:white; border:2px solid #cbd5e0; border-radius:8px; padding:12px 8px; font-weight:bold; cursor:pointer; font-size: 0.9rem; color: #4a5568; box-sizing: border-box; text-align: center; writing-mode: vertical-rl; text-orientation: upright;';
 
             let currentLocalAnimId = 0;
             const svgCache = {};
