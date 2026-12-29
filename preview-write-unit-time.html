@@ -112,6 +112,15 @@
         /* 書き順チェック3マス全部完了の漢字は濃い青（2026-12-22追加） */
         .kanji-practice-btn.completed-all { border-color: #2a4365; color: #ffffff; background: #2b6cb0; }
         .kanji-practice-btn.completed-all:hover { background: #2c5282; box-shadow: 0 6px 12px rgba(43, 108, 176, 0.35); }
+        /* 書けるかな？単元ボタンの色分けは漢字練習とそろえる（2026-12-29）:
+           まだ = 白・赤（漢字練習の未着手と同じ）、一部 = 薄青・青（詳細を見た漢字と同じ）、
+           全部解いた = 濃い青・白字（3マス全部完了と同じ） */
+        .write-unit-btn { border: 3px solid #e53e3e; background: white; color: #e53e3e; }
+        .write-unit-btn:hover { background: #fff5f5; }
+        .write-unit-btn.st-some { border-color: #3182ce; color: #3182ce; background: #ebf8ff; }
+        .write-unit-btn.st-some:hover { background: #bee3f8; }
+        .write-unit-btn.st-all { border-color: #2a4365; color: #ffffff; background: #2b6cb0; }
+        .write-unit-btn.st-all:hover { background: #2c5282; }
 
         .dialog-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; width: 100dvw; height: 100dvh; background: rgba(0,0,0,0.6); z-index: 5000; align-items: center; justify-content: center; writing-mode: horizontal-tb; }
         .dialog-content { background: white; padding: 25px; border-radius: 20px; max-width: 450px; width: 90%; display: flex; flex-direction: column; align-items: center; max-height: 90vh; overflow-y: auto; }
@@ -2459,28 +2468,32 @@ function kkCreatePanel(container,kanji,hooks){
 
             const times = window.loadWriteUnitTimes();
             const doneMap = window.loadWriteDigitalRecord().done;
-            const BG_BLUE = 'linear-gradient(135deg, #4299e1, #2b6cb0)';   // まだ全部は解いていない単元
-            const BG_GREEN = 'linear-gradient(135deg, #48bb78, #2f855a)';  // 全部解いた単元
-            const BG_GREY = 'linear-gradient(135deg, #a0aec0, #718096)';   // 「すべて」（未完了の時）
             const mkBtn = (unit, label, probs) => {
-                // 全部解いたかは kanjiWriteDigital の記録だけで判定する（新しい保存キーは作らない）
-                const allDone = probs.length > 0 && probs.every(p => window.isWriteProblemDigitalDone(doneMap, p));
-                const bg = allDone ? BG_GREEN : (unit === 'all' ? BG_GREY : BG_BLUE);
+                // 解き具合は kanjiWriteDigital の記録だけで判定する（新しい保存キーは作らない）。
+                // 色分けは漢字練習の一覧ボタンとそろえる（2026-12-29）:
+                //   まだ1問も解いていない = 白・赤（漢字練習の未着手と同じ）
+                //   一部だけ解いた = 薄青・青（漢字練習で詳細を見た漢字と同じ）
+                //   全部解いた = 濃い青・白字（漢字練習で3マス全部完了と同じ）
+                const doneCount = probs.filter(p => window.isWriteProblemDigitalDone(doneMap, p)).length;
+                const allDone = probs.length > 0 && doneCount === probs.length;
+                const stageClass = allDone ? ' st-all' : (doneCount > 0 ? ' st-some' : '');
+                const subColor = allDone ? 'rgba(255,255,255,0.88)' : 'inherit';
                 const btn = document.createElement('button');
-                btn.style.cssText = 'display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px 10px; border: none; border-radius: 18px; background: ' + bg + '; color: white; font-weight: bold; cursor: pointer; box-shadow: 0 5px 0 rgba(0,0,0,0.28); box-sizing: border-box; writing-mode: vertical-rl; text-orientation: upright; touch-action: manipulation; line-height: 1.45;';
+                btn.className = 'write-unit-btn' + stageClass;
+                btn.style.cssText = 'display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px 10px; border-radius: 18px; font-weight: bold; cursor: pointer; box-shadow: 0 5px 0 rgba(0,0,0,0.28); box-sizing: border-box; writing-mode: vertical-rl; text-orientation: upright; touch-action: manipulation; line-height: 1.45;';
                 const name = document.createElement('span');
                 name.style.cssText = 'font-size: 1.3rem; font-weight: bold;';
                 name.textContent = (allDone ? '✓ ' : '') + label;
                 btn.appendChild(name);
                 const sub = document.createElement('span');
-                sub.style.cssText = 'font-size: 0.95rem; font-weight: bold; color: rgba(255,255,255,0.88);';
+                sub.style.cssText = 'font-size: 0.95rem; font-weight: bold; color: ' + subColor + '; opacity: 0.85;';
                 sub.innerHTML = window.tcyHtml(probs.length) + '問';
                 btn.appendChild(sub);
                 if (unit !== 'all') {
                     const best = times[window.writeUnitTimeKey(grade, unit)];
                     if (typeof best === 'number' && best > 0) {
                         const bestEl = document.createElement('span');
-                        bestEl.style.cssText = 'font-size: 0.95rem; font-weight: bold; color: rgba(255,255,255,0.88);';
+                        bestEl.style.cssText = 'font-size: 0.95rem; font-weight: bold; color: ' + subColor + '; opacity: 0.85;';
                         bestEl.innerHTML = '最高 ' + window.formatWriteUnitTimeVert(best);
                         btn.appendChild(bestEl);
                     }
