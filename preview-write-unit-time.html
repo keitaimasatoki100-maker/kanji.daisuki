@@ -2669,8 +2669,43 @@ function kkCreatePanel(container,kanji,hooks){
                 unit: (window.unitOf ? window.unitOf(p) : (p.unit || '')),
                 solvedBefore: answeredProblems.has(probKey) || attemptedProblems.has(probKey),
                 wordTotal: words.length,
-                wordKeys: words.map((w, i) => probKey + '|' + i + '|' + w)
+                wordKeys: words.map((w, i) => probKey + '|' + i + '|' + w),
+                // 次の問題への自動表示用（しげの指示 2026-12-30）:
+                // その問題の全文字数と、完成した字の記録（語番号:字番号）。
+                charTotal: words.reduce((n, w) => n + Array.from(w).length, 0),
+                doneCharKeys: new Set(),
+                tracedAny: false,   // 今回なぞって完成させた字が1つでもあるか
+                autoAdvanced: false,
+                cardEl: null        // 本編の renderCards だけが入れる（テストでは入れない）
             };
+        };
+
+        // デジタルモードで字が完成するたびに呼ばれ、その問題の全文字がそろったら、
+        // 読めるかな？と同じく少し（1秒）置いて、次の問題カードがスクロールなしで
+        // 見えるように自動でスクロールする（しげの指示 2026-12-30）。
+        // 記録済みの字だけでそろった問題（今回なぞっていない）では動かさない。
+        // テストモードの ctx には cardEl が無いので、本編でだけ働く。
+        window.noteDigitalCharDone = function(ctx, wordIndex, ci, traced) {
+            if (!ctx || !ctx.doneCharKeys) return;
+            ctx.doneCharKeys.add(wordIndex + ':' + ci);
+            if (traced) ctx.tracedAny = true;
+            if (!ctx.cardEl || ctx.autoAdvanced) return;
+            if (!ctx.charTotal || ctx.doneCharKeys.size < ctx.charTotal) return;
+            if (!ctx.tracedAny) return;
+            ctx.autoAdvanced = true;
+            const sess = digitalSession;
+            const cardEl = ctx.cardEl;
+            setTimeout(() => {
+                // その間に画面が切り替わっていたら進めない
+                if (digitalSession !== sess) return;
+                if (!cardEl.isConnected) return;
+                // 単元タイムの結果カードが出ている時は動かさない
+                const ov = document.getElementById('writeTimeResultOverlay');
+                if (ov && ov.style.display !== 'none') return;
+                let target = cardEl.nextElementSibling;
+                while (target && !target.dataset.probIndex) target = target.nextElementSibling;
+                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+            }, 1000);
         };
 
         // デジタルモードで1字の「答え」を見たら、その字を復習に出す（しげの指示 2026-12-19）。
@@ -2717,7 +2752,7 @@ function kkCreatePanel(container,kanji,hooks){
                 }
             };
             // 記録済みの語は、はじめから完成した字として数える
-            if (recordedDone) chars.forEach((_, ci) => markCharDone(ci));
+            if (recordedDone) chars.forEach((_, ci) => { markCharDone(ci); window.noteDigitalCharDone(ctx, wordIndex, ci, false); });
 
             const finishWord = () => {
                 if (state.complete) return;
@@ -2800,6 +2835,7 @@ function kkCreatePanel(container,kanji,hooks){
                         if (n === 1) {
                             state.doneChars++;
                             markCharDone(ci);
+                            window.noteDigitalCharDone(ctx, wordIndex, ci, true);
                             // デジタルモードのポイント（しげの指示 2026-12-19）:
                             // 漢字1字を完成させるごとに writeScore へ加算（完成時に1回だけ）。
                             // 答えを見ていない字は +5pt、答えを見た字は +3pt。
@@ -3023,7 +3059,11 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
                 const cell = q.chars.find(c => c.wi === wi && c.ci === ci);
                 if (!cell) return;
                 if (type === 'peek') cell.peeked = true;
-                if (type === 'char') cell.done = true;
+                if (type === 'char') {
+                    cell.done = true;
+                    // その問題の全ての字が書けたら、次の問題へ自動で進む（しげの指示 2026-12-30）
+                    if (q.chars.length && q.chars.every(c => c.done)) window.scheduleTestAutoNext(idx);
+                }
             };
             blanks.forEach((b, wi) => boxesWrap.appendChild(window.wrapBoxWithYomi(window.createDigitalWordBox(b.kanji, b.reading, ctx, wi), b.reading)));
             return { el: card, q };
@@ -3130,6 +3170,25 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
                     s.results[i] = { correct: wrong.length === 0, wrongChars: wrong };
                 }
             }
+        };
+
+        // 拡大表示で1問を解き終えたら、読めるかな？と同じく少し（1秒）置いて、
+        // 次の「まだ終わっていない」問題の拡大表示へ自動で進む（しげの指示 2026-12-30）。
+        // 判定は今までどおり judgeTestZoom（「テストに もどる」「前へ／次へ」と同じ扱い）で
+        // 行い、ポイントは字の完成時に付く従来の経路のままなので、二重付けにはならない。
+        window.scheduleTestAutoNext = function(idx) {
+            const s = testSession;
+            if (!s) return;
+            setTimeout(() => {
+                if (testSession !== s) return;
+                if (s.zoom !== idx) return; // その間に「前へ／次へ／もどる」を押していたら進めない
+                window.judgeTestZoom();
+                let next = -1;
+                for (let k = idx + 1; k < s.problems.length; k++) { if (!s.results[k]) { next = k; break; } }
+                if (next < 0) { for (let k = 0; k < idx; k++) { if (!s.results[k]) { next = k; break; } } }
+                if (next >= 0) window.openTestZoom(next);
+                else window.updateTestProgress(); // 全問おわった: 「結果を見る」ボタンを出す
+            }, 1000);
         };
 
         // 拡大画面からテスト用紙に戻る。
@@ -3302,6 +3361,7 @@ window.UNIT_MONTH_RANGES = {"tokyo": {"１年生": {"1 サラダで　げんき"
                 });
 
                 const digitalCtx = digitalSession ? window.beginDigitalProblem(p) : null;
+                if (digitalCtx) digitalCtx.cardEl = card; // 解き終えたら次の問題へ自動表示するため
                 blanks.forEach((data, wi) => {
                     const box = digitalSession
                         ? window.createDigitalWordBox(data.kanji, data.reading, digitalCtx, wi)
