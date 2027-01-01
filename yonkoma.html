@@ -32,6 +32,12 @@
   #gachaBtn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 #bf360c; }
   #gachaBtn:disabled { background: #bcaaa4; box-shadow: 0 6px 0 #8d6e63; cursor: not-allowed; }
   .gacha-note { margin-top: 10px; font-weight: bold; color: #7a5200; font-size: 15px; }
+  .grade-select-label { font-weight: bold; color: #7a5200; font-size: 16px; }
+  .grade-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 10px 0 6px; }
+  .grade-btn { font: inherit; cursor: pointer; font-size: 16px; font-weight: bold;
+    background: #fff; color: #6d4c41; border: 3px solid #bcaaa4; border-radius: 999px;
+    padding: 8px 20px; box-shadow: 0 3px 0 #bcaaa4; }
+  .grade-btn.on { background: #805ad5; border-color: #805ad5; color: #fff; box-shadow: 0 3px 0 #553c9a; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 12px; }
   .unit-head { grid-column: 1 / -1; text-align: left; font-weight: bold; font-size: clamp(16px, 4.4vw, 20px);
     color: #7a5200; background: rgba(255,255,255,.8); border-left: 8px solid #ffb300;
@@ -117,11 +123,22 @@
 
   <main id="listView">
     <div class="gacha-area">
+      <div class="grade-select-label">どの学年の漫画が ほしい？</div>
+      <div class="grade-btns" id="gachaGradeBtns">
+        <button type="button" class="grade-btn" data-gacha-grade="3">3年生</button>
+        <button type="button" class="grade-btn" data-gacha-grade="4">4年生</button>
+        <button type="button" class="grade-btn" data-gacha-grade="all">おまかせ</button>
+      </div>
       <button id="gachaBtn" type="button"></button>
       <div class="gacha-note" id="gachaNote"></div>
     </div>
     <div style="text-align:center; margin-bottom:14px;">
       <button id="sortBtn" type="button" style="font:inherit; cursor:pointer; font-size:16px; font-weight:bold; background:#fff; border:3px solid #ffb300; border-radius:999px; padding:9px 22px; box-shadow:0 3px 0 #e69c00;"></button>
+    </div>
+    <div class="grade-btns" id="gradeFilterBtns" style="margin-bottom:14px;">
+      <button type="button" class="grade-btn" data-grade-filter="all">全部</button>
+      <button type="button" class="grade-btn" data-grade-filter="3">3年生</button>
+      <button type="button" class="grade-btn" data-grade-filter="4">4年生</button>
     </div>
     <div class="gacha-note" id="textbookNote" style="display:none; margin-bottom:12px;"></div>
     <div class="grid" id="grid"></div>
@@ -157,7 +174,7 @@
 </div>
 
 <script>
-var DATA = [{"n": 1, "k": "悪", "img": "img/001.jpg"}, {"n": 2, "k": "安", "img": "img/002.jpg"}, {"n": 3, "k": "暗", "img": "img/003.jpg"}, {"n": 4, "k": "医", "img": "img/004.jpg"}, {"n": 5, "k": "委", "img": "img/005.jpg"}, {"n": 6, "k": "意", "img": "img/006.jpg"}, {"n": 7, "k": "育", "img": "img/007.jpg"}, {"n": 8, "k": "員", "img": "img/008.jpg"}, {"n": 9, "k": "院", "img": "img/009.jpg"}, {"n": 10, "k": "飲", "img": "img/010.jpg"}, {"n": 11, "k": "運", "img": "img/011.jpg"}, {"n": 12, "k": "泳", "img": "img/012.jpg"}, {"n": 13, "k": "駅", "img": "img/013.jpg"}, {"n": 14, "k": "央", "img": "img/014.jpg"}, {"n": 15, "k": "横", "img": "img/015.jpg"}, {"n": 16, "k": "屋", "img": "img/016.jpg"}, {"n": 17, "k": "温", "img": "img/017.jpg"}, {"n": 18, "k": "化", "img": "img/018.jpg"}, {"n": 19, "k": "荷", "img": "img/019.jpg"}, {"n": 20, "k": "界", "img": "img/020.jpg"}, {"n": 21, "k": "開", "img": "img/021.jpg"}, {"n": 22, "k": "階", "img": "img/022.jpg"}, {"n": 23, "k": "寒", "img": "img/023.jpg"}, {"n": 24, "k": "感", "img": "img/024.jpg"}, {"n": 25, "k": "漢", "img": "img/025.jpg"}, {"n": 26, "k": "館", "img": "img/026.jpg"}, {"n": 27, "k": "岸", "img": "img/027.jpg"}, {"n": 28, "k": "起", "img": "img/028.jpg"}, {"n": 29, "k": "期", "img": "img/029.jpg"}, {"n": 30, "k": "客", "img": "img/030.jpg"}, {"n": 31, "k": "究", "img": "img/031.jpg"}, {"n": 32, "k": "急", "img": "img/032.jpg"}, {"n": 33, "k": "級", "img": "img/033.jpg"}, {"n": 34, "k": "宮", "img": "img/034.jpg"}, {"n": 35, "k": "球", "img": "img/035.jpg"}, {"n": 36, "k": "去", "img": "img/036.jpg"}, {"n": 37, "k": "橋", "img": "img/037.jpg"}, {"n": 38, "k": "業", "img": "img/038.jpg"}, {"n": 39, "k": "曲", "img": "img/039.jpg"}, {"n": 40, "k": "局", "img": "img/040.jpg"}, {"n": 41, "k": "銀", "img": "img/041.jpg"}, {"n": 42, "k": "区", "img": "img/042.jpg"}, {"n": 43, "k": "苦", "img": "img/043.jpg"}, {"n": 44, "k": "具", "img": "img/044.jpg"}, {"n": 45, "k": "君", "img": "img/045.jpg"}, {"n": 46, "k": "係", "img": "img/046.jpg"}, {"n": 47, "k": "軽", "img": "img/047.jpg"}, {"n": 48, "k": "血", "img": "img/048.jpg"}, {"n": 49, "k": "決", "img": "img/049.jpg"}, {"n": 50, "k": "研", "img": "img/050.jpg"}, {"n": 51, "k": "県", "img": "img/051.jpg"}, {"n": 52, "k": "庫", "img": "img/052.jpg"}, {"n": 53, "k": "湖", "img": "img/053.jpg"}, {"n": 54, "k": "向", "img": "img/054.jpg"}, {"n": 55, "k": "幸", "img": "img/055.jpg"}, {"n": 56, "k": "港", "img": "img/056.jpg"}, {"n": 57, "k": "号", "img": "img/057.jpg"}, {"n": 58, "k": "根", "img": "img/058.jpg"}, {"n": 59, "k": "祭", "img": "img/059.jpg"}, {"n": 60, "k": "皿", "img": "img/060.jpg"}, {"n": 61, "k": "仕", "img": "img/061.jpg"}, {"n": 62, "k": "死", "img": "img/062.jpg"}, {"n": 63, "k": "使", "img": "img/063.jpg"}, {"n": 64, "k": "始", "img": "img/064.jpg"}, {"n": 65, "k": "指", "img": "img/065.jpg"}, {"n": 66, "k": "歯", "img": "img/066.jpg"}, {"n": 67, "k": "詩", "img": "img/067.jpg"}, {"n": 68, "k": "次", "img": "img/068.jpg"}, {"n": 69, "k": "事", "img": "img/069.jpg"}, {"n": 70, "k": "持", "img": "img/070.jpg"}, {"n": 71, "k": "式", "img": "img/071.jpg"}, {"n": 72, "k": "実", "img": "img/072.jpg"}, {"n": 73, "k": "写", "img": "img/073.jpg"}, {"n": 74, "k": "者", "img": "img/074.jpg"}, {"n": 75, "k": "主", "img": "img/075.jpg"}, {"n": 76, "k": "守", "img": "img/076.jpg"}, {"n": 77, "k": "取", "img": "img/077.jpg"}, {"n": 78, "k": "酒", "img": "img/078.jpg"}, {"n": 79, "k": "受", "img": "img/079.jpg"}, {"n": 80, "k": "州", "img": "img/080.jpg"}, {"n": 81, "k": "拾", "img": "img/081.jpg"}, {"n": 82, "k": "終", "img": "img/082.jpg"}, {"n": 83, "k": "習", "img": "img/083.jpg"}, {"n": 84, "k": "集", "img": "img/084.jpg"}, {"n": 85, "k": "住", "img": "img/085.jpg"}, {"n": 86, "k": "重", "img": "img/086.jpg"}, {"n": 87, "k": "宿", "img": "img/087.jpg"}, {"n": 88, "k": "所", "img": "img/088.jpg"}, {"n": 89, "k": "暑", "img": "img/089.jpg"}, {"n": 90, "k": "助", "img": "img/090.jpg"}, {"n": 91, "k": "昭", "img": "img/091.jpg"}, {"n": 92, "k": "消", "img": "img/092.jpg"}, {"n": 93, "k": "商", "img": "img/093.jpg"}, {"n": 94, "k": "章", "img": "img/094.jpg"}, {"n": 95, "k": "勝", "img": "img/095.jpg"}, {"n": 96, "k": "乗", "img": "img/096.jpg"}, {"n": 97, "k": "植", "img": "img/097.jpg"}, {"n": 98, "k": "申", "img": "img/098.jpg"}, {"n": 99, "k": "身", "img": "img/099.jpg"}, {"n": 100, "k": "神", "img": "img/100.jpg"}, {"n": 101, "k": "真", "img": "img/101.jpg"}, {"n": 102, "k": "深", "img": "img/102.jpg"}, {"n": 103, "k": "進", "img": "img/103.jpg"}, {"n": 104, "k": "世", "img": "img/104.jpg"}, {"n": 105, "k": "整", "img": "img/105.jpg"}, {"n": 106, "k": "昔", "img": "img/106.jpg"}, {"n": 107, "k": "全", "img": "img/107.jpg"}, {"n": 108, "k": "相", "img": "img/108.jpg"}, {"n": 109, "k": "送", "img": "img/109.jpg"}, {"n": 110, "k": "想", "img": "img/110.jpg"}, {"n": 111, "k": "息", "img": "img/111.jpg"}, {"n": 112, "k": "速", "img": "img/112.jpg"}, {"n": 113, "k": "族", "img": "img/113.jpg"}, {"n": 114, "k": "他", "img": "img/114.jpg"}, {"n": 115, "k": "打", "img": "img/115.jpg"}, {"n": 116, "k": "対", "img": "img/116.jpg"}, {"n": 117, "k": "待", "img": "img/117.jpg"}, {"n": 118, "k": "代", "img": "img/118.jpg"}, {"n": 119, "k": "第", "img": "img/119.jpg"}, {"n": 120, "k": "題", "img": "img/120.jpg"}, {"n": 121, "k": "炭", "img": "img/121.jpg"}, {"n": 122, "k": "短", "img": "img/122.jpg"}, {"n": 123, "k": "談", "img": "img/123.jpg"}, {"n": 124, "k": "着", "img": "img/124.jpg"}, {"n": 125, "k": "注", "img": "img/125.jpg"}, {"n": 126, "k": "柱", "img": "img/126.jpg"}, {"n": 127, "k": "丁", "img": "img/127.jpg"}, {"n": 128, "k": "帳", "img": "img/128.jpg"}, {"n": 129, "k": "調", "img": "img/129.jpg"}, {"n": 130, "k": "追", "img": "img/130.jpg"}, {"n": 131, "k": "定", "img": "img/131.jpg"}, {"n": 132, "k": "庭", "img": "img/132.jpg"}, {"n": 133, "k": "笛", "img": "img/133.jpg"}, {"n": 134, "k": "鉄", "img": "img/134.jpg"}, {"n": 135, "k": "転", "img": "img/135.jpg"}, {"n": 136, "k": "都", "img": "img/136.jpg"}, {"n": 137, "k": "度", "img": "img/137.jpg"}, {"n": 138, "k": "投", "img": "img/138.jpg"}, {"n": 139, "k": "豆", "img": "img/139.jpg"}, {"n": 140, "k": "島", "img": "img/140.jpg"}, {"n": 141, "k": "湯", "img": "img/141.jpg"}, {"n": 142, "k": "登", "img": "img/142.jpg"}, {"n": 143, "k": "等", "img": "img/143.jpg"}, {"n": 144, "k": "動", "img": "img/144.jpg"}, {"n": 145, "k": "童", "img": "img/145.jpg"}, {"n": 146, "k": "農", "img": "img/146.jpg"}, {"n": 147, "k": "波", "img": "img/147.jpg"}, {"n": 148, "k": "配", "img": "img/148.jpg"}, {"n": 149, "k": "倍", "img": "img/149.jpg"}, {"n": 150, "k": "箱", "img": "img/150.jpg"}, {"n": 151, "k": "畑", "img": "img/151.jpg"}, {"n": 152, "k": "発", "img": "img/152.jpg"}, {"n": 153, "k": "反", "img": "img/153.jpg"}, {"n": 154, "k": "坂", "img": "img/154.jpg"}, {"n": 155, "k": "板", "img": "img/155.jpg"}, {"n": 156, "k": "皮", "img": "img/156.jpg"}, {"n": 157, "k": "悲", "img": "img/157.jpg"}, {"n": 158, "k": "美", "img": "img/158.jpg"}, {"n": 159, "k": "鼻", "img": "img/159.jpg"}, {"n": 160, "k": "筆", "img": "img/160.jpg"}, {"n": 161, "k": "氷", "img": "img/161.jpg"}, {"n": 162, "k": "表", "img": "img/162.jpg"}, {"n": 163, "k": "秒", "img": "img/163.jpg"}, {"n": 164, "k": "病", "img": "img/164.jpg"}, {"n": 165, "k": "品", "img": "img/165.jpg"}, {"n": 166, "k": "負", "img": "img/166.jpg"}, {"n": 167, "k": "部", "img": "img/167.jpg"}, {"n": 168, "k": "服", "img": "img/168.jpg"}, {"n": 169, "k": "福", "img": "img/169.jpg"}, {"n": 170, "k": "物", "img": "img/170.jpg"}, {"n": 171, "k": "平", "img": "img/171.jpg"}, {"n": 172, "k": "返", "img": "img/172.jpg"}, {"n": 173, "k": "勉", "img": "img/173.jpg"}, {"n": 174, "k": "放", "img": "img/174.jpg"}, {"n": 175, "k": "味", "img": "img/175.jpg"}, {"n": 176, "k": "命", "img": "img/176.jpg"}, {"n": 177, "k": "面", "img": "img/177.jpg"}, {"n": 178, "k": "問", "img": "img/178.jpg"}, {"n": 179, "k": "役", "img": "img/179.jpg"}, {"n": 180, "k": "薬", "img": "img/180.jpg"}, {"n": 181, "k": "由", "img": "img/181.jpg"}, {"n": 182, "k": "油", "img": "img/182.jpg"}, {"n": 183, "k": "有", "img": "img/183.jpg"}, {"n": 184, "k": "遊", "img": "img/184.jpg"}, {"n": 185, "k": "予", "img": "img/185.jpg"}, {"n": 186, "k": "羊", "img": "img/186.jpg"}, {"n": 187, "k": "洋", "img": "img/187.jpg"}, {"n": 188, "k": "葉", "img": "img/188.jpg"}, {"n": 189, "k": "陽", "img": "img/189.jpg"}, {"n": 190, "k": "様", "img": "img/190.jpg"}, {"n": 191, "k": "落", "img": "img/191.jpg"}, {"n": 192, "k": "流", "img": "img/192.jpg"}, {"n": 193, "k": "旅", "img": "img/193.jpg"}, {"n": 194, "k": "両", "img": "img/194.jpg"}, {"n": 195, "k": "緑", "img": "img/195.jpg"}, {"n": 196, "k": "礼", "img": "img/196.jpg"}, {"n": 197, "k": "列", "img": "img/197.jpg"}, {"n": 198, "k": "練", "img": "img/198.jpg"}, {"n": 199, "k": "路", "img": "img/199.jpg"}, {"n": 200, "k": "和", "img": "img/200.jpg"}];
+var DATA = [{"n": 1, "k": "悪", "img": "img/001.jpg"}, {"n": 2, "k": "安", "img": "img/002.jpg"}, {"n": 3, "k": "暗", "img": "img/003.jpg"}, {"n": 4, "k": "医", "img": "img/004.jpg"}, {"n": 5, "k": "委", "img": "img/005.jpg"}, {"n": 6, "k": "意", "img": "img/006.jpg"}, {"n": 7, "k": "育", "img": "img/007.jpg"}, {"n": 8, "k": "員", "img": "img/008.jpg"}, {"n": 9, "k": "院", "img": "img/009.jpg"}, {"n": 10, "k": "飲", "img": "img/010.jpg"}, {"n": 11, "k": "運", "img": "img/011.jpg"}, {"n": 12, "k": "泳", "img": "img/012.jpg"}, {"n": 13, "k": "駅", "img": "img/013.jpg"}, {"n": 14, "k": "央", "img": "img/014.jpg"}, {"n": 15, "k": "横", "img": "img/015.jpg"}, {"n": 16, "k": "屋", "img": "img/016.jpg"}, {"n": 17, "k": "温", "img": "img/017.jpg"}, {"n": 18, "k": "化", "img": "img/018.jpg"}, {"n": 19, "k": "荷", "img": "img/019.jpg"}, {"n": 20, "k": "界", "img": "img/020.jpg"}, {"n": 21, "k": "開", "img": "img/021.jpg"}, {"n": 22, "k": "階", "img": "img/022.jpg"}, {"n": 23, "k": "寒", "img": "img/023.jpg"}, {"n": 24, "k": "感", "img": "img/024.jpg"}, {"n": 25, "k": "漢", "img": "img/025.jpg"}, {"n": 26, "k": "館", "img": "img/026.jpg"}, {"n": 27, "k": "岸", "img": "img/027.jpg"}, {"n": 28, "k": "起", "img": "img/028.jpg"}, {"n": 29, "k": "期", "img": "img/029.jpg"}, {"n": 30, "k": "客", "img": "img/030.jpg"}, {"n": 31, "k": "究", "img": "img/031.jpg"}, {"n": 32, "k": "急", "img": "img/032.jpg"}, {"n": 33, "k": "級", "img": "img/033.jpg"}, {"n": 34, "k": "宮", "img": "img/034.jpg"}, {"n": 35, "k": "球", "img": "img/035.jpg"}, {"n": 36, "k": "去", "img": "img/036.jpg"}, {"n": 37, "k": "橋", "img": "img/037.jpg"}, {"n": 38, "k": "業", "img": "img/038.jpg"}, {"n": 39, "k": "曲", "img": "img/039.jpg"}, {"n": 40, "k": "局", "img": "img/040.jpg"}, {"n": 41, "k": "銀", "img": "img/041.jpg"}, {"n": 42, "k": "区", "img": "img/042.jpg"}, {"n": 43, "k": "苦", "img": "img/043.jpg"}, {"n": 44, "k": "具", "img": "img/044.jpg"}, {"n": 45, "k": "君", "img": "img/045.jpg"}, {"n": 46, "k": "係", "img": "img/046.jpg"}, {"n": 47, "k": "軽", "img": "img/047.jpg"}, {"n": 48, "k": "血", "img": "img/048.jpg"}, {"n": 49, "k": "決", "img": "img/049.jpg"}, {"n": 50, "k": "研", "img": "img/050.jpg"}, {"n": 51, "k": "県", "img": "img/051.jpg"}, {"n": 52, "k": "庫", "img": "img/052.jpg"}, {"n": 53, "k": "湖", "img": "img/053.jpg"}, {"n": 54, "k": "向", "img": "img/054.jpg"}, {"n": 55, "k": "幸", "img": "img/055.jpg"}, {"n": 56, "k": "港", "img": "img/056.jpg"}, {"n": 57, "k": "号", "img": "img/057.jpg"}, {"n": 58, "k": "根", "img": "img/058.jpg"}, {"n": 59, "k": "祭", "img": "img/059.jpg"}, {"n": 60, "k": "皿", "img": "img/060.jpg"}, {"n": 61, "k": "仕", "img": "img/061.jpg"}, {"n": 62, "k": "死", "img": "img/062.jpg"}, {"n": 63, "k": "使", "img": "img/063.jpg"}, {"n": 64, "k": "始", "img": "img/064.jpg"}, {"n": 65, "k": "指", "img": "img/065.jpg"}, {"n": 66, "k": "歯", "img": "img/066.jpg"}, {"n": 67, "k": "詩", "img": "img/067.jpg"}, {"n": 68, "k": "次", "img": "img/068.jpg"}, {"n": 69, "k": "事", "img": "img/069.jpg"}, {"n": 70, "k": "持", "img": "img/070.jpg"}, {"n": 71, "k": "式", "img": "img/071.jpg"}, {"n": 72, "k": "実", "img": "img/072.jpg"}, {"n": 73, "k": "写", "img": "img/073.jpg"}, {"n": 74, "k": "者", "img": "img/074.jpg"}, {"n": 75, "k": "主", "img": "img/075.jpg"}, {"n": 76, "k": "守", "img": "img/076.jpg"}, {"n": 77, "k": "取", "img": "img/077.jpg"}, {"n": 78, "k": "酒", "img": "img/078.jpg"}, {"n": 79, "k": "受", "img": "img/079.jpg"}, {"n": 80, "k": "州", "img": "img/080.jpg"}, {"n": 81, "k": "拾", "img": "img/081.jpg"}, {"n": 82, "k": "終", "img": "img/082.jpg"}, {"n": 83, "k": "習", "img": "img/083.jpg"}, {"n": 84, "k": "集", "img": "img/084.jpg"}, {"n": 85, "k": "住", "img": "img/085.jpg"}, {"n": 86, "k": "重", "img": "img/086.jpg"}, {"n": 87, "k": "宿", "img": "img/087.jpg"}, {"n": 88, "k": "所", "img": "img/088.jpg"}, {"n": 89, "k": "暑", "img": "img/089.jpg"}, {"n": 90, "k": "助", "img": "img/090.jpg"}, {"n": 91, "k": "昭", "img": "img/091.jpg"}, {"n": 92, "k": "消", "img": "img/092.jpg"}, {"n": 93, "k": "商", "img": "img/093.jpg"}, {"n": 94, "k": "章", "img": "img/094.jpg"}, {"n": 95, "k": "勝", "img": "img/095.jpg"}, {"n": 96, "k": "乗", "img": "img/096.jpg"}, {"n": 97, "k": "植", "img": "img/097.jpg"}, {"n": 98, "k": "申", "img": "img/098.jpg"}, {"n": 99, "k": "身", "img": "img/099.jpg"}, {"n": 100, "k": "神", "img": "img/100.jpg"}, {"n": 101, "k": "真", "img": "img/101.jpg"}, {"n": 102, "k": "深", "img": "img/102.jpg"}, {"n": 103, "k": "進", "img": "img/103.jpg"}, {"n": 104, "k": "世", "img": "img/104.jpg"}, {"n": 105, "k": "整", "img": "img/105.jpg"}, {"n": 106, "k": "昔", "img": "img/106.jpg"}, {"n": 107, "k": "全", "img": "img/107.jpg"}, {"n": 108, "k": "相", "img": "img/108.jpg"}, {"n": 109, "k": "送", "img": "img/109.jpg"}, {"n": 110, "k": "想", "img": "img/110.jpg"}, {"n": 111, "k": "息", "img": "img/111.jpg"}, {"n": 112, "k": "速", "img": "img/112.jpg"}, {"n": 113, "k": "族", "img": "img/113.jpg"}, {"n": 114, "k": "他", "img": "img/114.jpg"}, {"n": 115, "k": "打", "img": "img/115.jpg"}, {"n": 116, "k": "対", "img": "img/116.jpg"}, {"n": 117, "k": "待", "img": "img/117.jpg"}, {"n": 118, "k": "代", "img": "img/118.jpg"}, {"n": 119, "k": "第", "img": "img/119.jpg"}, {"n": 120, "k": "題", "img": "img/120.jpg"}, {"n": 121, "k": "炭", "img": "img/121.jpg"}, {"n": 122, "k": "短", "img": "img/122.jpg"}, {"n": 123, "k": "談", "img": "img/123.jpg"}, {"n": 124, "k": "着", "img": "img/124.jpg"}, {"n": 125, "k": "注", "img": "img/125.jpg"}, {"n": 126, "k": "柱", "img": "img/126.jpg"}, {"n": 127, "k": "丁", "img": "img/127.jpg"}, {"n": 128, "k": "帳", "img": "img/128.jpg"}, {"n": 129, "k": "調", "img": "img/129.jpg"}, {"n": 130, "k": "追", "img": "img/130.jpg"}, {"n": 131, "k": "定", "img": "img/131.jpg"}, {"n": 132, "k": "庭", "img": "img/132.jpg"}, {"n": 133, "k": "笛", "img": "img/133.jpg"}, {"n": 134, "k": "鉄", "img": "img/134.jpg"}, {"n": 135, "k": "転", "img": "img/135.jpg"}, {"n": 136, "k": "都", "img": "img/136.jpg"}, {"n": 137, "k": "度", "img": "img/137.jpg"}, {"n": 138, "k": "投", "img": "img/138.jpg"}, {"n": 139, "k": "豆", "img": "img/139.jpg"}, {"n": 140, "k": "島", "img": "img/140.jpg"}, {"n": 141, "k": "湯", "img": "img/141.jpg"}, {"n": 142, "k": "登", "img": "img/142.jpg"}, {"n": 143, "k": "等", "img": "img/143.jpg"}, {"n": 144, "k": "動", "img": "img/144.jpg"}, {"n": 145, "k": "童", "img": "img/145.jpg"}, {"n": 146, "k": "農", "img": "img/146.jpg"}, {"n": 147, "k": "波", "img": "img/147.jpg"}, {"n": 148, "k": "配", "img": "img/148.jpg"}, {"n": 149, "k": "倍", "img": "img/149.jpg"}, {"n": 150, "k": "箱", "img": "img/150.jpg"}, {"n": 151, "k": "畑", "img": "img/151.jpg"}, {"n": 152, "k": "発", "img": "img/152.jpg"}, {"n": 153, "k": "反", "img": "img/153.jpg"}, {"n": 154, "k": "坂", "img": "img/154.jpg"}, {"n": 155, "k": "板", "img": "img/155.jpg"}, {"n": 156, "k": "皮", "img": "img/156.jpg"}, {"n": 157, "k": "悲", "img": "img/157.jpg"}, {"n": 158, "k": "美", "img": "img/158.jpg"}, {"n": 159, "k": "鼻", "img": "img/159.jpg"}, {"n": 160, "k": "筆", "img": "img/160.jpg"}, {"n": 161, "k": "氷", "img": "img/161.jpg"}, {"n": 162, "k": "表", "img": "img/162.jpg"}, {"n": 163, "k": "秒", "img": "img/163.jpg"}, {"n": 164, "k": "病", "img": "img/164.jpg"}, {"n": 165, "k": "品", "img": "img/165.jpg"}, {"n": 166, "k": "負", "img": "img/166.jpg"}, {"n": 167, "k": "部", "img": "img/167.jpg"}, {"n": 168, "k": "服", "img": "img/168.jpg"}, {"n": 169, "k": "福", "img": "img/169.jpg"}, {"n": 170, "k": "物", "img": "img/170.jpg"}, {"n": 171, "k": "平", "img": "img/171.jpg"}, {"n": 172, "k": "返", "img": "img/172.jpg"}, {"n": 173, "k": "勉", "img": "img/173.jpg"}, {"n": 174, "k": "放", "img": "img/174.jpg"}, {"n": 175, "k": "味", "img": "img/175.jpg"}, {"n": 176, "k": "命", "img": "img/176.jpg"}, {"n": 177, "k": "面", "img": "img/177.jpg"}, {"n": 178, "k": "問", "img": "img/178.jpg"}, {"n": 179, "k": "役", "img": "img/179.jpg"}, {"n": 180, "k": "薬", "img": "img/180.jpg"}, {"n": 181, "k": "由", "img": "img/181.jpg"}, {"n": 182, "k": "油", "img": "img/182.jpg"}, {"n": 183, "k": "有", "img": "img/183.jpg"}, {"n": 184, "k": "遊", "img": "img/184.jpg"}, {"n": 185, "k": "予", "img": "img/185.jpg"}, {"n": 186, "k": "羊", "img": "img/186.jpg"}, {"n": 187, "k": "洋", "img": "img/187.jpg"}, {"n": 188, "k": "葉", "img": "img/188.jpg"}, {"n": 189, "k": "陽", "img": "img/189.jpg"}, {"n": 190, "k": "様", "img": "img/190.jpg"}, {"n": 191, "k": "落", "img": "img/191.jpg"}, {"n": 192, "k": "流", "img": "img/192.jpg"}, {"n": 193, "k": "旅", "img": "img/193.jpg"}, {"n": 194, "k": "両", "img": "img/194.jpg"}, {"n": 195, "k": "緑", "img": "img/195.jpg"}, {"n": 196, "k": "礼", "img": "img/196.jpg"}, {"n": 197, "k": "列", "img": "img/197.jpg"}, {"n": 198, "k": "練", "img": "img/198.jpg"}, {"n": 199, "k": "路", "img": "img/199.jpg"}, {"n": 200, "k": "和", "img": "img/200.jpg"}, {"n": 201, "k": "愛", "img": "img/201.jpg", "g": 4}, {"n": 202, "k": "案", "img": "img/202.jpg", "g": 4}, {"n": 203, "k": "以", "img": "img/203.jpg", "g": 4}, {"n": 204, "k": "衣", "img": "img/204.jpg", "g": 4}, {"n": 205, "k": "位", "img": "img/205.jpg", "g": 4}, {"n": 206, "k": "茨", "img": "img/206.jpg", "g": 4}, {"n": 207, "k": "印", "img": "img/207.jpg", "g": 4}, {"n": 208, "k": "英", "img": "img/208.jpg", "g": 4}, {"n": 209, "k": "栄", "img": "img/209.jpg", "g": 4}, {"n": 210, "k": "媛", "img": "img/210.jpg", "g": 4}, {"n": 211, "k": "塩", "img": "img/211.jpg", "g": 4}, {"n": 212, "k": "岡", "img": "img/212.jpg", "g": 4}, {"n": 213, "k": "億", "img": "img/213.jpg", "g": 4}, {"n": 214, "k": "加", "img": "img/214.jpg", "g": 4}, {"n": 215, "k": "果", "img": "img/215.jpg", "g": 4}, {"n": 216, "k": "貨", "img": "img/216.jpg", "g": 4}, {"n": 217, "k": "課", "img": "img/217.jpg", "g": 4}, {"n": 218, "k": "芽", "img": "img/218.jpg", "g": 4}, {"n": 219, "k": "賀", "img": "img/219.jpg", "g": 4}, {"n": 220, "k": "改", "img": "img/220.jpg", "g": 4}, {"n": 221, "k": "械", "img": "img/221.jpg", "g": 4}, {"n": 222, "k": "害", "img": "img/222.jpg", "g": 4}, {"n": 223, "k": "街", "img": "img/223.jpg", "g": 4}, {"n": 224, "k": "各", "img": "img/224.jpg", "g": 4}, {"n": 225, "k": "覚", "img": "img/225.jpg", "g": 4}, {"n": 226, "k": "潟", "img": "img/226.jpg", "g": 4}, {"n": 227, "k": "完", "img": "img/227.jpg", "g": 4}, {"n": 228, "k": "官", "img": "img/228.jpg", "g": 4}, {"n": 229, "k": "管", "img": "img/229.jpg", "g": 4}, {"n": 230, "k": "関", "img": "img/230.jpg", "g": 4}, {"n": 231, "k": "観", "img": "img/231.jpg", "g": 4}, {"n": 232, "k": "願", "img": "img/232.jpg", "g": 4}, {"n": 233, "k": "岐", "img": "img/233.jpg", "g": 4}, {"n": 234, "k": "希", "img": "img/234.jpg", "g": 4}, {"n": 235, "k": "季", "img": "img/235.jpg", "g": 4}, {"n": 236, "k": "旗", "img": "img/236.jpg", "g": 4}, {"n": 237, "k": "器", "img": "img/237.jpg", "g": 4}, {"n": 238, "k": "機", "img": "img/238.jpg", "g": 4}, {"n": 239, "k": "議", "img": "img/239.jpg", "g": 4}, {"n": 240, "k": "求", "img": "img/240.jpg", "g": 4}, {"n": 241, "k": "泣", "img": "img/241.jpg", "g": 4}, {"n": 242, "k": "給", "img": "img/242.jpg", "g": 4}, {"n": 243, "k": "挙", "img": "img/243.jpg", "g": 4}, {"n": 244, "k": "漁", "img": "img/244.jpg", "g": 4}, {"n": 245, "k": "共", "img": "img/245.jpg", "g": 4}, {"n": 246, "k": "協", "img": "img/246.jpg", "g": 4}, {"n": 247, "k": "鏡", "img": "img/247.jpg", "g": 4}, {"n": 248, "k": "競", "img": "img/248.jpg", "g": 4}, {"n": 249, "k": "極", "img": "img/249.jpg", "g": 4}, {"n": 250, "k": "熊", "img": "img/250.jpg", "g": 4}, {"n": 251, "k": "訓", "img": "img/251.jpg", "g": 4}, {"n": 252, "k": "軍", "img": "img/252.jpg", "g": 4}, {"n": 253, "k": "郡", "img": "img/253.jpg", "g": 4}, {"n": 254, "k": "群", "img": "img/254.jpg", "g": 4}, {"n": 255, "k": "径", "img": "img/255.jpg", "g": 4}, {"n": 256, "k": "景", "img": "img/256.jpg", "g": 4}, {"n": 257, "k": "芸", "img": "img/257.jpg", "g": 4}, {"n": 258, "k": "欠", "img": "img/258.jpg", "g": 4}, {"n": 259, "k": "結", "img": "img/259.jpg", "g": 4}, {"n": 260, "k": "建", "img": "img/260.jpg", "g": 4}, {"n": 261, "k": "健", "img": "img/261.jpg", "g": 4}, {"n": 262, "k": "験", "img": "img/262.jpg", "g": 4}, {"n": 263, "k": "固", "img": "img/263.jpg", "g": 4}, {"n": 264, "k": "功", "img": "img/264.jpg", "g": 4}, {"n": 265, "k": "好", "img": "img/265.jpg", "g": 4}, {"n": 266, "k": "香", "img": "img/266.jpg", "g": 4}, {"n": 267, "k": "候", "img": "img/267.jpg", "g": 4}, {"n": 268, "k": "康", "img": "img/268.jpg", "g": 4}, {"n": 269, "k": "佐", "img": "img/269.jpg", "g": 4}, {"n": 270, "k": "差", "img": "img/270.jpg", "g": 4}, {"n": 271, "k": "菜", "img": "img/271.jpg", "g": 4}, {"n": 272, "k": "最", "img": "img/272.jpg", "g": 4}, {"n": 273, "k": "埼", "img": "img/273.jpg", "g": 4}, {"n": 274, "k": "材", "img": "img/274.jpg", "g": 4}, {"n": 275, "k": "崎", "img": "img/275.jpg", "g": 4}, {"n": 276, "k": "昨", "img": "img/276.jpg", "g": 4}, {"n": 277, "k": "札", "img": "img/277.jpg", "g": 4}, {"n": 278, "k": "刷", "img": "img/278.jpg", "g": 4}, {"n": 279, "k": "察", "img": "img/279.jpg", "g": 4}, {"n": 280, "k": "参", "img": "img/280.jpg", "g": 4}, {"n": 281, "k": "産", "img": "img/281.jpg", "g": 4}, {"n": 282, "k": "散", "img": "img/282.jpg", "g": 4}, {"n": 283, "k": "残", "img": "img/283.jpg", "g": 4}, {"n": 284, "k": "氏", "img": "img/284.jpg", "g": 4}, {"n": 285, "k": "司", "img": "img/285.jpg", "g": 4}, {"n": 286, "k": "試", "img": "img/286.jpg", "g": 4}, {"n": 287, "k": "児", "img": "img/287.jpg", "g": 4}, {"n": 288, "k": "治", "img": "img/288.jpg", "g": 4}, {"n": 289, "k": "滋", "img": "img/289.jpg", "g": 4}, {"n": 290, "k": "辞", "img": "img/290.jpg", "g": 4}];
 var TEXTBOOK_UNITS = {"tokyo":[{"name":"1 すいせんのラッパ","kanji":"起向仕速豆物面葉様緑"},{"name":"2 かん字をつかおう","kanji":"央横州習倍練"},{"name":"3 図書館へ行こう","kanji":"館号事"},{"name":"4 国語じてんの使い方","kanji":"意漢使所柱調表味"},{"name":"5 メモを取りながら話を聞こう","kanji":"局取住配"},{"name":"6 自然のかくし絵","kanji":"育泳開決持者守身題都動筆氷部返問有遊"},{"name":"7 全体と中心","kanji":"全"},{"name":"8 「わたし」の説明文を書こう","kanji":"苦係始終章世族"},{"name":"9 漢字の表す意味","kanji":"委員曲皿島発板品"},{"name":"10 ワニのおじいさんのたから物","kanji":"安寒急橋君死相登"},{"name":"11 漢字を使おう　3","kanji":"血申由"},{"name":"12 人物やものの様子を表す言葉","kanji":"感想"},{"name":"13 心が動いたことを詩で表そう","kanji":"詩集"},{"name":"14 「給食だより」を読み比べよう","kanji":"業次実写暑農命"},{"name":"15 慣用句を使おう","kanji":"助落"},{"name":"16 グループの合言葉を決めよう","kanji":"区勝進負役"},{"name":"17 漢字を使おう　4","kanji":"屋球県根打丁投"},{"name":"18 主語とじゅつ語、つながってる？","kanji":"主"},{"name":"19 サーカスのライオン","kanji":"院運化荷客受消真送着鉄皮"},{"name":"20 漢字を使おう　5","kanji":"陽路"},{"name":"21 せっちゃくざいの今と昔","kanji":"温具軽昔短度美服両"},{"name":"22 道具のひみつを つたえよう","kanji":"整"},{"name":"23 こそあど言葉","kanji":"究研指植"},{"name":"24 話したいな、すきな時間","kanji":"深代"},{"name":"25 漢字の読み方","kanji":"飲銀乗炭平流和"},{"name":"26 モチモチの木","kanji":"医祭歯神他対湯箱坂鼻薬"},{"name":"27 漢字を使おう 6","kanji":"湖酒拾油洋"},{"name":"28 人物の気持ちを表す言葉","kanji":"羊"},{"name":"29 いろいろなつたえ方","kanji":"駅界港"},{"name":"30 本から発見したことを つたえ合おう","kanji":"期勉"},{"name":"31 漢字を使おう 7","kanji":"級式談反予列"},{"name":"32 俳句に親しもう","kanji":"暗注"},{"name":"33 カミツキガメは悪者か","kanji":"悪岸幸悲放"},{"name":"34 漢字を使おう 8","kanji":"昭商帳"},{"name":"35 道具のうつりかわりを 説明しよう","kanji":"庫転"},{"name":"36 漢字を使おう 9","kanji":"宮宿第定等福"},{"name":"37 くわしく表す言葉","kanji":"追庭"},{"name":"38 ゆうすげ村の小さな旅館（ウサギのダイコン）","kanji":"階去重息待畑旅礼"},{"name":"39 漢字を使おう 10","kanji":"童秒病"},{"name":"40 漢字の組み立てと 意味","kanji":"笛波"}],"mitsumura":[{"name":"1 どきん","kanji":"詩習"},{"name":"2 きつつきの商売","kanji":"開事実所商族登動物面葉"},{"name":"3 図書館たんていだん","kanji":"館号"},{"name":"4 国語辞典を使おう","kanji":"意温漢使酒章深題調平味問由"},{"name":"5 漢字の音と訓","kanji":"球局県次昔農発氷表秒有"},{"name":"6 もっと知りたい、友だちのこと","kanji":"決整相着服洋落"},{"name":"7 こまを楽しむ","kanji":"安横界指世全短定鉄遊様"},{"name":"8 気もちをこめて「来てください」","kanji":"運住送返予緑"},{"name":"9 まいごのかぎ","kanji":"悪感岸具向持拾想坂悲路"},{"name":"10 俳句を楽しもう","kanji":"区陽"},{"name":"11 こそあど言葉を使いこなそう","kanji":"泳助申童練"},{"name":"12 仕事のくふう、見つけたよ","kanji":"客去銀仕式終身筆品"},{"name":"13 鳥になったきょうりゅうの話","kanji":"化死集植都"},{"name":"14 わたしと小鳥とすずと／夕日がせなかをおしてくる","kanji":"負両"},{"name":"15 山小屋で三日間すごすなら","kanji":"員屋対"},{"name":"16 ポスターを読もう","kanji":"祭写真"},{"name":"17 へんとつくり","kanji":"係港柱板部油"},{"name":"18 ちいちゃんのかげおくり","kanji":"暗寒起急橋軽血暑乗第追命列"},{"name":"19 修飾語を使って書こう","kanji":"荷君根主守州流"},{"name":"20 はんで意見をまとめよう","kanji":"進他役"},{"name":"21 すがたをかえる大豆","kanji":"育期者取消豆畑"},{"name":"22 ことわざ・故事成語","kanji":"苦談倍福"},{"name":"23 漢字の意味","kanji":"委駅央階級業皿歯昭皮鼻旅和"},{"name":"24 三年とうげ","kanji":"医飲幸始重息転度配美病薬"},{"name":"25 たから島のぼうけん","kanji":"受待島"},{"name":"26 カンジーはかせの音訓かるた","kanji":"院宮曲庫宿勝代炭丁帳笛投羊礼"},{"name":"27 ありの行列","kanji":"究研庭"},{"name":"28 つたわる言葉で表そう","kanji":"湖注等"},{"name":"29 これがわたしのお気に入り","kanji":"反"},{"name":"30 コンピュータのローマ字入力","kanji":"打波勉放"},{"name":"31 わたしたちの学校じまん","kanji":"速"},{"name":"32 モチモチの木","kanji":"神湯箱"}]};
 var COST = 50;
 var DAILY_LIMIT = 10;
@@ -223,6 +240,24 @@ function ownedSet() {
   var s = {};
   coll.owned.forEach(function (n) { s[n] = true; });
   return s;
+}
+
+/* ===== 学年（3年生／4年生） =====
+   DATA の g が 4 のものが4年生。g が無いものは3年生として扱う。
+   選択は coll の追加キー（gachaGrade / gradeFilter）に保存する。
+   既存キー（owned / mangaSpent / dailyDate / dailyCount / sortMode）は変更しない。 */
+function gradeOf(d) { return d.g === 4 ? 4 : 3; }
+function curGachaGrade() {
+  return (coll.gachaGrade === '3' || coll.gachaGrade === '4') ? coll.gachaGrade : 'all';
+}
+function curGradeFilter() {
+  return (coll.gradeFilter === '3' || coll.gradeFilter === '4') ? coll.gradeFilter : 'all';
+}
+function gradeMatch(d, sel) {
+  return sel === 'all' || gradeOf(d) === Number(sel);
+}
+function noLabel(d) {
+  return gradeOf(d) === 4 ? ('4年 ' + (d.n - 200) + '番目') : (d.n + '番目');
 }
 
 /* ===== 教科書の順（単元ごと） ===== */
@@ -304,7 +339,10 @@ function render() {
   document.getElementById('pointBadge').textContent = (bal >= 0) ? ('のこり ' + formatNumber(bal) + ' pt') : ('あと ' + formatNumber(-bal) + ' pt');
 
   var remainToday = remainingToday();
-  if (ownedCount >= DATA.length) {
+  var gachaSel = curGachaGrade();
+  var poolAll = DATA.filter(function (d) { return !s[d.n]; });
+  var poolSel = poolAll.filter(function (d) { return gradeMatch(d, gachaSel); });
+  if (poolAll.length === 0) {
     gachaBtn.disabled = true;
     gachaBtn.textContent = '今ある分は全部集めたよ！🎉';
     gachaNote.textContent = '新しい漫画が増えたら、また集められるよ。待っててね！';
@@ -312,15 +350,29 @@ function render() {
     gachaBtn.disabled = true;
     gachaBtn.textContent = '今日は10まいゲットしたよ！';
     gachaNote.textContent = '明日またゲットしてね（1日にゲットできるのは10まいまでだよ）';
+  } else if (poolSel.length === 0) {
+    gachaBtn.disabled = true;
+    gachaBtn.textContent = 'この学年は全部集めたよ！🎉';
+    gachaNote.textContent = '今日あと' + remainToday + 'まいゲットできるよ。ほかの学年を えらんでみてね！';
   } else if (bal >= COST) {
     gachaBtn.disabled = false;
     gachaBtn.textContent = '🎁 ' + COST + 'ptで 1まい もらう！';
-    gachaNote.textContent = '今日あと' + remainToday + 'まいゲットできるよ。どの漢字が出るかは おたのしみ！（まだ持っていないものが出るよ）';
+    gachaNote.textContent = '今日あと' + remainToday + 'まいゲットできるよ。' +
+      (gachaSel === 'all' ? 'どの漢字が出るかは おたのしみ！' : gachaSel + '年生の漢字が出るよ！') +
+      '（まだ持っていないものが出るよ）';
   } else {
     gachaBtn.disabled = true;
     gachaBtn.textContent = 'あと ' + formatNumber(COST - bal) + ' pt で 1まい もらえるよ';
     gachaNote.textContent = '今日あと' + remainToday + 'まいゲットできるよ。「漢字練習」や「正しく読めるかな？」でポイントをためよう！';
   }
+
+  document.querySelectorAll('[data-gacha-grade]').forEach(function (b) {
+    b.classList.toggle('on', b.getAttribute('data-gacha-grade') === gachaSel);
+  });
+  var gradeFilter = curGradeFilter();
+  document.querySelectorAll('[data-grade-filter]').forEach(function (b) {
+    b.classList.toggle('on', b.getAttribute('data-grade-filter') === gradeFilter);
+  });
 
   var mode = curSortMode();
   document.getElementById('sortBtn').textContent =
@@ -341,11 +393,11 @@ function render() {
     b.type = 'button';
     if (s[d.n]) {
       b.className = 'kbtn' + (d.n === lastNew ? ' new' : '');
-      b.innerHTML = '<span class="k">' + d.k + '</span><span class="no">' + d.n + '番目</span>';
+      b.innerHTML = '<span class="k">' + d.k + '</span><span class="no">' + noLabel(d) + '</span>';
       b.addEventListener('click', function () { show(d.n); });
     } else {
       b.className = 'kbtn locked';
-      b.innerHTML = '<span class="k">？</span><span class="no">' + d.n + '番目</span>';
+      b.innerHTML = '<span class="k">？</span><span class="no">' + noLabel(d) + '</span>';
       b.disabled = true;
     }
     return b;
@@ -354,14 +406,17 @@ function render() {
   grid.innerHTML = '';
   if (mode === 'textbook') {
     textbookGroups().forEach(function (g) {
+      var items = g.items.filter(function (d) { return gradeMatch(d, gradeFilter); });
+      if (!items.length) return;
       var h = document.createElement('div');
       h.className = 'unit-head';
       h.textContent = '📖 ' + g.name;
       grid.appendChild(h);
-      g.items.forEach(function (d) { grid.appendChild(makeBtn(d)); });
+      items.forEach(function (d) { grid.appendChild(makeBtn(d)); });
     });
   } else {
-    displayList().forEach(function (d) { grid.appendChild(makeBtn(d)); });
+    displayList().filter(function (d) { return gradeMatch(d, gradeFilter); })
+      .forEach(function (d) { grid.appendChild(makeBtn(d)); });
   }
 }
 
@@ -372,7 +427,7 @@ function show(n) {
   if (idx < 0) return;
   cur = idx;
   var d = list[idx];
-  vTitle.textContent = '「' + d.k + '」の四コマ漫画';
+  vTitle.textContent = '「' + d.k + '」の四コマ漫画' + (gradeOf(d) === 4 ? '（4年生）' : '');
   vImg.src = d.img;
   vImg.alt = '漢字「' + d.k + '」の四コマ漫画';
   document.getElementById('practiceBtn').onclick = function () {
@@ -492,7 +547,8 @@ var rolling = false;
 gachaBtn.addEventListener('click', function () {
   if (rolling) return;
   var s = ownedSet();
-  var pool = DATA.filter(function (d) { return !s[d.n]; });
+  var gachaSelNow = curGachaGrade();
+  var pool = DATA.filter(function (d) { return !s[d.n] && gradeMatch(d, gachaSelNow); });
   if (pool.length === 0 || balance() < COST || remainingToday() <= 0) return;
   var prize = pool[Math.floor(Math.random() * pool.length)];
 
@@ -542,6 +598,21 @@ gachaBtn.addEventListener('click', function () {
     rolling = false;
     render();
   }, rollMs);
+});
+
+document.querySelectorAll('[data-gacha-grade]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    coll.gachaGrade = b.getAttribute('data-gacha-grade');
+    persistColl();
+    render();
+  });
+});
+document.querySelectorAll('[data-grade-filter]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    coll.gradeFilter = b.getAttribute('data-grade-filter');
+    persistColl();
+    render();
+  });
 });
 
 document.getElementById('sortBtn').addEventListener('click', function () {
